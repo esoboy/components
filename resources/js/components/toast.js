@@ -98,8 +98,10 @@ export function uiToaster({
     const removalTokens = new Map()
     let lastToasterHeight = 0
     let drag = null
+    let lastPointerType = null
     let onVisibilityChange = null
     let onDocumentPointerDown = null
+    let onToasterPointerMove = null
     let onWindowResize = null
 
     return {
@@ -132,12 +134,23 @@ export function uiToaster({
                 document.addEventListener('visibilitychange', onVisibilityChange)
 
                 onDocumentPointerDown = (event) => {
+                    if (event?.pointerType) lastPointerType = event.pointerType
                     if (this.touchedExpand && !this.$el?.contains(event.target)) {
                         this.touchedExpand = false
                         this.resumeAll()
                     }
                 }
                 document.addEventListener('pointerdown', onDocumentPointerDown)
+            }
+
+            if (this.$el) {
+                onToasterPointerMove = (event) => {
+                    if (event?.pointerType) lastPointerType = event.pointerType
+                    if (event?.pointerType === 'touch' || this.hovered) return
+                    if (this.activeItems().length === 0) return
+                    this.onToasterEnter(event)
+                }
+                this.$el.addEventListener('pointermove', onToasterPointerMove, { passive: true })
             }
 
             if (typeof window !== 'undefined') {
@@ -357,7 +370,17 @@ export function uiToaster({
 
             elements.set(id, el)
 
-            const runMeasure = () => this.measureToast(id)
+            const runMeasure = () => {
+                this.measureToast(id)
+                if (
+                    !this.hovered &&
+                    lastPointerType !== 'touch' &&
+                    this.activeItems().length > 0 &&
+                    (this.$el?.matches?.(':hover') || el.matches?.(':hover'))
+                ) {
+                    this.onToasterEnter()
+                }
+            }
             if (typeof this.$nextTick === 'function') {
                 this.$nextTick(runMeasure)
             } else {
@@ -575,6 +598,7 @@ export function uiToaster({
         },
 
         onToasterEnter(event) {
+            if (event?.pointerType) lastPointerType = event.pointerType
             if (event?.pointerType === 'touch') return
             this.measureAll()
             this.hovered = true
@@ -582,6 +606,7 @@ export function uiToaster({
         },
 
         onToasterLeave(event) {
+            if (event?.pointerType) lastPointerType = event.pointerType
             if (event?.pointerType === 'touch') return
             this.hovered = false
             this.resumeAll()
@@ -868,6 +893,10 @@ export function uiToaster({
                     document.removeEventListener('pointerdown', onDocumentPointerDown)
                     onDocumentPointerDown = null
                 }
+            }
+            if (this.$el && onToasterPointerMove) {
+                this.$el.removeEventListener('pointermove', onToasterPointerMove)
+                onToasterPointerMove = null
             }
             if (typeof window !== 'undefined' && onWindowResize) {
                 window.removeEventListener('resize', onWindowResize)

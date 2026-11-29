@@ -509,7 +509,11 @@ test('Toaster updates toasts in-place, pauses/resumes timers on hover, supports 
             )
         })
         await page.waitForSelector('#toaster-primary [data-slot="toast"][data-mounted]')
-        await page.hover('#toaster-primary [data-slot="toast"]', { force: true })
+        await page.evaluate(() => {
+            const el = document.querySelector('#toaster-primary [data-slot="toast"]')
+            return Promise.allSettled((el?.getAnimations() ?? []).map((a) => a.finished))
+        })
+        await page.hover('#toaster-primary [data-slot="toast"]')
         await page.waitForTimeout(1350)
         assert.equal(
             await page.locator('#toaster-primary [data-slot="toast"]').count(),
