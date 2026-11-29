@@ -1,2 +1,2 @@
-@blaze
-<kbd {{ $attributes->class('ui-kbd') }}>{{ $slot }}</kbd>
+@blaze(fold: true)
+<kbd {{ $attributes->merge(['data-slot' => 'kbd']) }}>{{ $slot }}</kbd>

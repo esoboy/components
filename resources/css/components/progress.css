@@ -1,30 +1,68 @@
-.ui-progress-label {
-    @apply font-medium text-body;
-}
-.ui-progress-track {
-    @apply relative flex h-1 w-full items-center overflow-hidden appearance-none rounded-full [border:0]
-        bg-[color:var(--track,var(--color-muted))] text-[color:var(--fill,var(--status-fill,var(--color-primary)))];
-}
-.ui-progress-track::-webkit-progress-bar {
-    background: var(--track, var(--color-secondary));
-}
-.ui-progress-track::-webkit-progress-value {
-    background: var(--fill, var(--status-fill, var(--color-primary)));
-    border-radius: inherit;
-}
-.ui-progress-track::-moz-progress-bar {
-    background: var(--fill, var(--status-fill, var(--color-primary)));
-    border-radius: inherit;
-}
-.ui-progress {
-    @apply flex flex-wrap gap-3;
-}
-.ui-progress-value {
-    @apply text-body text-[color:var(--value-fg,var(--color-muted-foreground))] ml-auto tabular-nums;
-}
-.ui-progress[data-size='sm'] {
-    @apply [&>.ui-progress-track]:h-0.5;
-}
-.ui-progress[data-size='lg'] {
-    @apply [&>.ui-progress-track]:h-2;
+@layer components {
+    [data-slot='progress'] {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+        width: 100%;
+    }
+
+    [data-slot='progress-header'] {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5rem;
+        font-size: var(--text-control);
+    }
+
+    [data-slot='progress-label'] {
+        font-weight: 500;
+        color: var(--color-foreground);
+    }
+
+    [data-slot='progress-value'] {
+        margin-inline-start: auto;
+        color: var(--color-muted-foreground);
+        font-variant-numeric: tabular-nums;
+    }
+
+    [data-slot='progress-track'] {
+        position: relative;
+        width: 100%;
+        height: 0.25rem;
+        border-radius: var(--radius-full);
+        background-color: var(--color-fill-hover);
+        overflow: hidden;
+    }
+
+    [data-slot='progress'][data-size='xs'] [data-slot='progress-track'] {
+        height: 0.125rem;
+    }
+    [data-slot='progress'][data-size='sm'] [data-slot='progress-track'] {
+        height: 0.1875rem;
+    }
+    [data-slot='progress'][data-size='lg'] [data-slot='progress-track'] {
+        height: 0.5rem;
+    }
+
+    [data-slot='progress-indicator'] {
+        width: 100%;
+        height: 100%;
+        border-radius: inherit;
+        background-color: var(--ui-status-solid, var(--color-primary));
+        transition: transform var(--duration-normal) var(--ease-ui);
+    }
+
+    [data-slot='progress'][data-indeterminate] [data-slot='progress-indicator'] {
+        width: 40%;
+        animation: ui-progress-indeterminate 1.4s var(--ease-ui) infinite;
+    }
+
+    @keyframes ui-progress-indeterminate {
+        0% {
+            transform: translateX(-100%);
+        }
+        100% {
+            transform: translateX(300%);
+        }
+    }
 }

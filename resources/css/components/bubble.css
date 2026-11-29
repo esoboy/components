@@ -1,133 +1,113 @@
-.ui-bubble-group {
-    @apply flex flex-col gap-2 min-w-0;
-}
-.ui-bubble {
-    @apply flex flex-col relative w-fit gap-1 data-[align=end]:self-end max-w-[80%]
-        [&.ui-bubble-variant-ghost]:max-w-full group-data-[align=end]/message:self-end min-w-0;
-}
-.ui-bubble-content {
-    @apply text-body/relaxed [button,a]:transition-colors [button]:text-left max-w-full min-w-0
-        overflow-hidden w-fit wrap-break-word border-[color:var(--content-border,transparent)]
-        rounded-xl border px-3 py-2 [button,a]:outline-none [button,a]:focus-visible:ring-3
-        group-data-[align=end]/bubble:self-end;
-    @variant [button,a]:focus-visible {
-        border-color: var(--part-border, var(--color-ring));
-        --tw-ring-color: var(--part-ring, var(--ring-50));
+@layer components {
+    [data-slot='bubble'] {
+        display: flex;
+        align-items: flex-start;
+        gap: 0.625rem;
+        max-width: 100%;
     }
-}
-.ui-bubble-reactions {
-    @apply text-body absolute flex items-center justify-center w-fit z-10
-        ring-[color:var(--part-ring,var(--color-card))] bg-[color:var(--part-bg,var(--color-muted))]
-        rounded-full ring-3 shrink-0 gap-1 px-1.5 py-0.5 has-[button]:p-0;
-}
-.ui-bubble.ui-bubble-variant-default {
-    @variant *:[.ui-bubble-content] {
-        background-color: var(--bg, var(--color-primary));
-        color: var(--fg, var(--color-primary-foreground));
+
+    [data-slot='bubble'][data-placement='end'] {
+        flex-direction: row-reverse;
     }
-    @variant [&>.ui-bubble-content:is(button,a):hover] {
-        background-color: var(
-            --hover-bg,
-            color-mix(in oklab, var(--color-primary) 80%, transparent)
-        );
+
+    [data-slot='bubble-avatar'] {
+        flex-shrink: 0;
     }
-}
-.ui-bubble.ui-bubble-variant-secondary {
-    @variant *:[.ui-bubble-content] {
-        background-color: var(--bg, var(--color-secondary));
-        color: var(--fg, var(--color-secondary-foreground));
+
+    [data-slot='bubble-body'] {
+        display: flex;
+        flex-direction: column;
+        gap: 0.25rem;
+        max-width: min(42rem, 80%);
+        min-width: 0;
     }
-    @variant [&>.ui-bubble-content:is(button,a):hover] {
-        background-color: var(
-            --hover-bg,
-            color-mix(in oklch, var(--color-secondary), var(--color-foreground) 5%)
-        );
+
+    [data-slot='bubble'][data-variant='ghost'] [data-slot='bubble-body'] {
+        max-width: 100%;
     }
-}
-.ui-bubble.ui-bubble-variant-muted {
-    @variant *:[.ui-bubble-content] {
-        background-color: var(--bg, var(--color-muted));
+
+    [data-slot='bubble'][data-placement='end'] [data-slot='bubble-body'] {
+        align-items: flex-end;
     }
-    @variant [&>.ui-bubble-content:is(button,a):hover] {
-        background-color: var(
-            --hover-bg,
-            color-mix(in oklch, var(--color-muted), var(--color-foreground) 5%)
-        );
+
+    [data-slot='bubble-header'],
+    [data-slot='bubble-footer'] {
+        display: flex;
+        align-items: center;
+        gap: 0.375rem;
+        padding-inline: 0.25rem;
+        font-size: var(--text-control-xs);
+        font-weight: 500;
+        color: var(--color-muted-foreground);
     }
-}
-.ui-bubble.ui-bubble-variant-tinted {
-    @variant *:[.ui-bubble-content] {
-        background-color: var(--bg, oklch(from var(--color-primary) 0.93 calc(c * 0.4) h));
-        color: var(--fg, var(--color-foreground));
+
+    [data-slot='bubble-footer']:has(> [data-slot='message-actions']) {
+        padding-inline: 0;
     }
-    @variant ui-dark:*:[.ui-bubble-content] {
-        background-color: var(--bg, oklch(from var(--color-primary) 0.3 calc(c * 0.4) h));
+
+    [data-slot='bubble-content'] {
+        padding: 0.5rem 0.75rem;
+        border: 1px solid transparent;
+        border-radius: var(--radius-panel);
+        background-color: var(--color-fill);
+        color: var(--color-foreground);
+        font-size: var(--text-control);
+        line-height: 1.625;
+        word-break: break-word;
     }
-    @variant [&>.ui-bubble-content:is(button,a):hover] {
-        background-color: var(--hover-bg, oklch(from var(--color-primary) 0.88 calc(c * 0.5) h));
+
+    [data-slot='bubble'][data-variant='default'][data-placement='end']
+        [data-slot='bubble-content'] {
+        background-color: var(--color-primary);
+        color: var(--color-primary-foreground);
     }
-    @variant ui-dark:[&>.ui-bubble-content:is(button,a):hover] {
-        background-color: var(--hover-bg, oklch(from var(--color-primary) 0.35 calc(c * 0.5) h));
+
+    [data-slot='bubble'][data-variant='default'][data-placement='end'] [data-slot='marker'] {
+        background-color: color-mix(in oklab, var(--color-primary-foreground) 16%, transparent);
+        color: var(--color-primary-foreground);
     }
-}
-.ui-bubble.ui-bubble-variant-outline {
-    @variant *:[.ui-bubble-content] {
-        background-color: var(--bg, var(--color-background));
-        border-color: var(--border, var(--color-border));
+
+    [data-slot='bubble'][data-variant='secondary'] [data-slot='bubble-content'] {
+        background-color: var(--color-surface-subtle);
+        color: var(--color-foreground);
     }
-    @variant [&>.ui-bubble-content:is(button,a):hover] {
-        background-color: var(--hover-bg, var(--color-muted));
-        color: var(--hover-fg, var(--color-foreground));
+
+    [data-slot='bubble'][data-variant='outline'] [data-slot='bubble-content'] {
+        background-color: transparent;
+        border: 1px solid var(--color-border);
     }
-    @variant ui-dark:[&>.ui-bubble-content:is(button,a):hover] {
-        background-color: var(--hover-bg, var(--input-30));
+
+    [data-slot='bubble'][data-variant='ghost'] [data-slot='bubble-content'] {
+        background-color: transparent;
+        padding-inline: 0;
     }
-}
-.ui-bubble.ui-bubble-variant-ghost {
-    @apply *:[.ui-bubble-content]:rounded-none *:[.ui-bubble-content]:p-0 border-none;
-    @variant *:[.ui-bubble-content] {
-        background-color: var(--bg, transparent);
+
+    [data-slot='bubble'][data-status] [data-slot='bubble-content'] {
+        background-color: var(--ui-status-soft);
+        color: var(--ui-status-ink);
+        border: 1px solid var(--ui-status-border);
     }
-    @variant [&>.ui-bubble-content:is(button,a):hover] {
-        background-color: var(--hover-bg, var(--color-muted));
-        color: var(--hover-fg, var(--color-foreground));
+
+    [data-slot='bubble-typing'] {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.25rem;
+        height: 1.25rem;
     }
-    @variant ui-dark:[&>.ui-bubble-content:is(button,a):hover] {
-        background-color: var(--hover-bg, var(--muted-50));
+
+    [data-slot='bubble-typing'] span {
+        width: 0.375rem;
+        height: 0.375rem;
+        border-radius: var(--radius-full);
+        background-color: currentColor;
+        animation: ui-pulse 1.2s ease-in-out infinite;
     }
-}
-.ui-bubble.ui-bubble-variant-destructive {
-    @variant *:[.ui-bubble-content] {
-        background-color: var(--bg, var(--destructive-10));
-        color: var(--fg, var(--color-destructive));
+
+    [data-slot='bubble-typing'] span:nth-child(2) {
+        animation-delay: 0.2s;
     }
-    @variant ui-dark:*:[.ui-bubble-content] {
-        background-color: var(--bg, var(--destructive-20));
+
+    [data-slot='bubble-typing'] span:nth-child(3) {
+        animation-delay: 0.4s;
     }
-    @variant [&>.ui-bubble-content:is(button,a):hover] {
-        background-color: var(--hover-bg, var(--destructive-20));
-    }
-    @variant ui-dark:[&>.ui-bubble-content:is(button,a):hover] {
-        background-color: var(--hover-bg, var(--destructive-30));
-    }
-}
-.ui-bubble[data-align='end'] {
-    align-self: flex-end;
-}
-.ui-bubble-reactions[data-side='top'] {
-    top: 0;
-    translate: 0 -75%;
-}
-.ui-bubble-reactions[data-side='bottom'] {
-    bottom: 0;
-    translate: 0 75%;
-}
-.ui-bubble-reactions[data-align='start'] {
-    left: 0.75rem;
-}
-.ui-bubble-reactions[data-align='end'] {
-    right: 0.75rem;
-}
-.ui-bubble.ui-bubble-variant-outline > .ui-bubble-content {
-    border-color: var(--content-border, var(--color-border));
 }

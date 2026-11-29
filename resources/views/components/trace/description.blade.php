@@ -1,1 +1,2 @@
-<span {{ $attributes->class('ui-trace-description') }}>{{ $slot }}</span>
+@blaze(fold: true)
+<span {{ $attributes->merge(['data-slot' => 'trace-description']) }}>{{ $slot }}</span>

@@ -1,1 +1,2 @@
-<span {{ $attributes->class('ui-avatar-group-count') }}>{{ $slot }}</span>
+@blaze(fold: true)
+<span {{ $attributes->merge(['data-slot' => 'avatar-group-count']) }}>{{ $slot }}</span>

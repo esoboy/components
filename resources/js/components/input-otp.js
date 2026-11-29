@@ -1,115 +1,109 @@
-import { clamp } from '../behaviors/clamp.js'
+import { focusElement, isDisabled } from '../core/dom.js'
+import { bindStepValidation } from '../core/form.js'
 
-export function otp() {
-    let initial, stopReset
+export function uiInputOtp({
+    value = '',
+    length = 6,
+    pattern = 'numeric',
+    disabled = false,
+    required = false,
+} = {}) {
+    const initial = String(value ?? '').slice(0, Number(length))
+    const maxLen = Math.max(1, Number(length))
+    let validator = null
+
+    const sanitize = (str) => {
+        const raw = String(str ?? '')
+        if (pattern === 'numeric') return raw.replace(/\D+/g, '')
+        if (pattern === 'alphanumeric') return raw.replace(/[^a-zA-Z0-9]+/g, '')
+        return raw
+    }
+
     return {
-        get config() {
-            return JSON.parse(this.$root.dataset.uiControl)
-        },
-        get code() {
-            return this.$refs.field.value
-        },
-        get slots() {
-            return this.$root.querySelectorAll('[data-otp-index]')
-        },
+        value: sanitize(initial).slice(0, maxLen),
+        length: maxLen,
+        disabled: Boolean(disabled),
+        required: Boolean(required),
+
         init() {
-            initial = this.config.value ?? ''
-            const reset = (event) => {
-                if (event.target !== this.$refs.field.form) return
-                queueMicrotask(() => {
-                    if (event.defaultPrevented || !this.$root.isConnected) return
-                    this.update(initial)
-                    this.signal('blur')
-                })
-            }
-            const document = this.$root.getRootNode()
-            document.addEventListener('reset', reset, true)
-            stopReset = () => document.removeEventListener('reset', reset, true)
-            this.$nextTick(() => this.refresh())
-        },
-        destroy() {
-            stopReset()
-        },
-        signal(type) {
-            const event =
-                type === 'keydown'
-                    ? new KeyboardEvent(type, { key: 'Enter' })
-                    : new Event(type, { bubbles: type !== 'blur' })
-            this.$refs.field.dispatchEvent(event)
-        },
-        refresh() {
-            const config = this.config
-            if (config.mode === 'controlled') this.$refs.field.value = config.value ?? ''
-            const normalized = this.code
-                .replace(config.pattern === 'numeric' ? /[^0-9]/g : /[^a-z0-9]/gi, '')
-                .slice(0, config.length)
-            if (this.code !== normalized) {
-                this.$refs.field.value = normalized
-                this.signal('input')
-                this.signal('change')
-            }
-            this.slots.forEach((input, index) => {
-                input.value = this.code[index] ?? ''
+            validator = bindStepValidation(this.$root, {
+                required: this.required,
+                isEmpty: () => String(this.value ?? '').trim().length < this.length,
+                focusTarget: () =>
+                    this.slots()[Math.min(String(this.value ?? '').length, this.length - 1)] ??
+                    this.slots()[0],
+            })
+            this.$watch('value', () => {
+                if (String(this.value ?? '').trim().length >= this.length) validator?.clear()
             })
         },
-        focus(index) {
-            const slots = this.slots
-            slots[clamp(index, 0, slots.length - 1)]?.focus()
+
+        charAt(index) {
+            return String(this.value ?? '')[index] ?? ''
         },
-        finishEdit() {
-            if (!this.editing) return
-            this.editing = false
-            this.signal('change')
+
+        slots() {
+            return Array.from(this.$root.querySelectorAll('[data-slot="input-otp-slot"]'))
         },
-        update(value) {
-            const config = this.config
-            const next = value.slice(0, config.length)
-            if (config.mode !== 'controlled') {
-                this.editing = this.$refs.field.value !== next || this.editing
-                this.$refs.field.value = next
-                this.signal('input')
+
+        onInput(index, event) {
+            if (this.disabled || isDisabled(this.$root)) return
+            const clean = sanitize(event.target.value)
+            const chars = Array.from({ length: this.length }, (_, i) => this.charAt(i))
+
+            if (!clean) {
+                chars[index] = ''
+                this.value = chars.join('')
+                return
             }
-            this.refresh()
-            this.$dispatch('value-changed', { value: next })
+
+            for (let offset = 0; offset < clean.length && index + offset < this.length; offset++) {
+                chars[index + offset] = clean[offset]
+            }
+            this.value = chars.join('')
+            event.target.value = chars[index] ?? ''
+
+            const nextIndex = Math.min(index + clean.length, this.length - 1)
+            focusElement(this.slots()[nextIndex])
+            this.$dispatch('ui-change', { value: this.value })
+            if (this.value.length === this.length) {
+                this.$dispatch('ui-complete', { value: this.value })
+            }
         },
-        insert(value, index) {
-            if (this.config.disabled || this.config.readonly) return
-            const clean = value.replace(
-                this.config.pattern === 'numeric' ? /[^0-9]/g : /[^a-z0-9]/gi,
-                '',
-            )
-            if (!clean) return
-            const start = Math.min(index, this.code.length)
-            this.update(this.code.slice(0, start) + clean + this.code.slice(start + clean.length))
-            this.focus(start + clean.length)
-        },
-        input(event, index) {
-            if (event.target.value === '')
-                this.update(this.code.slice(0, index) + this.code.slice(index + 1))
-            else this.insert(event.target.value, index)
-            event.target.value = this.code[index] ?? ''
-        },
-        key(event, index) {
-            const next = {
-                ArrowLeft: index - 1,
-                ArrowRight: index + 1,
-                Home: 0,
-                End: this.config.length - 1,
-            }[event.key]
-            if (next !== undefined) {
+
+        onKeydown(index, event) {
+            if (event.key === 'Backspace') {
+                if (!this.charAt(index) && index > 0) {
+                    event.preventDefault()
+                    const chars = Array.from({ length: this.length }, (_, i) => this.charAt(i))
+                    chars[index - 1] = ''
+                    this.value = chars.join('')
+                    focusElement(this.slots()[index - 1])
+                }
+            } else if (event.key === 'ArrowLeft' && index > 0) {
                 event.preventDefault()
-                this.focus(next)
-            }
-            if (
-                event.key === 'Backspace' &&
-                !event.target.value &&
-                index > 0 &&
-                !event.target.matches(':disabled,[readonly]')
-            ) {
+                focusElement(this.slots()[index - 1])
+            } else if (event.key === 'ArrowRight' && index < this.length - 1) {
                 event.preventDefault()
-                this.update(this.code.slice(0, index - 1) + this.code.slice(index))
-                this.focus(index - 1)
+                focusElement(this.slots()[index + 1])
             }
+        },
+
+        onPaste(event) {
+            if (this.disabled || isDisabled(this.$root)) return
+            const text = sanitize(event.clipboardData?.getData('text') ?? '')
+            if (!text) return
+            event.preventDefault()
+            this.value = text.slice(0, this.length)
+            focusElement(this.slots()[Math.min(this.value.length, this.length - 1)])
+            this.$dispatch('ui-change', { value: this.value })
+            if (this.value.length === this.length) {
+                this.$dispatch('ui-complete', { value: this.value })
+            }
+        },
+
+        destroy() {
+            validator?.destroy()
         },
     }
 }

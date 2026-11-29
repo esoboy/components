@@ -1,11 +1,28 @@
 * text=auto eol=lf
 *.bat text eol=crlf
 
-# The development repository contains sources. Only dist/ is used for releases.
+# Exclude local development workspaces and caches from Composer release archives.
+# Built dist/ assets (ui.css, ui.js, editor.css, editor.js) are shipped with the package.
+/.github export-ignore
 /.idea export-ignore
+/build export-ignore
+/docs export-ignore
+/AGENTS.md export-ignore
+/GLOSSARY.md export-ignore
 /vendor export-ignore
 /node_modules export-ignore
-/dist export-ignore
+/editor export-ignore
+/resources/css export-ignore
+/resources/js export-ignore
+/scripts export-ignore
+/tests export-ignore
 /.dist-* export-ignore
+/.gitignore export-ignore
+/.prettierrc.json export-ignore
 /composer.lock export-ignore
+/package.json export-ignore
+/package-lock.json export-ignore
+/phpstan.neon export-ignore
+/phpunit.xml export-ignore
+/pint.json export-ignore
 /esoboy-ui.zip export-ignore

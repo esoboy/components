@@ -1,2 +1,2 @@
-@blaze
-<th {{ $attributes->merge(['class' => 'ui-table-head', 'scope' => 'col']) }}>{{ $slot }}</th>
+@blaze(fold: true)
+<th {{ $attributes->merge(['data-slot' => 'table-head']) }}>{{ $slot }}</th>

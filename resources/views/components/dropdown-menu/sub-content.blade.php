@@ -1,4 +1,14 @@
-@props(['side' => 'right', 'align' => 'start', 'sideOffset' => 0, 'alignOffset' => -3])
-<div {{ $attributes->class('ui-dropdown-menu-sub-content ui-menu-sub-content ui-popup ui-list-popup')->merge(['role' => 'menu']) }} data-ui-panel data-side="{{ $side }}" data-align="{{ $align }}" data-side-offset="{{ $sideOffset }}" data-align-offset="{{ $alignOffset }}" popover="auto" @unless($attributes->has('id')) x-bind:id="$id('ui-popover')" @endunless x-on:keydown="navigate($event)" x-on:toggle="toggled($event)">
-    <x-ui::scroll-area class="ui-list-scroll" tabindex="-1">{{ $slot }}</x-ui::scroll-area>
-</div>
+@blaze
+<div
+    x-ref="panel"
+    popover="auto"
+    role="menu"
+    tabindex="-1"
+    x-anchor.right-start.offset.4.fixed="$refs.trigger"
+    x-on:toggle="onToggle($event)"
+    x-on:pointerenter="show()"
+    x-on:pointerleave="scheduleClose()"
+    x-on:keydown="onMenuKeydown($event)"
+    x-on:keydown.arrow-left.prevent.stop="hide(true)"
+    {{ $attributes->merge(['data-slot' => 'dropdown-menu-sub-content']) }}
+>{{ $slot }}</div>

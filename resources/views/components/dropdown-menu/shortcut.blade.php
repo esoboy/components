@@ -1,1 +1,2 @@
-<span {{ $attributes->class('ui-dropdown-menu-shortcut ui-menu-shortcut') }}>{{ $slot }}</span>
+@blaze(fold: true)
+<span {{ $attributes->merge(['data-slot' => 'menu-shortcut']) }}>{{ $slot }}</span>

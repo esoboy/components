@@ -1,3 +1,20 @@
-@blaze
-@props(['variant' => 'default', 'size' => 'default', 'link' => null])
-@if($link !== null)<a href="{{ $link }}" {{ $attributes->class('group/item')->merge(['class' => 'ui-item ui-item-variant-'.$variant, 'data-size' => $size]) }}>{{ $slot }}</a>@else<div {{ $attributes->class('group/item')->merge(['class' => 'ui-item ui-item-variant-'.$variant, 'data-size' => $size]) }}>{{ $slot }}</div>@endif
+@blaze(fold: true)
+@props([
+    'variant' => 'default',
+    'size' => 'md',
+    'href' => null,
+])
+@php
+    $tag = $href !== null ? 'a' : 'div';
+    $meta = \Esoboy\Ui\Support\UiAttributes::slot(
+        slot: 'item',
+        variant: $variant,
+        size: $size,
+        defaultVariant: 'default',
+        allowedVariants: ['default', 'secondary', 'outline'],
+        defaultSize: 'md',
+        allowedSizes: ['xs', 'sm', 'md'],
+        extra: ['href' => $href],
+    );
+@endphp
+<{{ $tag }} {{ $attributes->merge($meta) }}>{{ $slot }}</{{ $tag }}>

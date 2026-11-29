@@ -6,8 +6,7 @@
         "livewire",
         "blade",
         "components",
-        "ui",
-        "shadcn"
+        "ui"
     ],
     "type": "library",
     "license": "MIT",
@@ -16,10 +15,8 @@
         "bacon/bacon-qr-code": "^3.1",
         "illuminate/support": "^13.0",
         "illuminate/view": "^13.0",
-        "league/commonmark": "^2.10.7",
         "livewire/blaze": "^1.0",
-        "livewire/livewire": "^4.4",
-        "symfony/html-sanitizer": "^8.0"
+        "livewire/livewire": "^4.4"
     },
     "require-dev": {
         "larastan/larastan": "^3.13",

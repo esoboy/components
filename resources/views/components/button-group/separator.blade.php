@@ -1,2 +1,5 @@
-@props(['orientation' => 'vertical'])
-<x-ui::separator :orientation="$orientation" :attributes="$attributes->class('ui-button-group-separator')" />
+@blaze(fold: true)
+@props([
+    'orientation' => 'vertical',
+])
+<x-ui::separator :orientation="$orientation" {{ $attributes->merge(['data-group-separator' => true]) }} />

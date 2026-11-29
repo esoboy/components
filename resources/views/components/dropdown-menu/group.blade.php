@@ -1,1 +1,2 @@
-@include('ui::partials.menu.group', ['attributes' => $attributes->class('ui-dropdown-menu-group')])
+@blaze(fold: true)
+<div {{ $attributes->merge(['data-slot' => 'menu-group', 'role' => 'group']) }}>{{ $slot }}</div>

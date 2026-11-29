@@ -1,2 +1,2 @@
-@blaze
-<div {{ $attributes->class('ui-message-actions') }}>{{ $slot }}</div>
+@blaze(fold: true)
+<div {{ $attributes->merge(['data-slot' => 'message-actions', 'role' => 'toolbar']) }}>{{ $slot }}</div>

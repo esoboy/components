@@ -1,2 +1,6 @@
-@props(['variant' => 'ghost', 'size' => 'xs', 'type' => 'button'])
-<x-ui::button :variant="$variant" :type="$type" :data-size="$size" :attributes="$attributes->class('ui-input-group-button')">{{ $slot }}</x-ui::button>
+@blaze
+@props([
+    'variant' => 'ghost',
+    'size' => 'xs',
+])
+<x-ui::button :variant="$variant" :size="$size" {{ $attributes }}>{{ $slot }}</x-ui::button>

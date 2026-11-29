@@ -1,67 +1,66 @@
-export function number() {
+import { clamp, isDisabled } from '../core/dom.js'
+
+export function uiNumberInput({
+    value = null,
+    min = null,
+    max = null,
+    step = 1,
+    precision = null,
+    disabled = false,
+} = {}) {
+    const initial = value === null || value === '' ? '' : Number(value)
+    const minVal = min === null || min === '' ? -Infinity : Number(min)
+    const maxVal = max === null || max === '' ? Infinity : Number(max)
+    const stepVal = Number(step) || 1
+
+    const format = (num) => {
+        if (num === '' || num === null || Number.isNaN(Number(num))) return ''
+        const clamped = clamp(Number(num), minVal, maxVal)
+        if (precision !== null && precision !== '') {
+            return Number(clamped.toFixed(Number(precision)))
+        }
+        const decimals = (String(stepVal).split('.')[1] ?? '').length
+        return Number(clamped.toFixed(decimals))
+    }
+
     return {
-        increase: true,
-        decrease: true,
-        init() {
-            if (this.$root.dataset.mode === 'controlled') return
-            const initial = this.$refs.number.defaultValue
-            this.onReset = (event) => {
-                if (event.target !== this.$refs.number.form) return
-                queueMicrotask(() => {
-                    if (event.defaultPrevented || !this.$root.isConnected) return
-                    this.$refs.number.value = initial
-                    this.notify()
-                })
-            }
-            this.$root.getRootNode().addEventListener('reset', this.onReset, true)
+        value: initial,
+        disabled: Boolean(disabled),
+
+        canDecrease() {
+            if (this.disabled) return false
+            if (this.value === '' || this.value === null) return true
+            return Number(this.value) > minVal
         },
-        measure() {
-            const input = this.$refs.number
-            if (!input) return
-            const probe = input.cloneNode()
-            probe.value = input.value
-            probe.stepDown()
-            this.decrease = !input.matches(':disabled, [readonly]') && probe.value !== input.value
-            probe.value = input.value
-            probe.stepUp()
-            this.increase = !input.matches(':disabled, [readonly]') && probe.value !== input.value
+
+        canIncrease() {
+            if (this.disabled) return false
+            if (this.value === '' || this.value === null) return true
+            return Number(this.value) < maxVal
         },
-        checkInput(event) {
-            const input = event.target
-            if (input !== this.$refs.number) return
-            if (
-                input.validity.badInput ||
-                input.validity.rangeUnderflow ||
-                input.validity.rangeOverflow
-            ) {
-                event.stopPropagation()
+
+        stepBy(delta) {
+            if (this.disabled || isDisabled(this.$root)) return
+            const base =
+                this.value === '' || this.value === null
+                    ? Number.isFinite(minVal)
+                        ? minVal
+                        : 0
+                    : Number(this.value)
+            this.value = format(base + delta * stepVal)
+            this.$dispatch('ui-change', { value: this.value })
+        },
+
+        commit(raw) {
+            if (raw === '' || raw === null) {
+                this.value = ''
                 return
             }
-            this.measure()
-        },
-        notify() {
-            const input = this.$refs.number
-            input.dispatchEvent(new Event('input', { bubbles: true }))
-            input.dispatchEvent(new Event('change', { bubbles: true }))
-        },
-        step(direction) {
-            const input = this.$refs.number
-            if (input.matches(':disabled, [readonly]')) return
-            if (direction > 0) input.stepUp()
-            else input.stepDown()
-            this.notify()
-        },
-        commit() {
-            const input = this.$refs.number
-            if (input.validity.rangeUnderflow || input.validity.rangeOverflow) {
-                input.stepUp(input.validity.rangeUnderflow ? 1 : -1)
-                input.dispatchEvent(new Event('input', { bubbles: true }))
+            const parsed = Number(raw)
+            if (!Number.isNaN(parsed)) {
+                this.value = format(parsed)
+                this.$dispatch('ui-change', { value: this.value })
             }
-            this.measure()
-        },
-        destroy() {
-            if (this.onReset)
-                this.$root.getRootNode().removeEventListener('reset', this.onReset, true)
         },
     }
 }

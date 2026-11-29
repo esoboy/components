@@ -1,0 +1,23 @@
+@layer components {
+    [data-slot='editor'] {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+        min-width: 0;
+    }
+
+    [data-slot='editor-host'] {
+        display: block;
+        min-width: 0;
+        border-radius: var(--radius-panel);
+    }
+
+    [data-slot='editor'][data-invalid] [data-slot='editor-host'] {
+        box-shadow: var(--ui-invalid-ring);
+    }
+
+    [data-slot='editor'][data-disabled] [data-slot='editor-host'] {
+        opacity: 0.6;
+        pointer-events: none;
+    }
+}

@@ -1,1 +1,2 @@
-<p {{ $attributes->class('ui-drawer-description') }}>{{ $slot }}</p>
+@blaze(fold: true)
+<p {{ $attributes->merge(['data-slot' => 'drawer-description', 'x-bind:id' => "\$id('ui-drawer-desc')"]) }}>{{ $slot }}</p>

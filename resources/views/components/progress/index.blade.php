@@ -1,7 +1,28 @@
+@blaze(fold: true)
+@props([
+    'value' => null,
+    'max' => 100,
+    'size' => 'md',
+    'status' => null,
+])
 @php
-    if (!is_numeric($max) || $max <= 0 || ($value !== null && (!is_numeric($value) || $value < 0 || $value > $max))) throw new \InvalidArgumentException(__('ui::errors.progress_value'));
+    $max = max(1, (float) $max);
+    $indeterminate = $value === null;
+    $clamped = $indeterminate ? 0.0 : max(0.0, min($max, (float) $value));
+    $percent = $indeterminate ? 0.0 : round(($clamped / $max) * 100, 2);
+    $meta = \Esoboy\Ui\Support\UiAttributes::slot(
+        slot: 'progress',
+        size: $size,
+        status: $status,
+        defaultSize: 'md',
+        allowedSizes: \Esoboy\Ui\Support\ComponentSize::CONTROL,
+        extra: [
+            'role' => 'progressbar',
+            'aria-valuemin' => '0',
+            'aria-valuemax' => (string) $max,
+            'aria-valuenow' => $indeterminate ? null : (string) $clamped,
+            'data-indeterminate' => $indeterminate ? true : null,
+        ],
+    );
 @endphp
-<div {{ $attributes->except(['id', 'aria-label', 'aria-labelledby', 'aria-describedby'])->class(['ui-progress', \Esoboy\Ui\Support\ComponentStatus::cssClass($status)])->merge(['data-size' => $size]) }}>
-    {{ $slot }}
-    <progress max="{{ $max }}" @if($value !== null) value="{{ $value }}" @endif {{ $attributes->only(['id', 'aria-label', 'aria-labelledby', 'aria-describedby'])->class('ui-progress-track') }}></progress>
-</div>
+<div {{ $attributes->merge($meta) }}>@if ($slot->isNotEmpty())<div data-slot="progress-header">{{ $slot }}</div>@endif<div data-slot="progress-track"><div data-slot="progress-indicator" @unless ($indeterminate) style="transform: translateX(-{{ 100 - $percent }}%)" @endunless></div></div></div>

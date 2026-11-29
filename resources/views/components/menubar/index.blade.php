@@ -1,1 +1,7 @@
-<div role="menubar" {{ $attributes->class('ui-menubar') }} x-data="uiMenubar" x-on:keydown="navigate($event)">{{ $slot }}</div>
+@blaze
+<div
+    role="menubar"
+    x-data="uiMenubar()"
+    x-on:keydown="onBarKeydown($event)"
+    {{ $attributes->merge(['data-slot' => 'menubar']) }}
+>{{ $slot }}</div>

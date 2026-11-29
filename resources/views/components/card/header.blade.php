@@ -1,2 +1,2 @@
-@blaze
-<header {{ $attributes->class('ui-card-header group/card-header') }}>{{ $slot }}</header>
+@blaze(fold: true)
+<div {{ $attributes->merge(['data-slot' => 'card-header']) }}>{{ $slot }}</div>

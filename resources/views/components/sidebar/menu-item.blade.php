@@ -1,1 +1,2 @@
-<div {{ $attributes->class('ui-sidebar-menu-item group/menu-item') }}>{{ $slot }}</div>
+@blaze(fold: true)
+<li {{ $attributes->merge(['data-slot' => 'sidebar-menu-item']) }}>{{ $slot }}</li>

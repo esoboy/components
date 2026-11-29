@@ -1,1 +1,0 @@
-<div data-ui-overlay data-ui-submenu x-on:pointerenter="hover(true, 100)" x-on:pointerleave="hover(false, 100)" x-data="uiPopover" x-id="['ui-popover']" {{ $attributes->class('ui-context-menu-sub') }}>{{ $slot }}</div>

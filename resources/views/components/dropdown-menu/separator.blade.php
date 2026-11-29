@@ -1,1 +1,2 @@
-<x-ui::separator :attributes="$attributes->class('ui-dropdown-menu-separator ui-menu-separator')" />
+@blaze(fold: true)
+<div {{ $attributes->merge(['data-slot' => 'menu-separator', 'role' => 'separator']) }}></div>

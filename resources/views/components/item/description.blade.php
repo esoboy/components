@@ -1,2 +1,2 @@
-@blaze
-<p {{ $attributes->class('ui-item-description') }}>{{ $slot }}</p>
+@blaze(fold: true)
+<p {{ $attributes->merge(['data-slot' => 'item-description']) }}>{{ $slot }}</p>

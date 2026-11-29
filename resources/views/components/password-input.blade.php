@@ -1,10 +1,25 @@
-@props(['size' => 'default', 'invalid' => false])
-<div {{ $attributes->only(['class', 'wire:key'])->class('ui-password-input') }} x-data="uiPassword">
-    <x-ui::input-group :size="is_numeric($size) ? 'default' : $size">
-        <x-ui::input-group.input :size="$size" type="password" x-bind:type="revealed ? 'text' : 'password'" :invalid="$invalid" {{ $attributes->except(['class', 'wire:key']) }} />
-        <x-ui::input-group.addon align="inline-end">
-            <x-ui::input-group.button size="icon-xs" :disabled="$attributes->get('disabled', false)" x-on:click="toggle()" x-bind:aria-pressed="revealed"
-                aria-label="{{ __('ui::ui.password_visibility') }}"><x-ui::icon name="eye" /></x-ui::input-group.button>
-        </x-ui::input-group.addon>
-    </x-ui::input-group>
+@blaze
+@props([
+    'size' => 'md',
+])
+@php
+    $resolvedSize = \Esoboy\Ui\Support\ComponentSize::resolve($size, 'md', \Esoboy\Ui\Support\ComponentSize::CONTROL);
+@endphp
+<div data-slot="password-input" data-size="{{ $resolvedSize }}" x-data="uiPassword()">
+    <x-ui::input
+        type="password"
+        :size="$size"
+        x-bind:type="revealed ? 'text' : 'password'"
+        {{ $attributes }}
+    />
+    <button
+        type="button"
+        data-slot="password-input-toggle"
+        x-on:click="toggle()"
+        x-bind:aria-pressed="String(revealed)"
+        aria-label="{{ __('ui::ui.password_visibility') }}"
+    >
+        <x-ui::icon name="eye" size="sm" x-show="!revealed" />
+        <x-ui::icon name="eye-off" size="sm" x-show="revealed" x-cloak />
+    </button>
 </div>

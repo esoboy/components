@@ -1,5 +1,5 @@
 <?php
 
-require __DIR__.'/../vendor/autoload.php';
+declare(strict_types=1);
 
-app('view')->addNamespace('ui', __DIR__.'/../resources/views');
+require __DIR__.'/../vendor/autoload.php';

@@ -1,4 +1,22 @@
-@props(['side' => 'top', 'align' => 'center', 'sideOffset' => 4, 'alignOffset' => 0])
-<div {{ $attributes->class('ui-tooltip-content ui-popup')->merge(['role' => 'tooltip']) }} data-side-offset="{{ $sideOffset }}" data-align-offset="{{ $alignOffset }}" data-ui-panel data-side="{{ $side }}" data-align="{{ $align }}"
-    popover="auto" @unless($attributes->has('id')) x-bind:id="$id('ui-popover')" @endunless x-on:keydown="navigate($event)"
-    x-on:toggle="toggled($event)">{{ $slot }}<span class="ui-tooltip-arrow" data-ui-arrow aria-hidden="true"></span></div>
+@blaze
+@props([
+    'side' => 'top',
+    'align' => 'center',
+    'offset' => 6,
+])
+@php
+    $side = in_array($side, ['top', 'right', 'bottom', 'left'], true) ? $side : 'top';
+    $placement = match ($align) {
+        'start' => $side.'-start',
+        'end' => $side.'-end',
+        default => $side,
+    };
+    $anchorAttr = 'x-anchor.'.$placement.'.offset.'.max(0, (int) $offset).'.fixed';
+@endphp
+<div
+    x-ref="panel"
+    x-bind:id="$id('ui-tooltip')"
+    popover="manual"
+    role="tooltip"
+    {{ $attributes->merge(['data-slot' => 'tooltip-content', 'data-side' => $side, $anchorAttr => '$refs.trigger']) }}
+>{{ $slot }}</div>

@@ -1,4 +1,11 @@
-@props(['initialOpen' => false])
-<div {{ $attributes->whereDoesntStartWith('wire:model')->except('value')->class('ui-sheet') }} @if ($attributes->whereStartsWith('x-model')->isNotEmpty()) x-modelable="opened" @endif data-ui-overlay x-data="uiDialog(@js($initialOpen))" x-id="['ui-dialog']">
-    @includeIsolated('ui::partials.dialog-state', ['kind' => 'sheet', 'attributes' => $attributes, 'initialOpen' => $initialOpen])
-    {{ $slot }}</div>
+@blaze
+@props([
+    'open' => false,
+    'dismissible' => true,
+])
+<div {{ $attributes->merge([
+    'data-slot' => 'sheet',
+    'x-data' => 'uiDialog({ open: '.($open ? 'true' : 'false').', dismissible: '.($dismissible ? 'true' : 'false').' })',
+    'x-modelable' => 'open',
+    'x-id' => "['ui-sheet-title', 'ui-sheet-desc']",
+]) }}>{{ $slot }}</div>

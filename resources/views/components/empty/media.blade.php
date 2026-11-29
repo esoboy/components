@@ -1,3 +1,8 @@
-@blaze
-@props(['variant' => 'default'])
-<div {{ $attributes->class('ui-empty-media ui-empty-media-variant-'.$variant) }}>{{ $slot }}</div>
+@blaze(fold: true)
+@props([
+    'variant' => 'default',
+])
+@php
+    $resolvedVariant = \Esoboy\Ui\Support\ComponentVariant::resolve($variant, 'default', ['default', 'icon']);
+@endphp
+<div {{ $attributes->merge(['data-slot' => 'empty-media', 'data-variant' => $resolvedVariant]) }}>{{ $slot }}</div>

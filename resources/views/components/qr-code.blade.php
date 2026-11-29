@@ -1,7 +1,27 @@
-@props(['value', 'size' => 160])
-@php($qr = \Esoboy\Ui\Support\QrCode::matrix($value))
-<svg {{ $attributes->merge(['class' => 'ui-qr-code', 'viewBox' => '0 0 ' . $qr['size'] . ' ' . $qr['size'], 'width' => $size, 'height' => $size, 'role' => 'img', 'aria-label' => $value]) }}
-    shape-rendering="crispEdges">
-    <rect width="100%" height="100%" fill="var(--bg, white)" />
-    <path d="{{ $qr['path'] }}" fill="var(--fg, black)" />
-</svg>
+@blaze
+@props([
+    'value' => '',
+    'level' => 'M',
+    'margin' => 2,
+    'size' => 'md',
+    'caption' => null,
+    'label' => null,
+])
+@php
+    $sizeValue = \Esoboy\Ui\Support\ComponentSize::resolve($size, 'md', \Esoboy\Ui\Support\ComponentSize::MEDIA);
+    $svg = \Esoboy\Ui\Support\QrCode::svgData((string) $value, (string) $level, (int) $margin);
+@endphp
+<figure {{ $attributes->merge(['data-slot' => 'qr-code', 'data-size' => $sizeValue]) }}>
+    <svg
+        data-slot="qr-code-svg"
+        viewBox="0 0 {{ $svg['size'] }} {{ $svg['size'] }}"
+        role="img"
+        aria-label="{{ $label ?? (string) $value }}"
+        xmlns="http://www.w3.org/2000/svg"
+    >
+        <path d="{{ $svg['path'] }}" fill="currentColor" />
+    </svg>
+    @if ($caption !== null)
+        <figcaption data-slot="qr-code-caption">{{ $caption }}</figcaption>
+    @endif
+</figure>

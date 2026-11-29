@@ -1,10 +1,31 @@
 @blaze
-@props(['invalid' => false, 'size' => null, 'multiple' => false, 'rows' => null])
-@php($size ??= \Esoboy\Ui\View\ButtonGroup::defaultSize())
-<div {{ $attributes->only('wire:key') }} data-size="{{ $size }}" class="ui-native-select ui-native-select-wrapper group/native-select {{ $attributes->get('class') }}">
-    <select data-size="{{ $size }}" @if($multiple) multiple size="{{ $rows ?? 4 }}" @endif
-        {{ $attributes->except(['class', 'wire:key'])->class('ui-native-select-control')->merge(['aria-invalid' => $invalid ? 'true' : null, 'id' => \Esoboy\Ui\Support\ControlAttributes::id($attributes)]) }}>{{ $slot }}</select>
-    @unless ($multiple)
-        <x-ui::icon class="ui-native-select-icon" name="chevron-down" />
-    @endunless
-</div>
+@props([
+    'size' => 'md',
+])
+@aware([
+    'id' => null,
+    'name' => null,
+    'errorKey' => null,
+    'errorBag' => 'default',
+    'invalid' => null,
+    'disabled' => false,
+    'required' => false,
+])
+@php
+    $field = \Esoboy\Ui\Support\FieldContext::resolve(
+        id: $id,
+        name: $name,
+        errorKey: $errorKey,
+        errorBag: $errorBag,
+        invalid: $invalid !== null ? (bool) $invalid : null,
+        disabled: (bool) $disabled,
+        required: (bool) $required,
+    );
+    $meta = \Esoboy\Ui\Support\UiAttributes::control(
+        attributes: $attributes,
+        slot: 'native-select',
+        size: $size,
+        field: $field,
+    );
+@endphp
+<div data-slot="native-select-wrapper" data-size="{{ $meta['data-size'] }}" @if (! empty($meta['data-disabled'])) data-disabled @endif @if (! empty($meta['data-invalid'])) data-invalid @endif><select {{ $attributes->except(\Esoboy\Ui\Support\UiAttributes::INTERNAL_CONTROL_ATTRS)->merge($meta) }}>{{ $slot }}</select><x-ui::icon name="chevron-down" size="sm" data-slot="native-select-icon" /></div>

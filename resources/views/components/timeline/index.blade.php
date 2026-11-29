@@ -1,2 +1,2 @@
-@blaze
-<ol {{ $attributes->class('ui-timeline') }}>{{ $slot }}</ol>
+@blaze(fold: true)
+<ol {{ $attributes->merge(['data-slot' => 'timeline']) }}>{{ $slot }}</ol>

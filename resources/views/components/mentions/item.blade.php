@@ -1,0 +1,31 @@
+@blaze
+@props([
+    'value',
+    'label' => null,
+    'disabled' => false,
+])
+@php
+    $strVal = (string) $value;
+    $labelText = $label !== null ? (string) $label : trim(strip_tags((string) $slot));
+    $valJs = \Illuminate\Support\Js::from($strVal);
+    $meta = array_filter([
+        'data-slot' => 'mentions-item',
+        'data-value' => $strVal,
+        'data-label' => $labelText,
+        'data-disabled' => $disabled ? '' : null,
+        'aria-disabled' => $disabled ? 'true' : null,
+    ], static fn (mixed $v): bool => $v !== null);
+@endphp
+<button
+    type="button"
+    role="option"
+    x-on:mousedown.prevent="pick({{ $valJs }})"
+    @if ($disabled) disabled @endif
+    {{ $attributes->merge($meta) }}
+>
+    @if ($slot->isEmpty())
+        {{ $labelText !== '' ? $labelText : $strVal }}
+    @else
+        {{ $slot }}
+    @endif
+</button>

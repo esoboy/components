@@ -1,2 +1,2 @@
-@blaze
-<footer {{ $attributes->class('ui-card-footer') }}>{{ $slot }}</footer>
+@blaze(fold: true)
+<div {{ $attributes->merge(['data-slot' => 'card-footer']) }}>{{ $slot }}</div>

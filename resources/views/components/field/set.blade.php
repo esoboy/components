@@ -1,2 +1,2 @@
-@blaze
-<fieldset {{ $attributes->class('ui-field-set') }}>{{ $slot }}</fieldset>
+@blaze(fold: true)
+<fieldset {{ $attributes->merge(['data-slot' => 'field-set']) }}>{{ $slot }}</fieldset>

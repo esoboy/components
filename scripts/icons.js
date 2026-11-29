@@ -1,4 +1,5 @@
-import { readFileSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 
 function phpString(value) {
     return "'" + value.replaceAll('\\', '\\\\').replaceAll("'", "\\'") + "'"
@@ -10,9 +11,9 @@ function svgElement([tag, attributes]) {
             .replaceAll('&', '&amp;')
             .replaceAll('"', '&quot;')
             .replaceAll('<', '&lt;')
-        return name + '="' + escaped + '"'
+        return `${name}="${escaped}"`
     })
-    return '<' + [tag, ...parts].join(' ') + '/>'
+    return `<${[tag, ...parts].join(' ')}/>`
 }
 
 export function buildIcons() {
@@ -20,11 +21,17 @@ export function buildIcons() {
     const names = Object.keys(nodes).sort()
     const rows = names.map((name) => {
         const svg = nodes[name].map(svgElement).join('')
-        return '    ' + phpString(name) + ' => ' + phpString(svg) + ','
+        return `    ${phpString(name)} => ${phpString(svg)},`
     })
+
+    mkdirSync('resources/icons', { recursive: true })
     writeFileSync(
         'resources/icons/catalog.php',
-        ['<?php', '', 'return [', ...rows, '];', ''].join('\n'),
+        ['<?php', '', 'declare(strict_types=1);', '', 'return [', ...rows, '];', ''].join('\n'),
     )
-    console.log('Built ' + names.length + ' official Lucide icons.')
+    console.log(`Built ${names.length} Lucide icons -> resources/icons/catalog.php`)
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+    buildIcons()
 }

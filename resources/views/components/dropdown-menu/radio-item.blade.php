@@ -1,2 +1,15 @@
-@props(['checked' => false, 'disabled' => false, 'closeOnSelect' => true, 'inset' => false])
-<label {{ $attributes->only('wire:key') }} @if($inset) data-inset @endif class="ui-dropdown-menu-radio-item ui-menu-choice {{ $attributes->get('class') }}"><x-ui::radio-group.item role="menuitemradio" :attributes="$attributes->except(['class', 'wire:key'])->merge(['x-on:change' => $closeOnSelect ? 'select()' : null])" :checked="$checked" :disabled="$disabled" /><span>{{ $slot }}</span><span class="ui-menu-choice-indicator" aria-hidden="true"><x-ui::icon name="check" /></span></label>
+@blaze(fold: true)
+@props([
+    'checked' => false,
+    'disabled' => false,
+    'keepOpen' => true,
+])
+<button
+    type="button"
+    role="menuitemradio"
+    tabindex="-1"
+    aria-checked="{{ $checked ? 'true' : 'false' }}"
+    @if ($disabled) disabled data-disabled @endif
+    x-on:click="selectItem({{ $keepOpen ? 'true' : 'false' }})"
+    {{ $attributes->merge(['data-slot' => 'menu-radio-item', 'data-checked' => $checked ? true : null]) }}
+><span data-slot="menu-indicator">@if ($checked)<x-ui::icon name="circle" size="xs" />@endif</span>{{ $slot }}</button>

@@ -1,3 +1,2 @@
-@blaze
-@props(['label'])
-<optgroup label="{{ $label }}" {{ $attributes->class('ui-native-select-optgroup') }}>{{ $slot }}</optgroup>
+@blaze(fold: true)
+<optgroup {{ $attributes->merge(['data-slot' => 'native-select-optgroup']) }}>{{ $slot }}</optgroup>

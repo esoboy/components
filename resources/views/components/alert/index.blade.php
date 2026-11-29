@@ -1,4 +1,16 @@
-@blaze
-@props(['status' => null, 'variant' => 'default'])
-<div {{ $attributes->class(['ui-alert group/alert', 'ui-alert-variant-'.$variant, \Esoboy\Ui\Support\ComponentStatus::cssClass($status)])->merge(['role' => 'alert']) }}>
-    {{ $slot }}</div>
+@blaze(fold: true)
+@props([
+    'variant' => 'default',
+    'status' => null,
+])
+@php
+    $meta = \Esoboy\Ui\Support\UiAttributes::slot(
+        slot: 'alert',
+        variant: $variant,
+        status: $status,
+        defaultVariant: 'default',
+        allowedVariants: ['default', 'outline'],
+        extra: ['role' => 'alert'],
+    );
+@endphp
+<div {{ $attributes->merge($meta) }}>{{ $slot }}</div>

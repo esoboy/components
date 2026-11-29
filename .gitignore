@@ -7,6 +7,6 @@ composer.lock
 .phpunit.result.cache
 .phpunit.cache
 /node_modules
-/dist
-/resources/dist/
-/resources/icons/catalog.php
+/editor/node_modules
+/editor/dist
+/build

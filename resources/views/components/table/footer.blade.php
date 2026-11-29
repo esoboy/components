@@ -1,2 +1,2 @@
-@blaze
-<tfoot {{ $attributes->class('ui-table-footer') }}>{{ $slot }}</tfoot>
+@blaze(fold: true)
+<tfoot {{ $attributes->merge(['data-slot' => 'table-footer']) }}>{{ $slot }}</tfoot>

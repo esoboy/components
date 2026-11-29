@@ -1,8 +1,8 @@
-.ui-skeleton {
-    @apply animate-pulse rounded-md [min-height:1rem] [background:var(--bg,var(--color-muted))];
-}
-@media (prefers-reduced-motion: reduce) {
-    .ui-skeleton {
-        animation: none;
+@layer components {
+    [data-slot='skeleton'] {
+        display: block;
+        border-radius: var(--radius-control-sm);
+        background-color: var(--color-fill);
+        animation: ui-pulse 1.8s var(--ease-ui) infinite;
     }
 }

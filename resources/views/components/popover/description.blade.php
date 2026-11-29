@@ -1,2 +1,2 @@
-@blaze
-<p {{ $attributes->class('ui-popover-description') }}>{{ $slot }}</p>
+@blaze(fold: true)
+<p {{ $attributes->merge(['data-slot' => 'popover-description']) }}>{{ $slot }}</p>

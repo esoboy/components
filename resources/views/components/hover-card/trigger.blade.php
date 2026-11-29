@@ -1,1 +1,9 @@
-@includeIsolated('ui::partials.trigger', ['operation' => 'toggle', 'attributes' => $attributes->class('ui-hover-card-trigger'), 'slot' => $slot])
+@blaze(fold: true)
+<div
+    x-ref="trigger"
+    x-on:pointerenter="if ($event.pointerType !== 'touch') scheduleOpen()"
+    x-on:pointerleave="scheduleClose()"
+    x-on:focusin="show()"
+    x-on:focusout="scheduleClose()"
+    {{ $attributes->merge(['data-slot' => 'hover-card-trigger']) }}
+>{{ $slot }}</div>

@@ -1,2 +1,2 @@
-@blaze
-<td {{ $attributes->class('ui-table-cell') }}>{{ $slot }}</td>
+@blaze(fold: true)
+<td {{ $attributes->merge(['data-slot' => 'table-cell']) }}>{{ $slot }}</td>

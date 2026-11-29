@@ -1,3 +1,8 @@
-@blaze
-@props(['size' => 'default'])
-<section {{ $attributes->class('ui-card group/card')->merge(['data-size' => $size]) }}>{{ $slot }}</section>
+@blaze(fold: true)
+@props([
+    'size' => 'md',
+])
+@php
+    $resolvedSize = \Esoboy\Ui\Support\ComponentSize::resolve($size, 'md', ['sm', 'md', 'lg']);
+@endphp
+<div {{ $attributes->merge(['data-slot' => 'card', 'data-size' => $resolvedSize]) }}>{{ $slot }}</div>

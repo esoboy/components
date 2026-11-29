@@ -1,2 +1,2 @@
-@blaze
-<span {{ $attributes->class('ui-input-group-text') }}>{{ $slot }}</span>
+@blaze(fold: true)
+<span {{ $attributes->merge(['data-slot' => 'input-group-text']) }}>{{ $slot }}</span>

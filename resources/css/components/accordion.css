@@ -1,50 +1,79 @@
-:where(.ui-accordion) {
-    --summary-focus-border: initial;
-}
-:where(.ui-accordion-item) {
-    border-color: var(--item-border, var(--color-border));
-}
-.ui-accordion-item:not(:last-child) {
-    border-bottom-width: 1px;
-}
-.ui-accordion-summary {
-    @apply font-medium text-body focus-visible:ring-3 px-0 [list-style:none] transition-all
-        border-[color:var(--part-border,transparent)] aria-disabled:opacity-50
-        aria-disabled:pointer-events-none border flex flex-1 items-start justify-between outline-none
-        relative rounded-lg py-2.5 text-left hover:underline cursor-pointer;
-    @variant focus-visible {
-        --tw-ring-color: var(--part-ring, var(--ring-50));
-        border-color: var(--summary-focus-border, var(--color-ring));
+@layer components {
+    [data-slot='accordion'] {
+        display: flex;
+        flex-direction: column;
+        width: 100%;
     }
-    @variant focus-visible:after {
-        border-color: var(--summary-focus-border, var(--color-ring));
+
+    [data-slot='accordion-item']:not(:last-child) {
+        border-block-end: 1px solid var(--color-border);
     }
-}
-.ui-accordion-item[open] > summary > .ui-accordion-trigger-icon[data-state='closed'],
-.ui-accordion-item:not([open]) > summary > .ui-accordion-trigger-icon[data-state='open'] {
-    display: none;
-}
-.ui-accordion-content {
-    @apply text-body px-0 overflow-hidden [&_a]:underline [&_a]:underline-offset-3
-        [&_p:not(:last-child)]:mb-4 pt-0 pb-2.5;
-    @variant [&_a]:hover {
-        color: var(--content-hover-fg, var(--color-foreground));
+
+    [data-slot='accordion-trigger'] {
+        box-sizing: border-box;
+        position: relative;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        width: 100%;
+        padding-block: 0.625rem;
+        border: 1px solid transparent;
+        border-radius: var(--radius-control);
+        background: transparent;
+        color: var(--color-foreground);
+        font-size: var(--text-control);
+        font-weight: 500;
+        line-height: var(--text-control--line-height);
+        text-align: start;
+        cursor: pointer;
+        outline: none;
+        transition:
+            color var(--duration-fast) var(--ease-ui),
+            border-color var(--duration-fast) var(--ease-ui),
+            box-shadow var(--duration-fast) var(--ease-ui);
     }
-}
-.ui-accordion {
-    @apply flex flex-col w-full;
-}
-.ui-accordion-trigger-icon {
-    @apply ms-auto size-4 shrink-0 text-[color:var(--part-fg,var(--color-muted-foreground))];
-}
-.ui-accordion-item::details-content {
-    interpolate-size: allow-keywords;
-    block-size: 0;
-    overflow: hidden;
-    transition:
-        block-size 200ms ease-out,
-        content-visibility 200ms allow-discrete;
-}
-.ui-accordion-item[open]::details-content {
-    block-size: auto;
+
+    [data-slot='accordion-trigger']:hover {
+        text-decoration: underline;
+        text-underline-offset: 4px;
+    }
+
+    [data-slot='accordion-trigger']:focus-visible {
+        border-color: var(--color-ring);
+        box-shadow: var(--ui-focus-ring);
+    }
+
+    [data-slot='accordion-trigger']:disabled,
+    [data-slot='accordion-trigger'][data-disabled],
+    [data-slot='accordion-trigger'][aria-disabled='true'] {
+        opacity: 0.5;
+        pointer-events: none;
+    }
+
+    [data-slot='accordion-chevron'] {
+        display: inline-block;
+        flex-shrink: 0;
+        width: var(--size-icon-md);
+        height: var(--size-icon-md);
+        margin-inline-start: auto;
+        color: var(--color-muted-foreground);
+        pointer-events: none;
+        transition: transform var(--duration-normal) var(--ease-ui);
+    }
+
+    [data-slot='accordion-trigger'][aria-expanded='true'] [data-slot='accordion-chevron'] {
+        transform: rotate(180deg);
+    }
+
+    [data-slot='accordion-content'] {
+        overflow: hidden;
+        font-size: var(--text-control);
+        line-height: 1.5;
+        color: var(--color-muted-foreground);
+    }
+
+    [data-slot='accordion-body'] {
+        padding-block-end: 0.625rem;
+    }
 }

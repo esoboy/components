@@ -1,1 +1,2 @@
-<x-ui::textarea :attributes="$attributes->class('ui-input-group-control ui-input-group-textarea')">{{ $slot }}</x-ui::textarea>
+@blaze
+<x-ui::textarea {{ $attributes->merge(['data-slot' => 'input-group-control']) }}>{{ $slot }}</x-ui::textarea>

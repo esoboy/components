@@ -1,4 +1,8 @@
-@blaze
-@props(['align' => 'inline-start'])
-<div data-align="{{ $align }}" x-init="" x-on:click="if (!$event.target.closest('button,a,input,textarea,select')) $el.parentElement.querySelector('.ui-input-group-control')?.focus()"
-    {{ $attributes->merge(['class' => 'ui-input-group-addon', 'role' => 'group']) }}>{{ $slot }}</div>
+@blaze(fold: true)
+@props([
+    'align' => 'inline-start',
+])
+@php
+    $align = in_array($align, ['inline-start', 'inline-end', 'block-start', 'block-end'], true) ? $align : 'inline-start';
+@endphp
+<div {{ $attributes->merge(['data-slot' => 'input-group-addon', 'data-align' => $align]) }}>{{ $slot }}</div>

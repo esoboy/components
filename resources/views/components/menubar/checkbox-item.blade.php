@@ -1,1 +1,2 @@
-<x-ui::dropdown-menu.checkbox-item :attributes="$attributes->class('ui-menubar-checkbox-item')">{{ $slot }}</x-ui::dropdown-menu.checkbox-item>
+@blaze(fold: true)
+<x-ui::dropdown-menu.checkbox-item {{ $attributes }}>{{ $slot }}</x-ui::dropdown-menu.checkbox-item>

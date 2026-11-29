@@ -1,1 +1,2 @@
-<span aria-hidden="true" {{ $attributes->class('ui-pagination-ellipsis') }}><x-ui::icon name="ellipsis" /><span class="ui-visually-hidden">{{ __('ui::ui.more_pages') }}</span></span>
+@blaze
+<span {{ $attributes->merge(['data-slot' => 'pagination-ellipsis', 'aria-hidden' => 'true']) }}><x-ui::icon name="ellipsis" size="sm" /><span data-slot="sr-only">{{ __('ui::ui.more_pages') }}</span></span>

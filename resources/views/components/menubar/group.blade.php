@@ -1,1 +1,2 @@
-@include('ui::partials.menu.group', ['attributes' => $attributes->class('ui-menubar-group')])
+@blaze(fold: true)
+<x-ui::dropdown-menu.group {{ $attributes }}>{{ $slot }}</x-ui::dropdown-menu.group>

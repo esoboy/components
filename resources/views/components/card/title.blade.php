@@ -1,2 +1,2 @@
-@blaze
-<h3 {{ $attributes->class('ui-card-title') }}>{{ $slot }}</h3>
+@blaze(fold: true)
+<div {{ $attributes->merge(['data-slot' => 'card-title']) }}>{{ $slot }}</div>

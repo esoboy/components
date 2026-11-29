@@ -1,5 +1,32 @@
-@props(['active' => false, 'size' => null])
-@aware(['paginationSize' => 'default'])
-@php($size ??= \Esoboy\Ui\Support\ComponentSize::icon($paginationSize))
-<x-ui::button :link="$attributes->get('href', '#')" :variant="$active ? 'outline' : 'ghost'" :size="$size"
-    :data-active="$active ? 'true' : 'false'" :aria-current="$active ? 'page' : null" :attributes="$attributes->class('ui-pagination-link')">{{ $slot }}</x-ui::button>
+@blaze(fold: true)
+@props([
+    'href' => null,
+    'active' => false,
+    'disabled' => false,
+    'navigate' => false,
+    'size' => null,
+])
+@php
+    $isActive = (bool) $active;
+    $isDisabled = (bool) $disabled;
+    $tag = $href !== null ? 'a' : 'button';
+    $attrs = [
+        'data-slot' => 'pagination-link',
+        'data-active' => $isActive ? true : null,
+        'data-disabled' => $isDisabled ? true : null,
+        'data-size' => $size !== null ? \Esoboy\Ui\Support\ComponentSize::resolve($size, 'md', \Esoboy\Ui\Support\ComponentSize::BUTTON) : null,
+        'aria-current' => $isActive ? 'page' : null,
+    ];
+    if ($tag === 'a') {
+        $attrs['href'] = $isDisabled ? null : $href;
+        $attrs['aria-disabled'] = $isDisabled ? 'true' : null;
+        $attrs['tabindex'] = $isDisabled ? '-1' : null;
+        if ((bool) $navigate && ! $isDisabled) {
+            $attrs['wire:navigate'] = true;
+        }
+    } else {
+        $attrs['type'] = 'button';
+        $attrs['disabled'] = $isDisabled;
+    }
+@endphp
+<{{ $tag }} {{ $attributes->merge($attrs) }}>{{ $slot }}</{{ $tag }}>

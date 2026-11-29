@@ -1,2 +1,5 @@
-@props(['status' => null])
-<span {{ $attributes->class(['ui-avatar-badge', \Esoboy\Ui\Support\ComponentStatus::cssClass($status)]) }}>{{ $slot }}</span>
+@blaze(fold: true)
+@props([
+    'status' => null,
+])
+<span {{ $attributes->merge(\Esoboy\Ui\Support\UiAttributes::slot('avatar-badge', status: $status)) }}>{{ $slot }}</span>

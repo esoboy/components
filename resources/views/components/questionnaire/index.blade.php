@@ -1,34 +1,48 @@
+@blaze
 @props([
-    'items' => [],
-    'item' => null,
-    'initialItem' => '',
-    'shortcuts' => '',
-    'submitLabel' => '',
-    'layout' => 'standard',
+    'start' => 0,
     'showProgress' => true,
-    'progressClass' => '',
-    'value',
-    'initialValue',
-    'emptyTitle' => null,
-    'emptyDescription' => null,
 ])
-@php($binding = \Esoboy\Ui\Support\ControlAttributes::from($attributes->except('class'), 'questionnaire', get_defined_vars()))
-<{{ $binding->containerTag }} {{ $binding->directives }} {{ $attributes->only(['class', 'wire:key'])->class('ui-questionnaire ui-questionnaire-field') }}>
-    @livewire(
-        'ui::questionnaire',
-        [
-            ...$binding->parameters,
-            'items' => $items,
-            'item' => $item,
-            'initialItem' => $initialItem,
-            'shortcuts' => $shortcuts,
-            'submitLabel' => $submitLabel,
-            'layout' => $layout,
-            'showProgress' => $showProgress,
-            'progressClass' => $progressClass,
-            'emptyTitle' => $emptyTitle,
-            'emptyDescription' => $emptyDescription,
-        ],
-        key($binding->key))
+@php
+    $config = \Illuminate\Support\Js::from([
+        'start' => (int) $start,
+        'requiredText' => __('ui::ui.required_value'),
+    ]);
+@endphp
+<div x-data="uiQuestionnaire({{ $config }})" {{ $attributes->merge(['data-slot' => 'questionnaire']) }}>
+    @if ($showProgress)
+        <div data-slot="questionnaire-header">
+            <div data-slot="questionnaire-meta">
+                <span>{{ __('ui::ui.questionnaire_progress') }}</span>
+                <span x-text="total ? `${index + 1} / ${total}` : ''"></span>
+            </div>
+            <div data-slot="progress" data-size="sm" role="progressbar" aria-valuemin="0" aria-valuemax="100" x-bind:aria-valuenow="progressPercent">
+                <div data-slot="progress-track">
+                    <div data-slot="progress-indicator" x-bind:style="`transform: translateX(-${100 - progressPercent}%)`"></div>
+                </div>
+            </div>
+        </div>
+    @endif
+
     {{ $slot }}
-</{{ $binding->containerTag }}>
+
+    <div data-slot="questionnaire-error" role="alert" x-show="Boolean(errorMessage)" x-cloak x-text="errorMessage"></div>
+
+    <div data-slot="questionnaire-footer">
+        <x-ui::button variant="outline" size="sm" x-on:click="prev()" x-bind:disabled="isFirst">
+            {{ __('ui::ui.previous') }}
+        </x-ui::button>
+        <div>
+            <x-ui::button size="sm" x-show="!isLast" x-on:click="next()">
+                {{ __('ui::ui.next') }}
+            </x-ui::button>
+            <span x-show="isLast" x-cloak>
+                @isset($submit)
+                    {{ $submit }}
+                @else
+                    <x-ui::button type="submit" size="sm">{{ __('ui::ui.submit') }}</x-ui::button>
+                @endisset
+            </span>
+        </div>
+    </div>
+</div>

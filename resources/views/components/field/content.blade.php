@@ -1,2 +1,2 @@
-@blaze
-<div {{ $attributes->class('ui-field-content group/field-content') }}>{{ $slot }}</div>
+@blaze(fold: true)
+<div {{ $attributes->merge(['data-slot' => 'field-content']) }}>{{ $slot }}</div>

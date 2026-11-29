@@ -1,42 +1,44 @@
-import { moveGroupFocus } from '../behaviors/keyboard.js'
+import { visibleItems } from '../core/dom.js'
+import { navigateItems } from '../core/keyboard.js'
 
-export function tabs(readValue) {
-    let owner, observer
+export function uiTabs({ value = null, orientation = 'horizontal' } = {}) {
     return {
-        focused: null,
+        value,
+        orientation,
+
         init() {
-            owner = this.$wire
-            const root = this.$root
-            observer = new MutationObserver((records) => {
-                if (
-                    records.some(
-                        ({ target }) =>
-                            target.matches('[role="tab"]:disabled') &&
-                            target.closest('.ui-tabs') === root,
-                    )
-                ) {
-                    owner.restrictTabs(
-                        [...root.querySelectorAll('[role="tab"]:disabled')]
-                            .filter((tab) => tab.closest('.ui-tabs') === root)
-                            .map((tab) => JSON.parse(tab.dataset.uiNext)),
-                    )
+            this.$nextTick(() => {
+                if (this.value === null || this.value === undefined || this.value === '') {
+                    const first = visibleItems(this.$root, '[data-slot="tabs-trigger"]')[0]
+                    if (first?.dataset.value !== undefined) {
+                        this.value = first.dataset.value
+                    }
                 }
             })
-            observer.observe(root, {
-                subtree: true,
-                attributes: true,
-                attributeFilter: ['disabled'],
+        },
+
+        isActive(candidate) {
+            return (
+                this.value !== null &&
+                this.value !== undefined &&
+                String(this.value) === String(candidate)
+            )
+        },
+
+        select(candidate) {
+            this.value = candidate
+            this.$dispatch('ui-change', { value: this.value })
+        },
+
+        onListKeydown(event) {
+            const triggers = visibleItems(this.$root, '[data-slot="tabs-trigger"]')
+            const target = navigateItems(event, triggers, {
+                orientation: this.orientation,
+                loop: true,
             })
-        },
-        destroy() {
-            observer.disconnect()
-        },
-        get active() {
-            return readValue()
-        },
-        navigate(event, activateOnFocus) {
-            const tab = moveGroupFocus(event, '[role="tablist"]', '[role="tab"]')
-            if (tab && activateOnFocus) tab.click()
+            if (target?.dataset.value !== undefined) {
+                this.select(target.dataset.value)
+            }
         },
     }
 }

@@ -1,7 +1,19 @@
-@props(['size' => 'default', 'variant' => 'default', 'side' => 'right', 'showCloseButton' => true])
-<dialog {{ $attributes->class(['ui-dialog-content', 'ui-dialog-content-variant-'.$variant])->merge(['data-size' => $size, 'data-side' => $side, 'role' => 'dialog']) }}
-    @unless($attributes->has('id')) x-bind:id="$id('ui-dialog')" @endunless data-ui-panel x-on:click="backdrop($event)" x-on:close="closed()" x-on:cancel.prevent="close()">{{ $slot }}
-    @if ($showCloseButton)
-        <x-ui::dialog.close><x-ui::button variant="ghost" size="icon-sm" class="ui-dialog-dismiss" :aria-label="__('ui::ui.close')"><x-ui::icon name="x" /></x-ui::button></x-ui::dialog.close>
-    @endif
-</dialog>
+@blaze
+@props([
+    'size' => 'md',
+    'showCloseButton' => true,
+])
+@php
+    $resolvedSize = \Esoboy\Ui\Support\ComponentSize::resolve($size, 'md', \Esoboy\Ui\Support\ComponentSize::CONTAINER);
+@endphp
+<dialog
+    wire:ignore.self
+    x-ref="panel"
+    x-trap="open"
+    x-bind:aria-labelledby="$id('ui-dialog-title')"
+    x-bind:aria-describedby="$id('ui-dialog-desc')"
+    x-on:click="onBackdropClick($event)"
+    x-on:cancel="onCancel($event)"
+    x-on:close="onNativeClose()"
+    {{ $attributes->merge(['data-slot' => 'dialog-content', 'data-size' => $resolvedSize, 'role' => 'dialog', 'aria-modal' => 'true']) }}
+>{{ $slot }}@if ($showCloseButton)<x-ui::button variant="ghost" size="icon-sm" data-dismiss x-on:click="hide()" :aria-label="__('ui::ui.close')"><x-ui::icon name="x" size="sm" /></x-ui::button>@endif</dialog>

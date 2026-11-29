@@ -1,1 +1,2 @@
-<span {{ $attributes->class('ui-progress-label') }}>{{ $slot }}</span>
+@blaze(fold: true)
+<span {{ $attributes->merge(['data-slot' => 'progress-label']) }}>{{ $slot }}</span>

@@ -1,2 +1,2 @@
-@blaze
-<ol {{ $attributes->class('ui-breadcrumb-list') }}>{{ $slot }}</ol>
+@blaze(fold: true)
+<ol {{ $attributes->merge(['data-slot' => 'breadcrumb-list']) }}>{{ $slot }}</ol>

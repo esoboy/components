@@ -1,23 +1,37 @@
-h1.ui-heading {
-    --heading-font-size: var(--text-title-4xl);
-    font-size: var(--heading-font-size);
-    font-weight: 700;
-    letter-spacing: -0.04em;
-}
-h2.ui-heading {
-    --heading-font-size: var(--text-title-2xl);
-    font-size: var(--heading-font-size);
-    font-weight: 600;
-    letter-spacing: -0.03em;
-}
-h3.ui-heading {
-    --heading-font-size: var(--text-title-lg);
-    font-size: var(--heading-font-size);
-    font-weight: 600;
-}
-.ui-heading[data-size='sm'] {
-    font-size: calc(var(--heading-font-size, 1em) * 0.85);
-}
-.ui-heading[data-size='lg'] {
-    font-size: calc(var(--heading-font-size, 1em) * 1.25);
+@layer components {
+    [data-slot='heading'] {
+        margin: 0;
+        font-weight: 600;
+        letter-spacing: -0.02em;
+        line-height: 1.25;
+        color: var(--color-foreground);
+    }
+
+    [data-slot='heading'][data-size='xs'] {
+        font-size: 0.8125rem;
+    }
+    [data-slot='heading'][data-size='sm'] {
+        font-size: 0.875rem;
+    }
+    [data-slot='heading'][data-size='md'] {
+        font-size: 1rem;
+    }
+    [data-slot='heading'][data-size='lg'] {
+        font-size: 1.125rem;
+    }
+    [data-slot='heading'][data-size='xl'] {
+        font-size: 1.25rem;
+    }
+    [data-slot='heading'][data-size='2xl'] {
+        font-size: 1.5rem;
+    }
+    [data-slot='heading'][data-size='3xl'] {
+        font-size: 1.875rem;
+        font-weight: 700;
+    }
+    [data-slot='heading'][data-size='4xl'] {
+        font-size: 2.25rem;
+        font-weight: 700;
+        letter-spacing: -0.025em;
+    }
 }

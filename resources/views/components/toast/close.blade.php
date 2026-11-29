@@ -1,1 +1,2 @@
-@includeIsolated('ui::partials.trigger', ['operation' => 'close', 'attributes' => $attributes->class('ui-toast-close'), 'slot' => $slot])
+@blaze(fold: true)
+<div {{ $attributes->merge(['data-slot' => 'toast-close']) }}>{{ $slot }}</div>

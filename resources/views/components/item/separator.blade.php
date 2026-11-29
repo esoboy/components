@@ -1,1 +1,2 @@
-<hr  {{ $attributes->class('ui-item-separator') }}>
+@blaze(fold: true)
+<x-ui::separator orientation="horizontal" {{ $attributes }} />

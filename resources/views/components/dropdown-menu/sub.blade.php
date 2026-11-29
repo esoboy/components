@@ -1,1 +1,2 @@
-<div data-ui-overlay data-ui-submenu x-on:pointerenter="hover(true, 100)" x-on:pointerleave="hover(false, 100)" x-data="uiPopover" x-id="['ui-popover']" {{ $attributes->class('ui-dropdown-menu-sub') }}>{{ $slot }}</div>
+@blaze
+<div {{ $attributes->merge(['data-slot' => 'dropdown-menu-sub', 'x-data' => 'uiMenu()']) }}>{{ $slot }}</div>

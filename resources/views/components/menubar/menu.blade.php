@@ -1,1 +1,2 @@
-<x-ui::dropdown-menu {{ $attributes->class('ui-menubar-menu') }}>{{ $slot }}</x-ui::dropdown-menu>
+@blaze
+<div {{ $attributes->merge(['data-slot' => 'menubar-menu', 'x-data' => 'uiMenu()']) }}>{{ $slot }}</div>

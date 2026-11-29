@@ -1,1 +1,2 @@
-@includeIsolated('ui::partials.trigger', ['operation' => 'open', 'attributes' => $attributes->class('ui-menubar-sub-trigger'), 'slot' => $slot])
+@blaze(fold: true)
+<x-ui::dropdown-menu.sub-trigger {{ $attributes }}>{{ $slot }}</x-ui::dropdown-menu.sub-trigger>

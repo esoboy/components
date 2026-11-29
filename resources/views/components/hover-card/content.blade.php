@@ -1,4 +1,22 @@
-@props(['side' => 'bottom', 'align' => 'center', 'alignOffset' => 4, 'sideOffset' => 4])
-<div {{ $attributes->class('ui-hover-card-content ui-popup')->merge(['role' => 'dialog']) }}
-    data-side-offset="{{ $sideOffset }}" data-ui-panel data-side="{{ $side }}" data-align="{{ $align }}" data-align-offset="{{ $alignOffset }}" popover="auto" @unless($attributes->has('id')) x-bind:id="$id('ui-popover')" @endunless x-on:keydown="navigate($event)"
-    x-on:toggle="toggled($event)">{{ $slot }}</div>
+@blaze
+@props([
+    'side' => 'bottom',
+    'align' => 'center',
+    'offset' => 8,
+])
+@php
+    $side = in_array($side, ['top', 'right', 'bottom', 'left'], true) ? $side : 'bottom';
+    $placement = match ($align) {
+        'start' => $side.'-start',
+        'end' => $side.'-end',
+        default => $side,
+    };
+    $anchorAttr = 'x-anchor.'.$placement.'.offset.'.max(0, (int) $offset).'.fixed';
+@endphp
+<div
+    x-ref="panel"
+    popover="manual"
+    x-on:pointerenter="show()"
+    x-on:pointerleave="scheduleClose()"
+    {{ $attributes->merge(['data-slot' => 'hover-card-content', 'data-side' => $side, $anchorAttr => '$refs.trigger']) }}
+>{{ $slot }}</div>

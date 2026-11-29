@@ -1,3 +1,8 @@
-@blaze
-@props(['variant' => 'legend'])
-<legend {{ $attributes->class('ui-field-legend ui-field-legend-variant-'.$variant) }}>{{ $slot }}</legend>
+@blaze(fold: true)
+@props([
+    'variant' => 'default',
+])
+@php
+    $resolvedVariant = \Esoboy\Ui\Support\ComponentVariant::resolve($variant, 'default', ['default', 'label']);
+@endphp
+<legend {{ $attributes->merge(['data-slot' => 'field-legend', 'data-variant' => $resolvedVariant]) }}>{{ $slot }}</legend>

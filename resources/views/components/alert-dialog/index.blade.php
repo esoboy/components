@@ -1,4 +1,11 @@
-@props(['initialOpen' => false])
-<div {{ $attributes->whereDoesntStartWith('wire:model')->except('value')->class('ui-alert-dialog') }} @if ($attributes->whereStartsWith('x-model')->isNotEmpty()) x-modelable="opened" @endif data-ui-overlay x-data="uiDialog(@js($initialOpen))"
-    x-id="['ui-dialog']">@includeIsolated('ui::partials.dialog-state', ['kind' => 'alert-dialog', 'attributes' => $attributes, 'initialOpen' => $initialOpen])
-    {{ $slot }}</div>
+@blaze
+@props([
+    'open' => false,
+    'align' => 'default',
+])
+<div {{ $attributes->merge([
+    'data-slot' => 'alert-dialog',
+    'x-data' => 'uiDialog({ open: '.($open ? 'true' : 'false').', dismissible: false })',
+    'x-modelable' => 'open',
+    'x-id' => "['ui-alert-title', 'ui-alert-desc']",
+]) }}>{{ $slot }}</div>

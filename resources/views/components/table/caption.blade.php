@@ -1,2 +1,2 @@
-@blaze
-<caption {{ $attributes->class('ui-table-caption') }}>{{ $slot }}</caption>
+@blaze(fold: true)
+<caption {{ $attributes->merge(['data-slot' => 'table-caption']) }}>{{ $slot }}</caption>

@@ -1,35 +1,134 @@
-export function messageScroller() {
+export function uiMessageScroller(config = {}) {
     return {
-        anchored: true,
-        atStart: true,
-        observer: null,
-        get viewport() {
-            return this.$root.querySelector('.ui-message-scroller-viewport')
-        },
-        step(direction) {
-            this.viewport.scrollTo({
-                top: direction < 0 ? 0 : this.viewport.scrollHeight,
-                behavior: matchMedia('(prefers-reduced-motion: reduce)').matches
-                    ? 'instant'
-                    : 'smooth',
-            })
-        },
+        threshold: Number(config.threshold ?? 48),
+        autoScroll: config.autoScroll !== false,
+        atBottom: true,
+        hasNew: false,
+        _scrollingToBottom: false,
+        _scrollTimer: null,
+        _lastScrollHeight: 0,
+        _observer: null,
+        _resizeObserver: null,
+
         init() {
-            this.observer = new ResizeObserver(() => {
-                if (this.anchored) this.viewport.scrollTop = this.viewport.scrollHeight
-                this.measure()
+            this.$nextTick(() => {
+                const viewport = this.$refs.viewport
+                if (!viewport) return
+
+                this._lastScrollHeight = viewport.scrollHeight
+
+                if (this.autoScroll) {
+                    this.scrollToBottom('instant')
+                } else {
+                    this.measure()
+                }
+
+                if (typeof MutationObserver !== 'undefined') {
+                    this._observer = new MutationObserver((mutations) => {
+                        const prevHeight = this._lastScrollHeight
+                        const nextHeight = viewport.scrollHeight
+                        this._lastScrollHeight = nextHeight
+                        const addedNodes = mutations.some((m) => m.addedNodes.length > 0)
+
+                        if (this.autoScroll && (this.atBottom || this._scrollingToBottom)) {
+                            this.scrollToBottom('instant')
+                        } else {
+                            if (nextHeight > prevHeight || addedNodes) {
+                                this.hasNew = true
+                            }
+                            this.measure()
+                        }
+                    })
+                    this._observer.observe(viewport, {
+                        childList: true,
+                        subtree: true,
+                        characterData: true,
+                    })
+                }
+
+                if (typeof ResizeObserver !== 'undefined') {
+                    this._resizeObserver = new ResizeObserver(() => {
+                        this._lastScrollHeight = viewport.scrollHeight
+                        if (this.autoScroll && this.atBottom) {
+                            this.scrollToBottom('instant')
+                        } else {
+                            this.measure()
+                        }
+                    })
+                    this._resizeObserver.observe(viewport)
+                }
             })
-            this.observer.observe(this.$root.querySelector('[data-ui-messages]'))
-            this.observer.observe(this.viewport)
         },
-        measure() {
-            this.anchored =
-                this.viewport.scrollHeight - this.viewport.scrollTop - this.viewport.clientHeight <
-                32
-            this.atStart = this.viewport.scrollTop < 32
-        },
+
         destroy() {
-            this.observer?.disconnect()
+            clearTimeout(this._scrollTimer)
+            this._observer?.disconnect()
+            this._observer = null
+            this._resizeObserver?.disconnect()
+            this._resizeObserver = null
+        },
+
+        measure() {
+            const viewport = this.$refs.viewport
+            if (!viewport) return
+            const remaining = viewport.scrollHeight - viewport.scrollTop - viewport.clientHeight
+            const isNearBottom = remaining <= this.threshold
+            this.atBottom = isNearBottom
+            if (isNearBottom) {
+                this.hasNew = false
+            }
+        },
+
+        onUserInterrupt() {
+            if (!this._scrollingToBottom) return
+            this._scrollingToBottom = false
+            clearTimeout(this._scrollTimer)
+            this.measure()
+        },
+
+        onScroll() {
+            const viewport = this.$refs.viewport
+            if (!viewport) return
+            const remaining = viewport.scrollHeight - viewport.scrollTop - viewport.clientHeight
+            const isNearBottom = remaining <= this.threshold
+
+            if (this._scrollingToBottom) {
+                if (isNearBottom) {
+                    this._scrollingToBottom = false
+                    clearTimeout(this._scrollTimer)
+                    this.atBottom = true
+                    this.hasNew = false
+                }
+                return
+            }
+
+            this.atBottom = isNearBottom
+            if (isNearBottom) {
+                this.hasNew = false
+            }
+        },
+
+        scrollToBottom(behavior = 'smooth') {
+            const viewport = this.$refs.viewport
+            if (!viewport) return
+            clearTimeout(this._scrollTimer)
+            this.hasNew = false
+            this.atBottom = true
+
+            if (behavior === 'smooth') {
+                this._scrollingToBottom = true
+                this._scrollTimer = setTimeout(() => {
+                    this._scrollingToBottom = false
+                    this.measure()
+                }, 650)
+            } else {
+                this._scrollingToBottom = false
+            }
+
+            viewport.scrollTo({
+                top: viewport.scrollHeight,
+                behavior,
+            })
         },
     }
 }

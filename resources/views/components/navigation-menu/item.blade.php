@@ -1,1 +1,2 @@
-<li {{ $attributes->class('ui-navigation-menu-item') }}>{{ $slot }}</li>
+@blaze
+<li {{ $attributes->merge(['data-slot' => 'navigation-menu-item', 'x-data' => 'uiPopover({ hoverDelay: 120, closeDelay: 150 })']) }}>{{ $slot }}</li>

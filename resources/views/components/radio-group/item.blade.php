@@ -1,10 +1,49 @@
-@props(['checked' => false])
-@aware(['radioGroup' => null])
+@blaze
+@props([
+    'value' => null,
+    'checked' => false,
+])
+@aware([
+    'name' => null,
+    'size' => 'md',
+    'status' => null,
+    'id' => null,
+    'errorKey' => null,
+    'errorBag' => 'default',
+    'invalid' => null,
+    'disabled' => false,
+    'required' => false,
+])
 @php
-    $group = $radioGroup?->attributes;
-    $binding = \Esoboy\Ui\Support\ControlAttributes::groupBinding($attributes, $group);
-    $checked = \Esoboy\Ui\Support\ControlAttributes::checked($binding, $attributes->get('value'), $checked);
+    $field = \Esoboy\Ui\Support\FieldContext::resolve(
+        id: $id,
+        name: $name,
+        errorKey: $errorKey,
+        errorBag: $errorBag,
+        invalid: $invalid !== null ? (bool) $invalid : null,
+        disabled: (bool) $disabled,
+        required: (bool) $required,
+    );
+    $meta = \Esoboy\Ui\Support\UiAttributes::control(
+        attributes: $attributes,
+        slot: 'radio-group-item',
+        size: $size,
+        status: $status,
+        field: $field,
+        extra: [
+            'type' => 'radio',
+            'value' => $value !== null ? (string) $value : null,
+            'checked' => (bool) $checked,
+        ],
+    );
+    if (! isset($meta['name']) && ! $attributes->has('name')) {
+        $radioName = $field?->name ?? \Esoboy\Ui\Support\FormControl::modelPath($attributes);
+        if (is_string($radioName) && $radioName !== '') {
+            $meta['name'] = $radioName;
+        }
+    }
+    if (! $attributes->has('id')) {
+        unset($meta['id']);
+    }
 @endphp
-<input {{ $attributes->except('disabled')->merge($binding->all())->class('ui-radio ui-radio-group-item')->merge([
-    'type' => 'radio', 'name' => $group?->get('name') ?? $radioGroup?->groupName, 'form' => $group?->get('form'), 'required' => $group?->get('required'),
-]) }} @checked($checked) @disabled($group?->get('disabled') || $attributes->get('disabled'))>
+<input {{ $attributes->except(\Esoboy\Ui\Support\UiAttributes::INTERNAL_CONTROL_ATTRS)->merge($meta) }} />

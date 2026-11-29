@@ -1,1 +1,2 @@
-<div {{ $attributes->merge(['class' => 'ui-field-separator', 'data-content' => $slot->isNotEmpty() ? 'true' : 'false']) }}><x-ui::separator />@if($slot->isNotEmpty())<span class="ui-field-separator-content">{{ $slot }}</span>@endif</div>
+@blaze(fold: true)
+<x-ui::separator orientation="horizontal" {{ $attributes }}>{{ $slot }}</x-ui::separator>

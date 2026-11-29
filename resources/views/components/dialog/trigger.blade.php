@@ -1,1 +1,2 @@
-@includeIsolated('ui::partials.trigger', ['operation' => 'open', 'attributes' => $attributes->class('ui-dialog-trigger'), 'slot' => $slot])
+@blaze(fold: true)
+<div {{ $attributes->merge(['data-slot' => 'dialog-trigger', 'x-on:click' => 'show($el.firstElementChild ?? $el)']) }}>{{ $slot }}</div>

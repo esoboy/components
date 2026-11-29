@@ -1,1 +1,8 @@
-<div class="ui-carousel-content" data-ui-track tabindex="0"><div {{ $attributes->class('ui-carousel-track') }}>{{ $slot }}</div></div>
+@blaze(fold: true)
+<div
+    x-ref="viewport"
+    x-on:scroll.passive="onScroll()"
+    {{ $attributes->merge(['data-slot' => 'carousel-content']) }}
+>
+    {{ $slot }}
+</div>

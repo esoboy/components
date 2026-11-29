@@ -1,0 +1,50 @@
+@layer components {
+    [data-slot='qr-code'] {
+        display: inline-flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.75rem;
+        border-radius: var(--radius-panel);
+        background-color: var(--color-surface);
+        color: var(--color-foreground);
+        box-shadow: var(--ui-surface-ring);
+    }
+
+    [data-slot='qr-code-svg'] {
+        display: block;
+        width: 10rem;
+        height: 10rem;
+        shape-rendering: crispEdges;
+    }
+
+    [data-slot='qr-code'][data-size='xs'] [data-slot='qr-code-svg'] {
+        width: 5rem;
+        height: 5rem;
+    }
+
+    [data-slot='qr-code'][data-size='sm'] [data-slot='qr-code-svg'] {
+        width: 7.5rem;
+        height: 7.5rem;
+    }
+
+    [data-slot='qr-code'][data-size='lg'] [data-slot='qr-code-svg'] {
+        width: 12.5rem;
+        height: 12.5rem;
+    }
+
+    [data-slot='qr-code'][data-size='xl'] [data-slot='qr-code-svg'] {
+        width: 15rem;
+        height: 15rem;
+    }
+
+    [data-slot='qr-code'][data-size='2xl'] [data-slot='qr-code-svg'] {
+        width: 18rem;
+        height: 18rem;
+    }
+
+    [data-slot='qr-code-caption'] {
+        font-size: var(--text-control-xs);
+        color: var(--color-muted-foreground);
+    }
+}

@@ -1,44 +1,39 @@
-:where(.ui-marker) {
-    --marker-line: initial;
-}
-.ui-marker {
-    @apply text-body flex items-center relative w-full [&_svg:not([class*='size-'])]:size-4
-        text-[color:var(--fg,var(--color-muted-foreground))] gap-2 [a]:underline-offset-3 [a]:underline
-        min-h-4 text-left [background:var(--bg,transparent)] rounded-none;
-    @variant [a]:hover {
-        color: var(--hover-fg, var(--color-foreground));
+@layer components {
+    [data-slot='marker'] {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.25rem;
+        padding: 0.0625rem 0.375rem;
+        border-radius: var(--radius-control-xs);
+        background-color: var(--color-fill);
+        color: var(--color-foreground);
+        font-size: 0.92em;
+        font-weight: 500;
+        text-decoration: none;
+        vertical-align: baseline;
     }
-}
-.ui-marker-icon {
-    @apply shrink-0 size-4 [&_svg:not([class*='size-'])]:size-4;
-}
-.ui-marker-content {
-    min-width: 0;
-    overflow-wrap: anywhere;
-    @variant group-[.ui-marker-variant-separator]/marker {
-        @apply flex-none text-center;
+
+    [data-slot='marker'][data-variant='outline'] {
+        background-color: transparent;
+        border: 1px solid var(--color-border-strong);
     }
-    @variant *:[a] {
-        @apply underline underline-offset-3;
+
+    [data-slot='marker'][data-variant='secondary'] {
+        background-color: var(--color-surface-subtle);
+        color: var(--color-foreground-secondary);
     }
-    @variant *:[a]:hover {
-        color: var(--content-hover-fg, var(--color-foreground));
+
+    [data-slot='marker'][data-status] {
+        background-color: var(--ui-status-soft);
+        color: var(--ui-status-ink);
     }
-}
-.ui-marker.ui-marker-variant-separator {
-    @apply before:h-px before:min-w-0 before:flex-1 after:h-px after:min-w-0 after:flex-1 before:mr-1
-        after:ml-1;
-    @variant before {
-        background-color: var(--marker-line, var(--color-border));
+
+    [data-slot='marker'][data-status][data-variant='outline'] {
+        background-color: transparent;
+        border-color: var(--ui-status-border);
     }
-    @variant after {
-        background-color: var(--marker-line, var(--color-border));
+
+    a[data-slot='marker']:hover {
+        filter: brightness(0.96);
     }
-}
-.ui-marker.ui-marker-variant-border {
-    @apply border-[color:var(--border,var(--color-border))] border-b pb-2;
-}
-.ui-marker.ui-marker-variant-separator::before,
-.ui-marker.ui-marker-variant-separator::after {
-    content: '';
 }

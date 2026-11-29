@@ -1,78 +1,117 @@
-:where(.ui-radio-group) {
-    --item-invalid-border: initial;
-    --item-invalid-ring: initial;
-}
-.ui-radio {
-    appearance: none;
-    display: inline-grid;
-    place-content: center;
-    flex-shrink: 0;
-    width: 1rem;
-    height: 1rem;
-    border: 1px solid var(--part-border, var(--color-input));
-    background: var(--part-bg, transparent);
-    cursor: pointer;
-    border-radius: 50%;
-}
-.ui-radio:checked {
-    border-color: var(--part-border, var(--color-primary));
-}
-.ui-radio:checked::before {
-    content: '';
-    width: calc(var(--radio-size, 1rem) / 2);
-    height: calc(var(--radio-size, 1rem) / 2);
-    background: currentColor;
-    border-radius: 50%;
-}
-@media (forced-colors: active) {
-    .ui-radio {
-        appearance: auto;
+@layer components {
+    [data-slot='radio-group'] {
+        display: grid;
+        width: 100%;
+        gap: 0.5rem;
     }
-}
-.ui-radio-group-item {
-    @apply focus-visible:ring-3 aria-invalid:ring-3 group-has-[:focus-visible]/field-label:ring-0 flex
-        size-[var(--radio-size,--spacing(4))] items-center justify-center border border-[color:var(--item-border,var(--color-input))]
-        relative aspect-square shrink-0 outline-none disabled:cursor-not-allowed disabled:opacity-50
-        rounded-full;
-    @variant ui-dark {
-        background-color: var(--item-bg, var(--input-30));
+
+    [data-slot='radio-group'][data-orientation='horizontal'] {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 1rem;
     }
-    @variant checked {
-        background-color: var(--item-checked-bg, var(--color-primary));
-        color: var(--part-fg, var(--color-primary-foreground));
-        border-color: var(--part-border, var(--color-primary));
+
+    [data-slot='radio-group-item'] {
+        position: relative;
+        appearance: none;
+        display: inline-grid;
+        place-content: center;
+        flex-shrink: 0;
+        width: 1rem;
+        height: 1rem;
+        margin: 0;
+        border-radius: var(--radius-full);
+        border: 1px solid var(--color-border-strong);
+        background-color: var(--color-surface);
+        color: var(--ui-status-fg, var(--color-primary-foreground));
+        cursor: pointer;
+        outline: none;
+        transition:
+            background-color var(--duration-fast) var(--ease-ui),
+            border-color var(--duration-fast) var(--ease-ui),
+            box-shadow var(--duration-fast) var(--ease-ui);
+
+        @variant dark {
+            background-color: var(--color-fill-subtle);
+        }
     }
-    @variant ui-dark:checked {
-        background-color: var(--item-checked-bg, var(--color-primary));
+
+    [data-slot='radio-group-item']:hover:not(:disabled, [data-disabled], :checked) {
+        border-color: var(--color-border-emphasis);
     }
-    @variant aria-invalid:checked {
-        border-color: var(--item-invalid-border, var(--color-primary));
+
+    [data-slot='radio-group-item']::before {
+        content: '';
+        width: 0.5rem;
+        height: 0.5rem;
+        border-radius: var(--radius-full);
+        background-color: currentColor;
+        transform: scale(0);
+        transition: transform var(--duration-fast) var(--ease-ui);
     }
-    @variant aria-invalid {
-        border-color: var(--item-invalid-border, var(--color-destructive));
-        --tw-ring-color: var(--item-invalid-ring, var(--destructive-20));
+
+    [data-slot='radio-group-item']:checked {
+        border-color: var(--ui-status-solid, var(--color-primary));
+        background-color: var(--ui-status-solid, var(--color-primary));
     }
-    @variant focus-visible {
-        border-color: var(--item-focus-border, var(--color-ring));
-        --tw-ring-color: var(--part-ring, var(--ring-50));
+
+    [data-slot='radio-group-item']:checked:hover:not(:disabled, [data-disabled]) {
+        border-color: var(--ui-status-hover, var(--color-primary-hover));
+        background-color: var(--ui-status-hover, var(--color-primary-hover));
     }
-    @variant ui-dark:aria-invalid {
-        --tw-ring-color: var(--item-invalid-ring, var(--destructive-40));
-        border-color: var(--item-invalid-border, var(--destructive-50));
+
+    [data-slot='radio-group-item']:checked::before {
+        transform: scale(1);
     }
-    @variant group-has-[:focus-visible]/field-label:not-checked {
-        border-color: var(--item-focus-border, var(--color-input));
+
+    [data-slot='radio-group-item']:focus-visible {
+        border-color: var(--ui-status-solid, var(--color-ring));
+        box-shadow: var(--ui-focus-ring);
     }
-    @variant group-has-[:focus-visible]/field-label:checked {
-        border-color: var(--item-focus-border, var(--color-primary));
+
+    [data-slot='radio-group-item'][data-invalid],
+    [data-slot='radio-group-item'][aria-invalid='true'] {
+        border-color: var(--color-danger);
+        box-shadow: var(--ui-invalid-ring);
     }
-}
-.ui-radio-group {
-    @apply w-full grid gap-2 [--radio-size:--spacing(4)];
-}
-.ui-radio-group[data-size='sm'] {
-    @apply gap-1.5 [--radio-size:--spacing(3.5)];
-}
-.ui-radio-group[data-size='lg'] {
-    @apply gap-3 [--radio-size:--spacing(5)];
+
+    [data-slot='radio-group-item'][data-invalid]:checked,
+    [data-slot='radio-group-item'][aria-invalid='true']:checked {
+        border-color: var(--ui-status-solid, var(--color-primary));
+    }
+
+    [data-slot='radio-group-item']:disabled,
+    [data-slot='radio-group-item'][data-disabled] {
+        opacity: 0.5;
+        cursor: not-allowed;
+        pointer-events: none;
+    }
+
+    [data-slot='radio-group-item'][data-size='xs'] {
+        width: 0.875rem;
+        height: 0.875rem;
+    }
+    [data-slot='radio-group-item'][data-size='xs']::before {
+        width: 0.375rem;
+        height: 0.375rem;
+    }
+
+    [data-slot='radio-group-item'][data-size='sm'] {
+        width: 0.9375rem;
+        height: 0.9375rem;
+    }
+    [data-slot='radio-group-item'][data-size='sm']::before {
+        width: 0.4375rem;
+        height: 0.4375rem;
+    }
+
+    [data-slot='radio-group-item'][data-size='lg'] {
+        width: 1.25rem;
+        height: 1.25rem;
+    }
+    [data-slot='radio-group-item'][data-size='lg']::before {
+        width: 0.625rem;
+        height: 0.625rem;
+    }
 }

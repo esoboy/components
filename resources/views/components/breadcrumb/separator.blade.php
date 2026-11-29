@@ -1,2 +1,2 @@
-@blaze
-<li {{ $attributes->class('ui-breadcrumb-separator') }} role="presentation" aria-hidden="true">@if ($slot->isEmpty())<x-ui::icon name="chevron-right" />@else{{ $slot }}@endif</li>
+@blaze(fold: true)
+<li {{ $attributes->merge(['data-slot' => 'breadcrumb-separator', 'role' => 'presentation', 'aria-hidden' => 'true']) }}>@if ($slot->isNotEmpty()){{ $slot }}@else<x-ui::icon name="chevron-right" size="xs" />@endif</li>

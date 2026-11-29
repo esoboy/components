@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Esoboy\Ui\Tests;
 
 use Esoboy\Ui\UiServiceProvider;
@@ -16,9 +18,16 @@ abstract class TestCase extends Orchestra
         parent::tearDown();
     }
 
+    /**
+     * @return list<class-string>
+     */
     protected function getPackageProviders($app): array
     {
-        return [LivewireServiceProvider::class, BlazeServiceProvider::class, UiServiceProvider::class];
+        return [
+            LivewireServiceProvider::class,
+            BlazeServiceProvider::class,
+            UiServiceProvider::class,
+        ];
     }
 
     protected function defineEnvironment($app): void

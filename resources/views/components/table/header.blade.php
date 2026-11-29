@@ -1,2 +1,2 @@
-@blaze
-<thead {{ $attributes->class('ui-table-header') }}>{{ $slot }}</thead>
+@blaze(fold: true)
+<thead {{ $attributes->merge(['data-slot' => 'table-header']) }}>{{ $slot }}</thead>

@@ -1,1 +1,2 @@
-<span aria-hidden="true" {{ $attributes->class('ui-trace-icon') }}>{{ $slot }}</span>
+@blaze(fold: true)
+<span aria-hidden="true" {{ $attributes->merge(['data-slot' => 'trace-icon']) }}>{{ $slot }}</span>

@@ -1,79 +1,112 @@
-:where(.ui-checkbox) {
-    --checkbox-surface: var(--bg, transparent);
-    --checked-border: initial;
-    --indeterminate-bg: initial;
-    --indeterminate-border: initial;
-    --indeterminate-fg: initial;
-}
-.ui-checkbox {
-    @apply outline-none relative shrink-0 transition-colors flex size-4 items-center justify-center border
-        rounded-[4px] appearance-none place-content-center
-        [background:var(--checkbox-surface)]
-        cursor-pointer border-[color:var(--border,var(--color-input))];
-    @variant ui-dark {
-        --checkbox-surface: var(--bg, var(--input-30));
+@layer components {
+    [data-slot='checkbox'] {
+        position: relative;
+        appearance: none;
+        display: inline-grid;
+        place-content: center;
+        flex-shrink: 0;
+        width: 1rem;
+        height: 1rem;
+        margin: 0;
+        border-radius: var(--radius-control-xs);
+        border: 1px solid var(--color-border-strong);
+        background-color: var(--color-surface);
+        color: var(--ui-status-fg, var(--color-primary-foreground));
+        cursor: pointer;
+        outline: none;
+        transition:
+            background-color var(--duration-fast) var(--ease-ui),
+            border-color var(--duration-fast) var(--ease-ui),
+            box-shadow var(--duration-fast) var(--ease-ui);
+
+        @variant dark {
+            background-color: var(--color-fill-subtle);
+        }
     }
-    @variant indeterminate {
-        background: var(--indeterminate-bg, var(--checkbox-surface));
-        border-color: var(--indeterminate-border, var(--border, var(--color-input)));
-        color: var(--indeterminate-fg, inherit);
+
+    [data-slot='checkbox']:hover:not(:disabled, [data-disabled], :checked, :indeterminate) {
+        border-color: var(--color-border-emphasis);
     }
-    @variant aria-invalid {
-        @apply ring-3 border-[color:var(--invalid-border,var(--color-destructive))]
-            ring-[color:var(--invalid-ring,var(--destructive-20))];
+
+    [data-slot='checkbox']::before {
+        content: '';
+        width: 0.75rem;
+        height: 0.75rem;
+        transform: scale(0);
+        background-color: currentColor;
+        transition: transform var(--duration-fast) var(--ease-ui);
+        mask-position: center;
+        mask-repeat: no-repeat;
+        mask-size: contain;
+        mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");
     }
-    @variant group-has-[:focus-visible]/field-label {
-        @apply ring-0;
+
+    [data-slot='checkbox']:checked,
+    [data-slot='checkbox']:indeterminate {
+        border-color: var(--ui-status-solid, var(--color-primary));
+        background-color: var(--ui-status-solid, var(--color-primary));
     }
-    @variant after {
-        @apply -inset-x-3 -inset-y-2 absolute;
+
+    [data-slot='checkbox']:checked:hover:not(:disabled, [data-disabled]),
+    [data-slot='checkbox']:indeterminate:hover:not(:disabled, [data-disabled]) {
+        border-color: var(--ui-status-hover, var(--color-primary-hover));
+        background-color: var(--ui-status-hover, var(--color-primary-hover));
     }
-    @variant group-has-disabled/field {
-        @apply opacity-50;
+
+    [data-slot='checkbox']:checked::before,
+    [data-slot='checkbox']:indeterminate::before {
+        transform: scale(1);
     }
-    @variant aria-invalid:aria-checked {
-        border-color: var(--invalid-border, var(--color-primary));
+
+    [data-slot='checkbox']:indeterminate::before {
+        mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M5 12h14'/%3E%3C/svg%3E");
     }
-    @variant ui-dark:aria-invalid {
-        border-color: var(--invalid-border, var(--destructive-50));
-        --tw-ring-color: var(--invalid-ring, var(--destructive-40));
+
+    [data-slot='checkbox']:focus-visible {
+        border-color: var(--ui-status-solid, var(--color-ring));
+        box-shadow: var(--ui-focus-ring);
     }
-    @variant focus-visible {
-        @apply ring-3 border-[color:var(--focus-border,var(--color-ring))]
-            ring-[color:var(--focus-ring,var(--ring-50))];
+
+    [data-slot='checkbox'][data-invalid],
+    [data-slot='checkbox'][aria-invalid='true'] {
+        border-color: var(--color-danger);
+        box-shadow: var(--ui-invalid-ring);
     }
-    @variant group-has-[:focus-visible]/field-label:not-checked {
-        border-color: var(--focus-border, var(--color-input));
+
+    [data-slot='checkbox'][data-invalid]:checked,
+    [data-slot='checkbox'][aria-invalid='true']:checked {
+        border-color: var(--ui-status-solid, var(--color-primary));
     }
-    @variant group-has-[:focus-visible]/field-label:checked {
-        border-color: var(--focus-border, var(--color-primary));
+
+    [data-slot='checkbox']:disabled,
+    [data-slot='checkbox'][data-disabled] {
+        opacity: 0.5;
+        cursor: not-allowed;
+        pointer-events: none;
     }
-}
-.ui-checkbox:checked:not(:indeterminate) {
-    background: var(--checked-bg, var(--color-primary));
-    border-color: var(--checked-border, var(--color-primary));
-    color: var(--checked-fg, var(--color-primary-foreground));
-}
-.ui-checkbox:is(:checked, :indeterminate)::before {
-    content: '';
-    width: 100%;
-    height: 100%;
-    background: currentColor;
-    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m20 6-11 11-5-5'/%3E%3C/svg%3E")
-        center / contain no-repeat;
-}
-@media (forced-colors: active) {
-    .ui-checkbox {
-        appearance: auto;
+
+    [data-slot='checkbox'][data-size='xs'] {
+        width: 0.875rem;
+        height: 0.875rem;
     }
-}
-.ui-checkbox:disabled {
-    opacity: 1;
-    cursor: not-allowed;
-}
-.ui-checkbox[data-size='sm'] {
-    @apply size-3.5;
-}
-.ui-checkbox[data-size='lg'] {
-    @apply size-5;
+    [data-slot='checkbox'][data-size='xs']::before {
+        width: 0.625rem;
+        height: 0.625rem;
+    }
+    [data-slot='checkbox'][data-size='sm'] {
+        width: 0.9375rem;
+        height: 0.9375rem;
+    }
+    [data-slot='checkbox'][data-size='sm']::before {
+        width: 0.6875rem;
+        height: 0.6875rem;
+    }
+    [data-slot='checkbox'][data-size='lg'] {
+        width: 1.25rem;
+        height: 1.25rem;
+    }
+    [data-slot='checkbox'][data-size='lg']::before {
+        width: 0.9375rem;
+        height: 0.9375rem;
+    }
 }

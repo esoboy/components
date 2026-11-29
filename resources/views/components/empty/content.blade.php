@@ -1,2 +1,2 @@
-@blaze
-<div {{ $attributes->class('ui-empty-content') }}>{{ $slot }}</div>
+@blaze(fold: true)
+<div {{ $attributes->merge(['data-slot' => 'empty-content']) }}>{{ $slot }}</div>

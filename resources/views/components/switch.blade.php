@@ -1,6 +1,39 @@
 @blaze
-@props(['status' => null, 'checked' => false, 'invalid' => false, 'size' => 'default'])
-<span data-size="{{ $size }}" aria-invalid="{{ $invalid || $attributes->get('aria-invalid') === 'true' ? 'true' : 'false' }}" {{ $attributes->only(['class', 'wire:key'])->class(['ui-switch group/switch', \Esoboy\Ui\Support\ComponentStatus::cssClass($status)]) }}>
-    <input {{ $attributes->except(['class', 'wire:key'])->merge(['type' => 'checkbox', 'role' => 'switch', 'aria-invalid' => $invalid ? 'true' : null, 'id' => \Esoboy\Ui\Support\ControlAttributes::id($attributes)]) }} @checked($checked)>
-    <span class="ui-switch-thumb"></span>
-</span>
+@props([
+    'size' => 'md',
+    'status' => null,
+    'checked' => false,
+])
+@aware([
+    'id' => null,
+    'name' => null,
+    'errorKey' => null,
+    'errorBag' => 'default',
+    'invalid' => null,
+    'disabled' => false,
+    'required' => false,
+])
+@php
+    $field = \Esoboy\Ui\Support\FieldContext::resolve(
+        id: $id,
+        name: $name,
+        errorKey: $errorKey,
+        errorBag: $errorBag,
+        invalid: $invalid !== null ? (bool) $invalid : null,
+        disabled: (bool) $disabled,
+        required: (bool) $required,
+    );
+    $meta = \Esoboy\Ui\Support\UiAttributes::control(
+        attributes: $attributes,
+        slot: 'switch',
+        size: $size,
+        status: $status,
+        field: $field,
+        extra: [
+            'type' => 'checkbox',
+            'role' => 'switch',
+            'checked' => (bool) $checked,
+        ],
+    );
+@endphp
+<input {{ $attributes->except(\Esoboy\Ui\Support\UiAttributes::INTERNAL_CONTROL_ATTRS)->merge($meta) }} />

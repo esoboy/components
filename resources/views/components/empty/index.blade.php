@@ -1,3 +1,2 @@
-@blaze
-@props(['size' => 'default'])
-<div {{ $attributes->merge(['class' => 'ui-empty', 'data-size' => $size]) }}>{{ $slot }}</div>
+@blaze(fold: true)
+<div {{ $attributes->merge(['data-slot' => 'empty']) }}>{{ $slot }}</div>

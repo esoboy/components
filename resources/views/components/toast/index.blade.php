@@ -1,4 +1,18 @@
-@props(['status' => null, 'duration' => 5000, 'variant' => 'default'])
-<div {{ $attributes->class(['ui-toast', 'ui-toast-variant-'.$variant, \Esoboy\Ui\Support\ComponentStatus::cssClass($status)])->merge(['tabindex' => 0, 'role' => $variant === 'destructive' ? 'alertdialog' : 'dialog', 'aria-modal' => 'false']) }}
-    x-data="uiToast(@js($duration))" data-duration="{{ $duration }}" x-show="visible" x-bind:inert="limited" x-on:keydown.escape="close()" x-bind:style="layout" x-bind:data-behind="behind ? '' : null" x-bind:data-expanded="expanded ? '' : null" x-bind:data-limited="limited ? '' : null" x-bind:data-ending="opened ? null : ''" x-on:ui-toast-position="position($event.detail)" x-on:pointerdown="startSwipe($event)" x-on:pointermove="swipe($event)" x-on:pointerup="endSwipe($event)" x-on:pointercancel="endSwipe($event)" x-on:mouseenter="pause()" x-on:mouseleave="resume()" x-on:focusin="pause()"
-    x-on:focusout="resume()">{{ $slot }}</div>
+@blaze(fold: true)
+@props([
+    'variant' => 'default',
+    'status' => null,
+])
+@php
+    $resolvedStatus = \Esoboy\Ui\Support\ComponentStatus::resolve($status);
+    $role = in_array($resolvedStatus, ['danger', 'warning'], true) ? 'alert' : 'status';
+    $meta = \Esoboy\Ui\Support\UiAttributes::slot(
+        slot: 'toast',
+        variant: $variant,
+        status: $resolvedStatus,
+        defaultVariant: 'default',
+        allowedVariants: ['default', 'outline'],
+        extra: ['role' => $role],
+    );
+@endphp
+<div {{ $attributes->merge($meta) }}>{{ $slot }}</div>

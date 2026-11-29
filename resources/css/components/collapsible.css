@@ -1,0 +1,11 @@
+@layer components {
+    [data-slot='collapsible'] {
+        display: flex;
+        flex-direction: column;
+        width: 100%;
+    }
+
+    [data-slot='collapsible-content'] {
+        overflow: hidden;
+    }
+}

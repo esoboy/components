@@ -1,1 +1,2 @@
-<ul {{ $attributes->class('ui-navigation-menu-list group') }}>{{ $slot }}</ul>
+@blaze(fold: true)
+<ul {{ $attributes->merge(['data-slot' => 'navigation-menu-list']) }}>{{ $slot }}</ul>

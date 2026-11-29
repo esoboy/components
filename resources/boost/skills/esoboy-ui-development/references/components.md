@@ -1,649 +1,575 @@
-# Esoboy UI 组件示例
+# Esoboy UI 2.0 组件示例速查
 
-按公开组件名查找本版本经过渲染测试的 Blade 调用。
+按功能分组提供全部 `<x-ui::*>` 组件的典型 2.0.0 用法。完整 prop 列表见 `vendor/esoboy/ui/resources/views/components/`。
 
-## accordion
+## 1. 基础、排版与反馈
 
 ```blade
-<x-ui::accordion><x-ui::accordion.item><x-ui::accordion.summary>组件如何组合？</x-ui::accordion.summary><x-ui::accordion.content>通过标准
-            Blade props 和 slot 组合。</x-ui::accordion.content></x-ui::accordion.item></x-ui::accordion>
+{{-- Button / ButtonGroup --}}
+<x-ui::button variant="default" size="md">保存</x-ui::button>
+<x-ui::button variant="outline" status="danger" wire:click="delete" loading>删除</x-ui::button>
+<x-ui::button href="/dashboard" wire:navigate variant="link">返回控制台</x-ui::button>
+
+<x-ui::button-group size="sm">
+    <x-ui::button variant="outline">列表</x-ui::button>
+    <x-ui::button variant="outline">卡片</x-ui::button>
+</x-ui::button-group>
+
+{{-- Badge / Heading / Text / Statistic / Kbd / Icon / Spinner / Skeleton / Separator --}}
+<x-ui::badge variant="secondary" status="success">已发布</x-ui::badge>
+<x-ui::heading level="2" size="xl">概览</x-ui::heading>
+<x-ui::text size="sm" status="neutral">最近 30 天数据</x-ui::text>
+<x-ui::statistic label="总营收" value="128,400" prefix="¥" status="success" />
+<x-ui::kbd.group><x-ui::kbd>⌘</x-ui::kbd><x-ui::kbd>K</x-ui::kbd></x-ui::kbd.group>
+<x-ui::icon name="sparkles" size="md" />
+<x-ui::spinner size="md" />
+<x-ui::skeleton class="h-4 w-48" />
+<x-ui::separator />
+
+{{-- Alert / Progress / Empty --}}
+<x-ui::alert status="warning" variant="outline">
+    <x-ui::alert.title>即将到期</x-ui::alert.title>
+    <x-ui::alert.description>请在 3 天内续费以保留服务。</x-ui::alert.description>
+</x-ui::alert>
+
+<x-ui::progress :value="65" status="info">
+    <x-ui::progress.label>同步进度</x-ui::progress.label>
+    <x-ui::progress.value>65%</x-ui::progress.value>
+</x-ui::progress>
+
+<x-ui::empty>
+    <x-ui::empty.header>
+        <x-ui::empty.media variant="icon"><x-ui::icon name="inbox" size="xl" /></x-ui::empty.media>
+        <x-ui::empty.title>暂无数据</x-ui::empty.title>
+        <x-ui::empty.description>创建第一条记录开始使用。</x-ui::empty.description>
+    </x-ui::empty.header>
+</x-ui::empty>
 ```
 
-## alert
+## 2. Livewire 4 表单与 Field 上下文
 
 ```blade
-<x-ui::alert status="success"><x-ui::alert.title>操作已完成</x-ui::alert.title><x-ui::alert.description>这里显示结果说明。</x-ui::alert.description></x-ui::alert>
+<form wire:submit="save">
+    <x-ui::field.set>
+        <x-ui::field.legend variant="default">账号资料</x-ui::field.legend>
+        <x-ui::field.group>
+            <x-ui::field name="email" required>
+                <x-ui::field.label>邮箱</x-ui::field.label>
+                <x-ui::input type="email" wire:model="email" placeholder="you@example.com" />
+                <x-ui::field.error />
+            </x-ui::field>
+
+            <x-ui::field name="password" required>
+                <x-ui::field.label>密码</x-ui::field.label>
+                <x-ui::password-input wire:model="password" />
+                <x-ui::field.error />
+            </x-ui::field>
+
+            <x-ui::field name="bio">
+                <x-ui::field.label>简介</x-ui::field.label>
+                <x-ui::textarea wire:model="bio" rows="3" />
+                <x-ui::field.error />
+            </x-ui::field>
+
+            <x-ui::field name="quantity">
+                <x-ui::field.label>数量</x-ui::field.label>
+                <x-ui::number-input wire:model="quantity" :min="1" :max="99" />
+            </x-ui::field>
+
+            <x-ui::field name="plan" required>
+                <x-ui::field.label>套餐</x-ui::field.label>
+                <x-ui::radio-group>
+                    <x-ui::label><x-ui::radio-group.item wire:model="plan" value="free" /> 免费版</x-ui::label>
+                    <x-ui::label><x-ui::radio-group.item wire:model="plan" value="pro" /> 专业版</x-ui::label>
+                </x-ui::radio-group>
+                <x-ui::field.error />
+            </x-ui::field>
+
+            <x-ui::label><x-ui::checkbox wire:model="remember" /> 记住登录状态</x-ui::label>
+            <x-ui::label><x-ui::switch wire:model="notify" /> 开启消息通知</x-ui::label>
+        </x-ui::field.group>
+    </x-ui::field.set>
+
+    <x-ui::button type="submit" loading>保存</x-ui::button>
+</form>
 ```
 
-## alert-dialog
+### 输入组、OTP、标签、颜色、评分、滑块、开关组、提及与问卷
 
 ```blade
-<x-ui::alert-dialog><x-ui::alert-dialog.trigger><x-ui::button
-            variant="outline">打开</x-ui::button></x-ui::alert-dialog.trigger><x-ui::alert-dialog.content
-        aria-label="示例"><x-ui::alert-dialog.title>示例</x-ui::alert-dialog.title><x-ui::alert-dialog.description>内容由 Blade
-            渲染。</x-ui::alert-dialog.description><x-ui::alert-dialog.close><x-ui::button>关闭</x-ui::button></x-ui::alert-dialog.close></x-ui::alert-dialog.content></x-ui::alert-dialog>
+<x-ui::input-group>
+    <x-ui::input-group.addon align="inline-start">https://</x-ui::input-group.addon>
+    <x-ui::input-group.input wire:model="domain" />
+</x-ui::input-group>
+
+<x-ui::native-select wire:model="country">
+    <x-ui::native-select.option value="cn">中国</x-ui::native-select.option>
+    <x-ui::native-select.option value="us">美国</x-ui::native-select.option>
+</x-ui::native-select>
+
+<x-ui::input-otp :length="6" wire:model="code" />
+<x-ui::tags-input wire:model="tags" placeholder="回车添加标签" />
+<x-ui::color-picker wire:model="brandColor" />
+<x-ui::rating :max="5" allow-half wire:model="score" />
+<x-ui::slider :min="0" :max="1000" range wire:model="priceRange" />
+
+<x-ui::field name="align">
+    <x-ui::field.label>对齐方式</x-ui::field.label>
+    <x-ui::toggle-group wire:model="align" variant="outline">
+        <x-ui::toggle-group.item value="left">左</x-ui::toggle-group.item>
+        <x-ui::toggle-group.item value="center">中</x-ui::toggle-group.item>
+        <x-ui::toggle-group.item value="right">右</x-ui::toggle-group.item>
+    </x-ui::toggle-group>
+    <x-ui::field.error />
+</x-ui::field>
+
+<x-ui::toggle wire:model="bold" variant="outline" aria-label="加粗">
+    <x-ui::icon name="bold" size="sm" />
+</x-ui::toggle>
+
+<x-ui::mentions wire:model="comment">
+    <x-ui::mentions.item value="alice" label="Alice" />
+</x-ui::mentions>
+
+<x-ui::questionnaire x-on:complete="$wire.submitSurvey()">
+    <x-ui::questionnaire.question title="满意度" required>
+        <x-ui::rating wire:model="q1" required />
+    </x-ui::questionnaire.question>
+</x-ui::questionnaire>
 ```
 
-## attachment
+## 3. 选择器与日期时间
 
 ```blade
-<x-ui::attachment><x-ui::attachment.content><x-ui::attachment.name>report.pdf</x-ui::attachment.name><x-ui::attachment.description>256
-            KB</x-ui::attachment.description></x-ui::attachment.content><x-ui::attachment.actions><x-ui::text
-            link="https://example.com/report.pdf">查看</x-ui::text></x-ui::attachment.actions></x-ui::attachment>
+{{-- Select / Combobox / IconSelect（组合式插槽） --}}
+<x-ui::select wire:model="status" clearable>
+    <x-ui::select.group>
+        <x-ui::select.label>文章状态</x-ui::select.label>
+        <x-ui::select.option value="draft">草稿</x-ui::select.option>
+        <x-ui::select.option value="published">已发布</x-ui::select.option>
+    </x-ui::select.group>
+</x-ui::select>
+
+<x-ui::combobox multiple wire:model="selectedTags" clearable>
+    <x-ui::combobox.option value="laravel">Laravel</x-ui::combobox.option>
+    <x-ui::combobox.option value="livewire">Livewire</x-ui::combobox.option>
+</x-ui::combobox>
+
+<x-ui::icon-select wire:model="icon" clearable>
+    <x-ui::icon-select.option name="home" label="首页" />
+    <x-ui::icon-select.option name="settings" label="设置" />
+</x-ui::icon-select>
+
+{{-- Calendar / DatePicker / TimePicker / DatetimePicker --}}
+<x-ui::calendar wire:model="date" />
+<x-ui::date-picker mode="range" wire:model="dateRange" clearable />
+<x-ui::time-picker with-seconds wire:model="startTime" />
+<x-ui::datetime-picker with-seconds wire:model="publishAt" clearable />
 ```
 
-## avatar
+## 4. 文件上传（Livewire 4 `WithFileUploads`）
 
 ```blade
-<x-ui::avatar><x-ui::avatar.fallback>UI</x-ui::avatar.fallback></x-ui::avatar>
+<x-ui::field name="attachments" required>
+    <x-ui::field.label>附件</x-ui::field.label>
+    <x-ui::file-upload
+        wire:model="attachments"
+        multiple
+        accept="image/*,.pdf"
+        max-size="5MB"
+        :max-files="5"
+    />
+    <x-ui::field.error />
+</x-ui::field>
 ```
 
-## badge
+## 5. 结构化数据组件（Tree / TreeSelect / Cascader / Transfer / DataTable / MediaPreview）
 
 ```blade
-<x-ui::badge variant="secondary" status="neutral">草稿</x-ui::badge>
-```
-
-## breadcrumb
-
-```blade
-<x-ui::breadcrumb aria-label="当前位置"><x-ui::breadcrumb.list><x-ui::breadcrumb.item><x-ui::breadcrumb.link
-                href="/">首页</x-ui::breadcrumb.link></x-ui::breadcrumb.item><x-ui::breadcrumb.separator>/</x-ui::breadcrumb.separator><x-ui::breadcrumb.item><x-ui::breadcrumb.page>组件</x-ui::breadcrumb.page></x-ui::breadcrumb.item></x-ui::breadcrumb.list></x-ui::breadcrumb>
-```
-
-## bubble
-
-```blade
-<x-ui::bubble><x-ui::bubble.content>对话内容</x-ui::bubble.content><x-ui::bubble.footer>09:00</x-ui::bubble.footer></x-ui::bubble>
-```
-
-## button
-
-```blade
-<x-ui::button variant="outline" status="info">查看详情</x-ui::button>
-```
-
-## button-group
-
-```blade
-<x-ui::button-group><x-ui::button variant="outline">前一页</x-ui::button><x-ui::button
-        variant="outline">后一页</x-ui::button></x-ui::button-group>
-```
-
-## calendar
-
-```blade
-<x-ui::calendar id="example-calendar" aria-label="calendar" />
-```
-
-## card
-
-```blade
-<x-ui::card><x-ui::card.header><x-ui::card.title>标题</x-ui::card.title><x-ui::card.description>简短的说明。</x-ui::card.description></x-ui::card.header><x-ui::card.content>卡片内容</x-ui::card.content><x-ui::card.footer><x-ui::button>继续</x-ui::button></x-ui::card.footer></x-ui::card>
-```
-
-## carousel
-
-```blade
-<x-ui::carousel pagination="numbers"><x-ui::carousel.content><x-ui::carousel.item>第一张</x-ui::carousel.item><x-ui::carousel.item>第二张</x-ui::carousel.item></x-ui::carousel.content></x-ui::carousel>
-```
-
-## cascader
-
-```blade
-<x-ui::cascader id="example-cascader" :nodes="[
-    [
-        'value' => 'framework',
-        'label' => '框架',
-        'children' => [['value' => 'blade', 'label' => 'Blade'], ['value' => 'livewire', 'label' => 'Livewire']],
-    ],
-]" aria-label="选择框架" />
-```
-
-## checkbox
-
-```blade
-<x-ui::checkbox aria-label="checkbox" />
-```
-
-## code-block
-
-```blade
-<x-ui::code-block language="php" code="echo 1;" />
-```
-
-## collapsible
-
-```blade
-<x-ui::collapsible><x-ui::collapsible.trigger><x-ui::button variant="ghost" class="h-auto p-0">展开内容</x-ui::button></x-ui::collapsible.trigger><x-ui::collapsible.content>内容始终由 Blade
-        渲染。</x-ui::collapsible.content></x-ui::collapsible>
-```
-
-## color-picker
-
-```blade
-<x-ui::color-picker aria-label="color-picker" />
-```
-
-## combobox
-
-```blade
-<x-ui::combobox id="example-combobox" :options="[['value' => 'reader', 'label' => '阅读者'], ['value' => 'editor', 'label' => '编辑者']]" aria-label="选择角色" />
-```
-
-## command
-
-```blade
-<x-ui::command id="example-command" :options="[['value' => 'reader', 'label' => '阅读者'], ['value' => 'editor', 'label' => '编辑者']]" aria-label="选择角色" />
-```
-
-## context-menu
-
-```blade
-<x-ui::context-menu><x-ui::context-menu.trigger><x-ui::button variant="outline">右键打开菜单</x-ui::button></x-ui::context-menu.trigger><x-ui::context-menu.content
-        aria-label="示例"><x-ui::context-menu.item>操作</x-ui::context-menu.item></x-ui::context-menu.content></x-ui::context-menu>
-```
-
-## cropper
-
-```blade
-<x-ui::cropper id="example-cropper" src="/demo-landscape.svg" alt="灰色山景" />
-```
-
-保存时用 `await document.getElementById('example-cropper').getResult()` 取得所选区域的 PNG `Blob`。裁切按原图像素计算。跨域原图需要图片服务器允许当前页面通过 CORS 读取。
-
-## data-table
-
-```blade
-<x-ui::data-table :rows="[['id' => 1, 'name' => 'Blade']]" :columns="['name' => ['label' => '名称']]" />
-```
-
-## date-picker
-
-```blade
-<x-ui::date-picker id="example-date-picker" aria-label="date-picker" />
-```
-
-## datetime-picker
-
-```blade
-<x-ui::datetime-picker id="appointment" name="appointment" initial-value="2026-11-17T09:30" clearable aria-label="预约时间" />
-```
-
-## description-list
-
-```blade
-<x-ui::description-list><x-ui::description-list.term>框架</x-ui::description-list.term><x-ui::description-list.detail>Laravel
-        13</x-ui::description-list.detail></x-ui::description-list>
-```
-
-## dialog
-
-```blade
-<x-ui::dialog><x-ui::dialog.trigger><x-ui::button
-            variant="outline">打开</x-ui::button></x-ui::dialog.trigger><x-ui::dialog.content
-        aria-label="示例"><x-ui::dialog.title>示例</x-ui::dialog.title><x-ui::dialog.description>内容由 Blade
-            渲染。</x-ui::dialog.description><x-ui::dialog.close><x-ui::button>关闭</x-ui::button></x-ui::dialog.close></x-ui::dialog.content></x-ui::dialog>
-```
-
-## drawer
-
-```blade
-<x-ui::drawer><x-ui::drawer.trigger><x-ui::button
-            variant="outline">打开</x-ui::button></x-ui::drawer.trigger><x-ui::drawer.content
-        aria-label="示例"><x-ui::drawer.title>示例</x-ui::drawer.title><x-ui::drawer.description>内容由 Blade
-            渲染。</x-ui::drawer.description><x-ui::drawer.close><x-ui::button>关闭</x-ui::button></x-ui::drawer.close></x-ui::drawer.content></x-ui::drawer>
-```
-
-## dropdown-menu
-
-```blade
-<x-ui::dropdown-menu><x-ui::dropdown-menu.trigger><x-ui::button variant="outline">打开
-            dropdown-menu</x-ui::button></x-ui::dropdown-menu.trigger><x-ui::dropdown-menu.content
-        aria-label="示例"><x-ui::dropdown-menu.item>操作</x-ui::dropdown-menu.item></x-ui::dropdown-menu.content></x-ui::dropdown-menu>
-```
-
-## editor
-
-```blade
-<x-ui::editor id="example-editor" input-type="markdown" output-type="html" initial-value="**开始编辑**" />
-```
-
-## empty
-
-```blade
-<x-ui::empty><x-ui::empty.header><x-ui::empty.title>暂无内容</x-ui::empty.title><x-ui::empty.description>添加第一条记录。</x-ui::empty.description></x-ui::empty.header><x-ui::empty.content><x-ui::button>添加</x-ui::button></x-ui::empty.content></x-ui::empty>
-```
-
-## field
-
-```blade
-<x-ui::field><x-ui::field.label for="example-name">姓名</x-ui::field.label><x-ui::input
-        id="example-name" /><x-ui::field.description>填写公开显示的名称。</x-ui::field.description></x-ui::field>
-```
-
-## heading
-
-```blade
-<x-ui::heading>示例内容</x-ui::heading>
-```
-
-## hover-card
-
-```blade
-<x-ui::hover-card><x-ui::hover-card.trigger><x-ui::button variant="outline">打开
-            hover-card</x-ui::button></x-ui::hover-card.trigger><x-ui::hover-card.content aria-label="示例">由 Blade
-        渲染的内容。</x-ui::hover-card.content></x-ui::hover-card>
-```
-
-## icon
-
-```blade
-<x-ui::icon name="circle-check" size="md" />
-```
-
-## icon-select
-
-```blade
-<x-ui::icon-select name="icon" initial-value="circle-check" clearable aria-label="选择图标" />
-```
-
-## image
-
-```blade
-<x-ui::image src="/demo-landscape.svg" alt="灰色山景" />
-```
-
-## input
-
-```blade
-<x-ui::input aria-label="input" />
-```
-
-## input-group
-
-```blade
-<x-ui::input-group><x-ui::input-group.addon><x-ui::icon
-            name="search" /></x-ui::input-group.addon><x-ui::input-group.input aria-label="搜索"
-        placeholder="搜索…" /></x-ui::input-group>
-```
-
-## input-otp
-
-```blade
-<x-ui::input-otp id="example-otp" aria-label="input-otp" />
-```
-
-## item
-
-```blade
-<x-ui::item><x-ui::item.media><x-ui::icon
-            name="file" /></x-ui::item.media><x-ui::item.content><x-ui::item.title>项目标题</x-ui::item.title><x-ui::item.description>项目说明</x-ui::item.description></x-ui::item.content></x-ui::item>
-```
-
-## kbd
-
-```blade
-<x-ui::kbd>示例内容</x-ui::kbd>
-```
-
-## label
-
-```blade
-<x-ui::label>示例内容</x-ui::label>
-```
-
-## marker
-
-```blade
-<x-ui::marker>示例内容</x-ui::marker>
-```
-
-## media-preview
-
-```blade
-<x-ui::media-preview src="/demo-landscape.svg" type="image" alt="灰色山景">
-    <x-ui::image src="/demo-landscape.svg" alt="预览山景" class="w-32" />
+{{-- Tree / TreeSelect / Cascader / Transfer：统一 :options 与 option-* 字段映射 --}}
+<x-ui::tree :options="$departments" checkable wire:model="departmentIds" />
+<x-ui::tree-select :options="$departments" wire:model="deptId" clearable />
+<x-ui::cascader :options="$regions" wire:model="regionPath" clearable />
+<x-ui::transfer :options="$allPermissions" searchable wire:model="assignedPermissions" />
+
+{{-- MediaPreview：按文件类型在 Blade 直接渲染 img / video / audio --}}
+<x-ui::media-preview :items="[
+    ['src' => '/media/cover.jpg', 'alt' => '封面图'],
+    ['src' => '/media/demo.mp4'],
+    ['src' => '/media/podcast.mp3', 'type' => 'audio/mpeg'],
+]">
+    <x-ui::button variant="outline" x-on:click="openAt(0)">预览媒体（3 项）</x-ui::button>
 </x-ui::media-preview>
 
-<x-ui::media-preview src="/demo/tone.wav" type="audio">
-    <x-ui::button variant="outline">试听提示音</x-ui::button>
-</x-ui::media-preview>
+{{-- DataTable：直接接收 Laravel 分页器 + 组合式自定义行 + 批量操作 --}}
+@php
+    $columns = [
+        ['key' => 'name', 'label' => '用户', 'sortable' => true],
+        ['key' => 'status', 'label' => '状态'],
+        ['key' => 'created_at', 'label' => '创建时间', 'sortable' => true, 'align' => 'right'],
+    ];
+@endphp
 
-<x-ui::media-preview src="/demo/lakeside.mp4" type="video">
-    <x-ui::button variant="outline"><x-ui::icon name="play" /> 预览短片</x-ui::button>
-</x-ui::media-preview>
+<x-ui::data-table
+    :columns="$columns"
+    :rows="$users"
+    selectable
+    searchable
+    column-toggle
+    remote
+    livewire
+    :sort-by="$sortBy"
+    :sort-direction="$sortDirection"
+    x-on:sort="$wire.sort($event.detail.key, $event.detail.direction)"
+    x-on:search="$wire.set('search', $event.detail.query)"
+>
+    <x-slot:toolbar>
+        <x-ui::button size="sm" wire:click="create">新建用户</x-ui::button>
+    </x-slot:toolbar>
+
+    <x-slot:bulkActions>
+        <x-ui::button size="xs" variant="outline" status="danger" x-on:click="$wire.deleteSelected(selected)">
+            批量删除
+        </x-ui::button>
+    </x-slot:bulkActions>
+
+    @foreach ($users as $user)
+        <x-ui::data-table.row :key="$user->id" :search-text="$user->name.' '.$user->email">
+            <x-ui::data-table.cell column="name">{{ $user->name }}</x-ui::data-table.cell>
+            <x-ui::data-table.cell column="status">
+                <x-ui::badge :status="$user->active ? 'success' : 'neutral'">
+                    {{ $user->active ? '启用' : '停用' }}
+                </x-ui::badge>
+            </x-ui::data-table.cell>
+            <x-ui::data-table.cell column="created_at" align="right">
+                {{ $user->created_at->toDateString() }}
+            </x-ui::data-table.cell>
+        </x-ui::data-table.row>
+    @endforeach
+</x-ui::data-table>
 ```
 
-## mentions
+## 6. 分页与展示列表
 
 ```blade
-<x-ui::mentions id="example-mentions" :options="[['value' => 'alice', 'label' => 'Alice']]" aria-label="提及" />
-```
+{{-- Pagination：直接传 paginate() / simplePaginate() / cursorPaginate() 结果 --}}
+<x-ui::pagination :paginator="$posts" />
+<x-ui::pagination :paginator="$posts" livewire :on-each-side="1" jumpable />
+<x-ui::pagination :paginator="$cursorPosts" livewire />
+<x-ui::pagination :paginator="$simplePosts" navigate />
+
+{{-- Card / DescriptionList / Avatar --}}
+<x-ui::card>
+    <x-ui::card.header>
+        <x-ui::card.title>账单信息</x-ui::card.title>
+        <x-ui::card.description>当前计费周期汇总</x-ui::card.description>
+    </x-ui::card.header>
+    <x-ui::card.content>
+        <x-ui::description-list>
+            <x-ui::description-list.item>
+                <x-ui::description-list.term>套餐</x-ui::description-list.term>
+                <x-ui::description-list.detail>专业版</x-ui::description-list.detail>
+            </x-ui::description-list.item>
+        </x-ui::description-list>
+    </x-ui::card.content>
+</x-ui::card>
+
+<x-ui::avatar size="md">
+    <x-ui::avatar.image src="/avatar.jpg" alt="Alice" />
+    <x-ui::avatar.fallback>AL</x-ui::avatar.fallback>
+    <x-ui::avatar.badge status="success" />
+</x-ui::avatar>
+
+{{-- Table（组合式原生表格） --}}
+<x-ui::table size="md" striped>
+    <x-ui::table.caption>最近订单</x-ui::table.caption>
+    <x-ui::table.header>
+        <x-ui::table.row>
+            <x-ui::table.head>单号</x-ui::table.head>
+            <x-ui::table.head>金额</x-ui::table.head>
+        </x-ui::table.row>
+    </x-ui::table.header>
+    <x-ui::table.body>
+        <x-ui::table.row>
+            <x-ui::table.cell>#1024</x-ui::table.cell>
+            <x-ui::table.cell>¥299.00</x-ui::table.cell>
+        </x-ui::table.row>
+    </x-ui::table.body>
+</x-ui::table>
+
+{{-- Item（通用列表条目） --}}
+<x-ui::item.group>
+    <x-ui::item variant="outline" href="/projects/1" wire:navigate>
+        <x-ui::item.media variant="icon"><x-ui::icon name="folder" size="md" /></x-ui::item.media>
+        <x-ui::item.content>
+            <x-ui::item.title>文档门户</x-ui::item.title>
+            <x-ui::item.description>最近更新于 5 分钟前</x-ui::item.description>
+        </x-ui::item.content>
+        <x-ui::item.actions>
+            <x-ui::badge status="success">运行中</x-ui::badge>
+        </x-ui::item.actions>
+    </x-ui::item>
+</x-ui::item.group>
+
+{{-- Steps（工作流步骤：使用 state，不占用 status） --}}
+<x-ui::steps :current="2">
+    <x-ui::steps.item :step="1" state="complete">
+        <x-ui::steps.title>账号信息</x-ui::steps.title>
+        <x-ui::steps.description>已完成验证</x-ui::steps.description>
+    </x-ui::steps.item>
+    <x-ui::steps.item :step="2" state="current">
+        <x-ui::steps.title>团队配置</x-ui::steps.title>
+    </x-ui::steps.item>
+    <x-ui::steps.item :step="3" state="error">
+        <x-ui::steps.title>支付方式</x-ui::steps.title>
+    </x-ui::steps.item>
+</x-ui::steps>
+
+{{-- Timeline / Trace --}}
+<x-ui::timeline>
+    <x-ui::timeline.item status="success">
+        <x-ui::timeline.indicator />
+        <x-ui::timeline.content>
+            <x-ui::timeline.title>部署上线</x-ui::timeline.title>
+            <x-ui::timeline.time>10:30</x-ui::timeline.time>
+            <x-ui::timeline.description>v2.0.0 已发布至生产环境。</x-ui::timeline.description>
+        </x-ui::timeline.content>
+    </x-ui::timeline.item>
+</x-ui::timeline>
 
-## menubar
-
-```blade
-<x-ui::menubar><x-ui::menubar.menu><x-ui::menubar.trigger><x-ui::button
-                variant="ghost">文件</x-ui::button></x-ui::menubar.trigger><x-ui::menubar.content
-            aria-label="文件"><x-ui::menubar.item>新建</x-ui::menubar.item></x-ui::menubar.content></x-ui::menubar.menu></x-ui::menubar>
-```
-
-## message
-
-```blade
-<x-ui::message><x-ui::message.content>这是一条消息。</x-ui::message.content><x-ui::message.footer>刚刚</x-ui::message.footer></x-ui::message>
-```
-
-## message-scroller
-
-```blade
-<x-ui::message-scroller
-    class="h-48"><x-ui::message><x-ui::message.content>消息内容</x-ui::message.content></x-ui::message></x-ui::message-scroller>
-```
-
-## native-select
-
-```blade
-<x-ui::native-select aria-label="角色"><x-ui::native-select.option
-        value="reader">阅读者</x-ui::native-select.option><x-ui::native-select.option
-        value="editor">编辑者</x-ui::native-select.option></x-ui::native-select>
-```
-
-## navigation-menu
-
-```blade
-<x-ui::navigation-menu><x-ui::navigation-menu.list><x-ui::navigation-menu.item><x-ui::navigation-menu.link
-                href="/">首页</x-ui::navigation-menu.link></x-ui::navigation-menu.item></x-ui::navigation-menu.list></x-ui::navigation-menu>
-```
-
-## number-input
-
-```blade
-<x-ui::number-input id="example-number-input" aria-label="number-input" />
-```
-
-## pagination
-
-```blade
-<x-ui::pagination><x-ui::pagination.content><x-ui::pagination.item><x-ui::pagination.link href="?page=1"
-                :active="true">1</x-ui::pagination.link></x-ui::pagination.item><x-ui::pagination.item><x-ui::pagination.link
-                href="?page=2">2</x-ui::pagination.link></x-ui::pagination.item></x-ui::pagination.content></x-ui::pagination>
-```
-
-## password-input
-
-```blade
-<x-ui::password-input aria-label="password-input" />
-```
-
-## popover
-
-```blade
-<x-ui::popover><x-ui::popover.trigger><x-ui::button variant="outline">打开
-            popover</x-ui::button></x-ui::popover.trigger><x-ui::popover.content aria-label="示例">由 Blade
-        渲染的内容。</x-ui::popover.content></x-ui::popover>
-```
-
-## progress
-
-```blade
-<x-ui::progress :value="65" aria-label="完成度" status="success" />
-```
-
-## qr-code
-
-```blade
-<x-ui::qr-code value="https://example.com" />
-```
-
-## questionnaire
-
-```blade
-<x-ui::questionnaire id="example-questionnaire" :items="[['name' => 'scope', 'prompt' => '选择范围', 'required' => true, 'choices' => [['value' => 'ui', 'label' => 'UI'], ['value' => 'all', 'label' => '全部']]]]" />
-```
-
-## radio-group
-
-```blade
-<x-ui::radio-group aria-label="角色"><label><x-ui::radio-group.item name="example-role" value="reader" />
-        阅读者</label><label><x-ui::radio-group.item name="example-role" value="editor" /> 编辑者</label></x-ui::radio-group>
-```
-
-## rating
-
-```blade
-<x-ui::rating name="example-rating" :initial-value="3" aria-label="评分" />
-```
-
-## resizable
-
-```blade
-<x-ui::resizable class="h-48"><x-ui::resizable.panel>左侧</x-ui::resizable.panel><x-ui::resizable.handle
-        aria-label="调整宽度" /><x-ui::resizable.panel>右侧</x-ui::resizable.panel></x-ui::resizable>
-```
-
-## rich-text
-
-```blade
-<x-ui::rich-text input-type="markdown" value="## 文档标题&#10;&#10;正文与 **粗体**。" />
-```
-
-## scroll-area
-
-```blade
-<x-ui::scroll-area class="h-24">
-    <div class="h-64">滚动内容</div>
-</x-ui::scroll-area>
-```
-
-## select
-
-```blade
-<x-ui::select id="example-select" :options="[['value' => 'reader', 'label' => '阅读者'], ['value' => 'editor', 'label' => '编辑者']]" aria-label="选择角色" />
-```
-
-Select 默认将选中项与触发按钮对齐。添加布尔属性 `classic` 可让列表像下拉菜单一样从按钮边缘展开，例如 `<x-ui::select classic :options="$roles" />`。
-
-## separator
-
-```blade
-<x-ui::separator>示例内容</x-ui::separator>
-```
-
-## sheet
-
-```blade
-<x-ui::sheet><x-ui::sheet.trigger><x-ui::button
-            variant="outline">打开</x-ui::button></x-ui::sheet.trigger><x-ui::sheet.content
-        aria-label="示例"><x-ui::sheet.title>示例</x-ui::sheet.title><x-ui::sheet.description>内容由 Blade
-            渲染。</x-ui::sheet.description><x-ui::sheet.close><x-ui::button>关闭</x-ui::button></x-ui::sheet.close></x-ui::sheet.content></x-ui::sheet>
-```
-
-## sidebar
-
-```blade
-<x-ui::sidebar class="h-56 [transform:translateZ(0)]"><x-ui::sidebar.content class="md:h-full"><x-ui::sidebar.header>导航</x-ui::sidebar.header><x-ui::sidebar.menu><x-ui::sidebar.menu-item><x-ui::sidebar.menu-link href="/">首页</x-ui::sidebar.menu-link></x-ui::sidebar.menu-item></x-ui::sidebar.menu></x-ui::sidebar.content><x-ui::sidebar.inset class="p-3"><x-ui::sidebar.trigger><x-ui::button variant="outline">切换侧栏</x-ui::button></x-ui::sidebar.trigger></x-ui::sidebar.inset></x-ui::sidebar>
-```
-
-## signature
-
-```blade
-<x-ui::signature id="example-signature" aria-label="签名" />
-```
-
-上传时主动读取已完成的笔迹，得到透明背景的 PNG。空白或清空后的签名返回 `null`。
-
-```js
-const signature = await document.getElementById('example-signature').getResult()
-const data = new FormData()
-if (signature) data.append('signature', signature, 'signature.png')
-```
-
-## skeleton
-
-```blade
-<x-ui::skeleton>示例内容</x-ui::skeleton>
-```
-
-## slider
-
-```blade
-<x-ui::slider id="example-slider" :initial-value="[25, 75]" aria-label="范围" />
-```
-
-## spinner
-
-```blade
-<x-ui::spinner>示例内容</x-ui::spinner>
-```
-
-## statistic
-
-```blade
-<x-ui::statistic size="lg" title="本月收入" value="128430.50" :precision="2" prefix="¥" />
-```
-
-## steps
-
-```blade
-<x-ui::steps :current="2" :items="[['title' => '填写资料'], ['title' => '确认内容']]" />
-```
-
-## switch
-
-```blade
-<x-ui::switch status="success" aria-label="启用同步" />
-```
-
-## table
-
-```blade
-<x-ui::table><x-ui::table.header><x-ui::table.row><x-ui::table.head>名称</x-ui::table.head><x-ui::table.head>状态</x-ui::table.head></x-ui::table.row></x-ui::table.header><x-ui::table.body><x-ui::table.row><x-ui::table.cell>Blade</x-ui::table.cell><x-ui::table.cell>可用</x-ui::table.cell></x-ui::table.row></x-ui::table.body></x-ui::table>
-```
-
-## tabs
-
-```blade
-<x-ui::tabs initial-value="one"><x-ui::tabs.list><x-ui::tabs.tab value="one">第一个</x-ui::tabs.tab><x-ui::tabs.tab
-            value="two">第二个</x-ui::tabs.tab></x-ui::tabs.list><x-ui::tabs.content
-        value="one">内容一</x-ui::tabs.content><x-ui::tabs.content value="two">内容二</x-ui::tabs.content></x-ui::tabs>
-```
-
-## tags-input
-
-```blade
-<x-ui::tags-input id="example-tags-input" aria-label="tags-input" />
-```
-
-## text
-
-```blade
-<x-ui::text>示例内容</x-ui::text>
-```
-
-## textarea
-
-```blade
-<x-ui::textarea aria-label="textarea" />
-```
-
-## time-picker
-
-```blade
-<x-ui::time-picker id="start-time" name="start_time" initial-value="09:30" clearable aria-label="开始时间" />
-```
-
-## timeline
-
-```blade
-<x-ui::timeline><x-ui::timeline.item><x-ui::timeline.title>开始</x-ui::timeline.title><x-ui::timeline.time>09:00</x-ui::timeline.time><x-ui::timeline.content>准备内容。</x-ui::timeline.content></x-ui::timeline.item><x-ui::timeline.item><x-ui::timeline.title>完成</x-ui::timeline.title></x-ui::timeline.item></x-ui::timeline>
-```
-
-## toast
-
-```blade
-<x-ui::toast status="success"
-    :duration="0"><x-ui::toast.content><div class="grid flex-1 gap-1"><x-ui::toast.title>操作完成</x-ui::toast.title><x-ui::toast.description>结果说明。</x-ui::toast.description><x-ui::toast.close><x-ui::button
-            variant="ghost">关闭</x-ui::button></x-ui::toast.close></div></x-ui::toast.content></x-ui::toast>
-```
-
-## toaster
-
-```blade
-<x-ui::toaster><x-ui::toast :duration="0"><x-ui::toast.content><div class="grid flex-1 gap-1"><x-ui::toast.title>通知</x-ui::toast.title><x-ui::toast.close><x-ui::button
-                variant="ghost">关闭通知</x-ui::button></x-ui::toast.close></div></x-ui::toast.content></x-ui::toast></x-ui::toaster>
-```
-
-## toggle
-
-```blade
-<x-ui::toggle>示例内容</x-ui::toggle>
-```
-
-## toggle-group
-
-```blade
-<x-ui::toggle-group aria-label="对齐方式"><x-ui::toggle-group.item name="align"
-        value="left">左</x-ui::toggle-group.item><x-ui::toggle-group.item name="align"
-        value="center">中</x-ui::toggle-group.item></x-ui::toggle-group>
-```
-
-## tooltip
-
-```blade
-<x-ui::tooltip><x-ui::tooltip.trigger><x-ui::button variant="outline">打开
-            tooltip</x-ui::button></x-ui::tooltip.trigger><x-ui::tooltip.content aria-label="示例">由 Blade
-        渲染的内容。</x-ui::tooltip.content></x-ui::tooltip>
-```
-
-## tour
-
-```blade
-<x-ui::tour><x-ui::tour.trigger><x-ui::button
-            variant="outline">开始导览</x-ui::button></x-ui::tour.trigger><x-ui::tour.content aria-label="导览"><x-ui::tour.step
-            target="#example-title"
-            :index="0"><x-ui::tour.title>组件示例</x-ui::tour.title></x-ui::tour.step><x-ui::tour.close><x-ui::button>完成</x-ui::button></x-ui::tour.close></x-ui::tour.content></x-ui::tour>
-```
-
-## trace
-
-```blade
 <x-ui::trace>
-    <x-ui::trace.line>
-        <x-ui::trace.icon><x-ui::icon name="terminal" /></x-ui::trace.icon>
-        <x-ui::trace.title>已执行 pnpm test</x-ui::trace.title>
-        <x-ui::trace.description>14 秒</x-ui::trace.description>
-    </x-ui::trace.line>
+    <x-ui::trace.step title="检索知识库" state="running" duration="1.2s" open>
+        命中 4 篇相关文档片段。
+    </x-ui::trace.step>
+    <x-ui::trace.step title="生成总结" status="success" duration="0.8s" />
 </x-ui::trace>
+
+{{-- Carousel（原生 scroll-snap 轮播） --}}
+<x-ui::carousel loop>
+    <x-ui::carousel.content>
+        <x-ui::carousel.item><x-ui::image src="/slides/1.jpg" alt="幻灯片 1" ratio="16 / 9" /></x-ui::carousel.item>
+        <x-ui::carousel.item><x-ui::image src="/slides/2.jpg" alt="幻灯片 2" ratio="16 / 9" /></x-ui::carousel.item>
+    </x-ui::carousel.content>
+    <x-ui::carousel.previous />
+    <x-ui::carousel.next />
+    <x-ui::carousel.dots :count="2" />
+</x-ui::carousel>
 ```
 
-## transfer
+## 7. 导航、布局与弹层
 
 ```blade
-<x-ui::transfer id="example-transfer" :options="[['value' => 'reader', 'label' => '阅读者'], ['value' => 'editor', 'label' => '编辑者']]" aria-label="选择角色" />
+{{-- Breadcrumb / NavigationMenu --}}
+<x-ui::breadcrumb>
+    <x-ui::breadcrumb.list>
+        <x-ui::breadcrumb.item><x-ui::breadcrumb.link href="/" wire:navigate>首页</x-ui::breadcrumb.link></x-ui::breadcrumb.item>
+        <x-ui::breadcrumb.separator />
+        <x-ui::breadcrumb.item><x-ui::breadcrumb.page>设置</x-ui::breadcrumb.page></x-ui::breadcrumb.item>
+    </x-ui::breadcrumb.list>
+</x-ui::breadcrumb>
+
+<x-ui::navigation-menu>
+    <x-ui::navigation-menu.list>
+        <x-ui::navigation-menu.item>
+            <x-ui::navigation-menu.trigger>产品</x-ui::navigation-menu.trigger>
+            <x-ui::navigation-menu.content>
+                <x-ui::navigation-menu.link href="/analytics" wire:navigate>数据分析</x-ui::navigation-menu.link>
+            </x-ui::navigation-menu.content>
+        </x-ui::navigation-menu.item>
+        <x-ui::navigation-menu.item>
+            <x-ui::navigation-menu.link href="/pricing" active>定价</x-ui::navigation-menu.link>
+        </x-ui::navigation-menu.item>
+    </x-ui::navigation-menu.list>
+</x-ui::navigation-menu>
+
+{{-- Tabs / Collapsible / ScrollArea / Resizable / Sidebar --}}
+<x-ui::tabs value="general">
+    <x-ui::tabs.list variant="line">
+        <x-ui::tabs.trigger value="general">通用</x-ui::tabs.trigger>
+        <x-ui::tabs.trigger value="security">安全</x-ui::tabs.trigger>
+    </x-ui::tabs.list>
+    <x-ui::tabs.content value="general">通用配置</x-ui::tabs.content>
+    <x-ui::tabs.content value="security">安全配置</x-ui::tabs.content>
+</x-ui::tabs>
+
+<x-ui::collapsible>
+    <x-ui::collapsible.trigger><x-ui::button variant="ghost" size="sm">展开高级选项</x-ui::button></x-ui::collapsible.trigger>
+    <x-ui::collapsible.content>自定义 Webhook 与重试策略</x-ui::collapsible.content>
+</x-ui::collapsible>
+
+<x-ui::scroll-area class="h-48">
+    长列表内容区域
+</x-ui::scroll-area>
+
+<x-ui::resizable.group direction="horizontal" class="h-64">
+    <x-ui::resizable.panel :default-size="35">左侧目录</x-ui::resizable.panel>
+    <x-ui::resizable.handle with-handle />
+    <x-ui::resizable.panel :default-size="65">右侧正文</x-ui::resizable.panel>
+</x-ui::resizable.group>
+
+<x-ui::sidebar.provider>
+    <x-ui::sidebar variant="sidebar">
+        <x-ui::sidebar.content>
+            <x-ui::sidebar.menu>
+                <x-ui::sidebar.menu-item>
+                    <x-ui::sidebar.menu-button href="/dashboard" active>仪表盘</x-ui::sidebar.menu-button>
+                </x-ui::sidebar.menu-item>
+            </x-ui::sidebar.menu>
+        </x-ui::sidebar.content>
+    </x-ui::sidebar>
+    <x-ui::sidebar.inset>
+        <x-ui::sidebar.trigger />
+        <main>页面主体</main>
+    </x-ui::sidebar.inset>
+</x-ui::sidebar.provider>
+
+{{-- Dialog / AlertDialog / Sheet / Drawer --}}
+<x-ui::dialog>
+    <x-ui::dialog.trigger><x-ui::button>打开弹窗</x-ui::button></x-ui::dialog.trigger>
+    <x-ui::dialog.content size="md">
+        <x-ui::dialog.header>
+            <x-ui::dialog.title>编辑项目</x-ui::dialog.title>
+            <x-ui::dialog.description>保存后立即生效。</x-ui::dialog.description>
+        </x-ui::dialog.header>
+        <x-ui::dialog.footer>
+            <x-ui::dialog.close><x-ui::button variant="outline">取消</x-ui::button></x-ui::dialog.close>
+            <x-ui::button wire:click="save" loading>保存</x-ui::button>
+        </x-ui::dialog.footer>
+    </x-ui::dialog.content>
+</x-ui::dialog>
+
+<x-ui::alert-dialog>
+    <x-ui::alert-dialog.trigger><x-ui::button variant="outline" status="danger">删除账号</x-ui::button></x-ui::alert-dialog.trigger>
+    <x-ui::alert-dialog.content size="sm">
+        <x-ui::alert-dialog.header>
+            <x-ui::alert-dialog.media status="danger"><x-ui::icon name="triangle-alert" /></x-ui::alert-dialog.media>
+            <x-ui::alert-dialog.title>确认删除？</x-ui::alert-dialog.title>
+            <x-ui::alert-dialog.description>此操作不可撤销。</x-ui::alert-dialog.description>
+        </x-ui::alert-dialog.header>
+        <x-ui::alert-dialog.footer>
+            <x-ui::alert-dialog.cancel><x-ui::button variant="outline">取消</x-ui::button></x-ui::alert-dialog.cancel>
+            <x-ui::alert-dialog.action><x-ui::button status="danger" wire:click="destroy">确认删除</x-ui::button></x-ui::alert-dialog.action>
+        </x-ui::alert-dialog.footer>
+    </x-ui::alert-dialog.content>
+</x-ui::alert-dialog>
+
+<x-ui::sheet>
+    <x-ui::sheet.trigger><x-ui::button variant="outline">筛选面板</x-ui::button></x-ui::sheet.trigger>
+    <x-ui::sheet.content side="right" size="md">
+        <x-ui::sheet.header>
+            <x-ui::sheet.title>高级筛选</x-ui::sheet.title>
+            <x-ui::sheet.description>按条件组合过滤记录。</x-ui::sheet.description>
+        </x-ui::sheet.header>
+        <x-ui::sheet.footer>
+            <x-ui::sheet.close><x-ui::button variant="outline">关闭</x-ui::button></x-ui::sheet.close>
+        </x-ui::sheet.footer>
+    </x-ui::sheet.content>
+</x-ui::sheet>
+
+<x-ui::drawer side="bottom">
+    <x-ui::drawer.trigger><x-ui::button variant="outline">底部抽屉</x-ui::button></x-ui::drawer.trigger>
+    <x-ui::drawer.content>
+        <x-ui::drawer.header>
+            <x-ui::drawer.title>快捷操作</x-ui::drawer.title>
+            <x-ui::drawer.description>向下拖拽可关闭抽屉。</x-ui::drawer.description>
+        </x-ui::drawer.header>
+        <x-ui::drawer.footer>
+            <x-ui::drawer.close><x-ui::button variant="outline">完成</x-ui::button></x-ui::drawer.close>
+        </x-ui::drawer.footer>
+    </x-ui::drawer.content>
+</x-ui::drawer>
+
+{{-- Popover / HoverCard / Tooltip / DropdownMenu / Tour --}}
+<x-ui::popover>
+    <x-ui::popover.trigger><x-ui::button variant="outline">快速设置</x-ui::button></x-ui::popover.trigger>
+    <x-ui::popover.content side="bottom" align="start">
+        <x-ui::popover.header>
+            <x-ui::popover.title>显示密度</x-ui::popover.title>
+            <x-ui::popover.description>调整表格行高。</x-ui::popover.description>
+        </x-ui::popover.header>
+    </x-ui::popover.content>
+</x-ui::popover>
+
+<x-ui::hover-card>
+    <x-ui::hover-card.trigger><x-ui::text href="/users/alice">@alice</x-ui::text></x-ui::hover-card.trigger>
+    <x-ui::hover-card.content>Alice · 产品架构师</x-ui::hover-card.content>
+</x-ui::hover-card>
+
+<x-ui::tooltip>
+    <x-ui::tooltip.trigger><x-ui::button size="icon-sm" variant="ghost" aria-label="帮助"><x-ui::icon name="circle-help" size="sm" /></x-ui::button></x-ui::tooltip.trigger>
+    <x-ui::tooltip.content side="top">查看快捷键说明</x-ui::tooltip.content>
+</x-ui::tooltip>
+
+<x-ui::dropdown-menu>
+    <x-ui::dropdown-menu.trigger><x-ui::button variant="outline">更多</x-ui::button></x-ui::dropdown-menu.trigger>
+    <x-ui::dropdown-menu.content>
+        <x-ui::dropdown-menu.item wire:click="duplicate">复制</x-ui::dropdown-menu.item>
+        <x-ui::dropdown-menu.separator />
+        <x-ui::dropdown-menu.item status="danger" wire:click="delete">删除</x-ui::dropdown-menu.item>
+    </x-ui::dropdown-menu.content>
+</x-ui::dropdown-menu>
+
+<x-ui::tour>
+    <x-slot:trigger><x-ui::button variant="outline" size="sm">功能引导</x-ui::button></x-slot:trigger>
+    <x-ui::tour.step target="#search-bar" title="全局检索" description="使用快捷键快速跳转任意页面。" />
+    <x-ui::tour.step title="准备就绪" description="无 target 时居中展示欢迎卡片。" />
+</x-ui::tour>
 ```
 
-## tree
+## 8. Toast 通知（Livewire 4 与 Session Flash）
 
 ```blade
-<x-ui::tree id="example-tree" :nodes="[
-    [
-        'value' => 'framework',
-        'label' => '框架',
-        'children' => [['value' => 'blade', 'label' => 'Blade'], ['value' => 'livewire', 'label' => 'Livewire']],
-    ],
-]" aria-label="选择框架" />
+{{-- 布局中放置一次 --}}
+<x-ui::toaster position="bottom-right" />
 ```
 
-## tree-select
+```php
+use Esoboy\Ui\Support\Toast;
+
+// Livewire 4 组件内：唤醒、更新与关闭
+$id = Toast::to($this)->loading('正在导出...', id: 'export-job');
+Toast::to($this)->success('导出完成', id: $id);
+Toast::to($this)->dismiss($id);
+Toast::to($this)->clear();
+
+// 链式带动作按钮
+Toast::make('已移入回收站', '30 天内可恢复')
+    ->status('warning')
+    ->duration(6000)
+    ->action('撤销', event: 'restore-item', detail: ['id' => $item->id])
+    ->dispatch($this);
+
+// 控制器 Redirect Flash
+Toast::success('配置已更新');
+return redirect()->route('settings');
+```
+
+## 9. 富文本、代码、二维码、媒体与聊天
 
 ```blade
-<x-ui::tree-select id="example-tree-select" :nodes="[
-    [
-        'value' => 'framework',
-        'label' => '框架',
-        'children' => [['value' => 'blade', 'label' => 'Blade'], ['value' => 'livewire', 'label' => 'Livewire']],
-    ],
-]" aria-label="选择框架" />
+{{-- Editor（独立 Tiptap Web Component） --}}
+<x-ui::editor wire:model="content" output-type="html" toolbar-preset="full" />
+
+{{-- RichText（纯展示排版壳：宿主负责转换与清洗 HTML） --}}
+<x-ui::rich-text size="md">
+    {!! $sanitizedHtml !!}
+</x-ui::rich-text>
+
+{{-- CodeBlock / QrCode / Attachment / Image / Cropper / Signature --}}
+<x-ui::code-block language="php" title="routes/web.php">{{ $snippet }}</x-ui::code-block>
+<x-ui::qr-code :value="$inviteUrl" level="M" size="lg" caption="扫码加入" />
+<x-ui::attachment name="report.pdf" file-size="2.4 MB" type="application/pdf" href="/downloads/report.pdf" />
+<x-ui::image src="/banner.jpg" alt="宣传图" fit="cover" radius="lg" ratio="16 / 9" />
+<x-ui::cropper :src="$photoUrl" aspect-ratio="1:1" shape="circle" wire:model="avatarData" />
+<x-ui::signature trim wire:model="signatureData" />
+
+{{-- Message / MessageScroller / Bubble / Marker --}}
+<x-ui::message-scroller>
+    <x-ui::message role="user" author="Alice" timestamp="10:01">
+        你好，请问订单什么时候发货？
+    </x-ui::message>
+    <x-ui::bubble placement="start" variant="secondary">
+        预计今天下午发出，详见 <x-ui::marker status="info" href="/orders/1024">#1024</x-ui::marker>。
+    </x-ui::bubble>
+</x-ui::message-scroller>
 ```

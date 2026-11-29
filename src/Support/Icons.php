@@ -1,47 +1,81 @@
 <?php
 
-namespace Esoboy\Ui\Support;
+declare(strict_types=1);
 
-use InvalidArgumentException;
+namespace Esoboy\Ui\Support;
 
 final class Icons
 {
-    /** @return list<string> */
+    /** @var array<string, string>|null */
+    private static ?array $catalog = null;
+
+    public static function svg(string $name): ?string
+    {
+        return self::catalog()[$name] ?? null;
+    }
+
+    public static function exists(string $name): bool
+    {
+        return isset(self::catalog()[$name]);
+    }
+
+    /**
+     * @return list<string>
+     */
     public static function names(): array
     {
         return array_keys(self::catalog());
     }
 
-    public static function size(string|int|float $size): int|float
+    /**
+     * Search Lucide icons with ranked relevance (exact > prefix > contains).
+     *
+     * @return list<string>
+     */
+    public static function search(string $query = '', int $limit = 40): array
     {
-        $pixels = match ($size) {
-            'sm' => 14,
-            'md' => 16,
-            'lg' => 20,
-            default => $size,
-        };
+        $limit = max(1, $limit);
+        $needle = strtolower(trim($query));
+        $names = self::names();
 
-        if (! is_numeric($pixels) || ! is_finite((float) $pixels) || $pixels <= 0) {
-            throw new InvalidArgumentException(__('ui::errors.icon_size'));
+        if ($needle === '') {
+            return array_slice($names, 0, $limit);
         }
 
-        return $pixels + 0;
-    }
+        $exact = [];
+        $prefix = [];
+        $contains = [];
 
-    public static function content(string $name): string
-    {
-        if (! preg_match('/\A[a-z0-9]+(?:-[a-z0-9]+)*\z/', $name)) {
-            throw new InvalidArgumentException(__('ui::errors.icon_name'));
+        foreach ($names as $name) {
+            if ($name === $needle) {
+                $exact[] = $name;
+            } elseif (str_starts_with($name, $needle)) {
+                $prefix[] = $name;
+            } elseif (str_contains($name, $needle)) {
+                $contains[] = $name;
+            }
         }
 
-        return self::catalog()[$name] ?? throw new InvalidArgumentException(__('ui::errors.unknown_icon', ['name' => $name]));
+        return array_slice([...$exact, ...$prefix, ...$contains], 0, $limit);
     }
 
-    /** @return array<string, string> */
+    /**
+     * @return array<string, string>
+     */
     private static function catalog(): array
     {
-        static $catalog;
+        if (self::$catalog !== null) {
+            return self::$catalog;
+        }
 
-        return $catalog ??= require __DIR__.'/../../resources/icons/catalog.php';
+        $path = dirname(__DIR__, 2).'/resources/icons/catalog.php';
+        if (! is_file($path)) {
+            return self::$catalog = [];
+        }
+
+        /** @var array<string, string> $icons */
+        $icons = require $path;
+
+        return self::$catalog = $icons;
     }
 }

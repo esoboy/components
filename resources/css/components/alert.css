@@ -1,54 +1,76 @@
-.ui-alert-variant-destructive:is(
-    .ui-status-neutral,
-    .ui-status-info,
-    .ui-status-success,
-    .ui-status-warning,
-    .ui-status-error
-) {
-    --fg: var(--color-card-foreground);
-    --description-fg: var(--color-muted-foreground);
-}
-.ui-alert {
-    @apply text-body relative w-full border-[color:var(--border,var(--status-ink,var(--color-border)))]
-        grid gap-0.5 rounded-lg border px-2.5 py-2 text-left has-[.ui-alert-action]:relative
-        has-[.ui-alert-action]:pr-18 has-[>svg]:grid-cols-[auto_1fr] has-[>svg]:gap-x-2
-        *:[svg]:row-span-2 *:[svg]:translate-y-0.5 *:[svg:not([class*='size-'])]:size-4;
-    @variant *:[svg] {
-        color: var(--icon-fg, var(--status-ink, currentColor));
+@layer components {
+    [data-slot='alert'] {
+        position: relative;
+        display: grid;
+        grid-template-columns: 1fr;
+        align-items: start;
+        gap: 0.125rem;
+        width: 100%;
+        padding: 0.5rem 0.625rem;
+        border-radius: var(--radius-control);
+        border: 1px solid var(--ui-status-border, var(--color-border));
+        background-color: var(--ui-status-soft, var(--color-surface-subtle));
+        color: var(--ui-status-ink, var(--color-foreground));
+        font-size: var(--text-control);
+        line-height: 1.45;
+        text-align: start;
     }
-}
-.ui-alert-title {
-    @apply font-medium [&_a]:underline [&_a]:underline-offset-3 text-[color:var(--title-fg,inherit)]
-        group-has-[>svg]/alert:col-start-2;
-    @variant [&_a]:hover {
-        color: var(--part-fg, var(--color-foreground));
+
+    [data-slot='alert']:has([data-slot='alert-action']) {
+        padding-inline-end: 4.5rem;
     }
-}
-.ui-alert-description {
-    @apply text-body [&_a]:underline [&_a]:underline-offset-3
-        text-[color:var(--description-fg,var(--color-muted-foreground))] text-balance md:text-pretty
-        [&_p:not(:last-child)]:mb-4;
-    @variant [&_a]:hover {
-        color: var(--description-hover-fg, var(--color-foreground));
+
+    [data-slot='alert']:has(> [data-slot='icon']),
+    [data-slot='alert']:has(> svg) {
+        grid-template-columns: auto 1fr;
+        column-gap: 0.5rem;
     }
-}
-.ui-alert.ui-alert-variant-default {
-    background-color: var(--bg, var(--color-card));
-    color: var(--fg, var(--color-card-foreground));
-}
-.ui-alert.ui-alert-variant-destructive {
-    color: var(--fg, var(--color-destructive));
-    background-color: var(--bg, var(--color-card));
-    @variant *:[.ui-alert-description] {
-        color: var(
-            --description-fg,
-            color-mix(in oklab, var(--color-destructive) 90%, transparent)
-        );
+
+    [data-slot='alert'] > [data-slot='icon'],
+    [data-slot='alert'] > svg {
+        grid-row: span 2;
+        width: var(--size-icon-md);
+        height: var(--size-icon-md);
+        transform: translateY(0.125rem);
+        color: var(--ui-status-solid, currentColor);
+        flex-shrink: 0;
     }
-    @variant *:[svg] {
-        color: var(--icon-fg, var(--status-ink, currentColor));
+
+    /* Hollow outline variant: transparent background, status-colored border */
+    [data-slot='alert'][data-variant='outline'] {
+        background-color: transparent;
+        border-color: var(--ui-status-solid, var(--color-border-strong));
+        color: var(--ui-status-ink, var(--color-foreground));
     }
-}
-.ui-alert-action {
-    @apply absolute top-2 right-2;
+
+    [data-slot='alert-title'] {
+        font-weight: 500;
+        line-height: 1.375;
+    }
+
+    [data-slot='alert']:has(> [data-slot='icon']) [data-slot='alert-title'],
+    [data-slot='alert']:has(> svg) [data-slot='alert-title'],
+    [data-slot='alert']:has(> [data-slot='icon']) [data-slot='alert-description'],
+    [data-slot='alert']:has(> svg) [data-slot='alert-description'] {
+        grid-column-start: 2;
+    }
+
+    [data-slot='alert-description'] {
+        font-size: var(--text-control);
+        color: var(--color-muted-foreground);
+        text-wrap: pretty;
+    }
+
+    [data-slot='alert'][data-status]:not([data-status='neutral']) [data-slot='alert-description'] {
+        color: color-mix(in oklab, var(--ui-status-ink) 88%, transparent);
+    }
+
+    [data-slot='alert-action'] {
+        position: absolute;
+        inset-block-start: 0.5rem;
+        inset-inline-end: 0.5rem;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.375rem;
+    }
 }

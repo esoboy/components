@@ -1,298 +1,879 @@
-import { enabled } from '../behaviors/keyboard.js'
-import { focusInPlace } from '../behaviors/overlay.js'
+import { waitAnimations } from '../core/dom.js'
 
-const toastState = new WeakMap()
+const VALID_STATUSES = new Set(['neutral', 'info', 'success', 'warning', 'danger'])
+const VALID_VARIANTS = new Set(['default', 'outline'])
+const VALID_POSITIONS = new Set([
+    'top-left',
+    'top-center',
+    'top-right',
+    'bottom-left',
+    'bottom-center',
+    'bottom-right',
+])
+const ICON_STATUSES = new Set(['info', 'success', 'warning', 'danger'])
+const DEFAULT_HEIGHT = 56
+const PEEK_GAP = 12
+const SCALE_STEP = 0.05
+const MIN_RESUME_MS = 400
+const EXIT_FALLBACK_MS = 220
+const SWIPE_START_PX = 6
+const SWIPE_DISMISS_PX = 80
+const SWIPE_VELOCITY_THRESHOLD = 0.45
 
-export function toaster(limit = 3) {
-    let previousFocus = null
-    let observer,
-        queued = false
-    return {
-        expanded: false,
-        hovering: false,
-        focused: false,
+let toastSeq = 0
+let toasterSeq = 0
+const toasters = new Map()
 
-        get items() {
-            return [...this.$root.querySelectorAll('.ui-toast')].filter(
-                (e) => !e.hidden && e.style.display !== 'none' && !e.hasAttribute('data-ending'),
-            )
-        },
-        shortcut(event) {
-            if (this.$root.contains(document.activeElement) || !this.items.length) return
-            event.preventDefault()
-            previousFocus = document.activeElement
-            focusInPlace(this.$root)
-        },
-        navigate(event) {
-            if (!previousFocus?.isConnected) return
-            const controls = [
-                this.$root,
-                ...enabled(this.$root, 'button,a[href],input,select,textarea,[tabindex="0"]'),
-            ].filter((e) => !e.closest('[data-ending]'))
-            const index = controls.indexOf(event.target)
-            if (
-                (event.shiftKey && index <= 1) ||
-                (!event.shiftKey && index === controls.length - 1)
-            ) {
-                event.preventDefault()
-                focusInPlace(previousFocus)
-            }
-        },
-        closing(event) {
-            if (
-                event.target.contains(document.activeElement) &&
-                document.activeElement.matches(':focus-visible')
-            ) {
-                const all = [...this.$root.querySelectorAll('.ui-toast')],
-                    index = all.indexOf(event.target)
-                const next =
-                    this.items.find((e) => all.indexOf(e) > index) ??
-                    this.items.at(-1) ??
-                    previousFocus
-                focusInPlace(next)
-            }
-            this.schedule()
-        },
-        init() {
-            const layout = () => this.schedule()
-            observer = new MutationObserver(layout)
-            observer.observe(this.$root, { childList: true, subtree: true, characterData: true })
-            this.$nextTick(layout)
-        },
-        schedule() {
-            if (queued) return
-            queued = true
-            requestAnimationFrame(() => {
-                queued = false
-                if (this.$root.isConnected) this.expand()
-            })
-        },
-        measure() {
-            const items = this.items
-            let offset = 0
-            const heights = items.map((e) => {
-                const height = e.style.height
-                e.style.height = 'auto'
-                const measured = e.offsetHeight
-                e.style.height = height
-                return measured
-            })
-            items.forEach((item, index) => {
-                item.dispatchEvent(
-                    new CustomEvent('ui-toast-position', {
-                        detail: {
-                            index,
-                            height: heights[index],
-                            front: heights[0],
-                            offset,
-                            expanded: this.expanded,
-                            limited: index >= limit,
-                        },
-                    }),
-                )
-                offset += heights[index]
-            })
-        },
-        leave(next) {
-            if (this.$root.contains(next)) return
-            previousFocus = null
-            this.focused = false
-            this.expand()
-        },
-        expand() {
-            this.expanded =
-                this.hovering ||
-                this.focused ||
-                (this.expanded &&
-                    [...this.$root.querySelectorAll('.ui-toast[data-ending]')].some(
-                        (e) => e.style.display !== 'none',
-                    ))
-            this.measure()
-            this.$root.dispatchEvent(
-                new CustomEvent('ui-toast-pause', {
-                    detail: this.expanded || !document.hasFocus(),
-                }),
-            )
-        },
-        destroy() {
-            observer?.disconnect()
-        },
+function unwrapPayload(payload) {
+    if (Array.isArray(payload)) {
+        return payload[0] ?? {}
     }
+    return payload && typeof payload === 'object' ? payload : {}
 }
 
-export function toast(duration = 5000) {
-    let drag = null
-    let timer = null
-    let started = 0
-    let viewport,
-        pauseStack,
-        durationObserver,
-        closing = 0
-    return {
-        opened: true,
-        visible: true,
-        layout: {},
-        behind: false,
-        expanded: false,
-        limited: false,
-        stackPaused: false,
-        duration,
-        remaining: duration,
+function prefersReducedMotion() {
+    return (
+        typeof window !== 'undefined' &&
+        typeof window.matchMedia === 'function' &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    )
+}
 
-        get panel() {
-            return this.$root
-        },
+function resolveSwipeConfig(position) {
+    if (position.endsWith('-left')) return { axis: 'x', sign: -1, dir: 'left' }
+    if (position.endsWith('-right')) return { axis: 'x', sign: 1, dir: 'right' }
+    if (position === 'top-center') return { axis: 'y', sign: -1, dir: 'up' }
+    return { axis: 'y', sign: 1, dir: 'down' }
+}
+
+function shouldAccept(meta, detail) {
+    const targetName =
+        typeof detail?.toaster === 'string' && detail.toaster !== '' ? detail.toaster : null
+    if (targetName) {
+        return meta.name === targetName
+    }
+
+    const list = Array.from(toasters.values())
+    if (!list.length) return true
+
+    const targetPosition =
+        typeof detail?.position === 'string' && VALID_POSITIONS.has(detail.position)
+            ? detail.position
+            : null
+
+    if (targetPosition) {
+        const match = list.find((entry) => entry.position === targetPosition)
+        if (match) return match.id === meta.id
+    }
+
+    const primary = list.find((entry) => !entry.name) ?? list[0]
+    return primary.id === meta.id
+}
+
+export function uiToaster({
+    position = 'bottom-right',
+    duration = 5000,
+    max = 5,
+    visible = 3,
+    expand = false,
+    gap = 10,
+    closeButton = true,
+    variant = 'default',
+    name = null,
+    initialCommands = [],
+} = {}) {
+    const resolvedPosition = VALID_POSITIONS.has(position) ? position : 'bottom-right'
+    const resolvedVariant = VALID_VARIANTS.has(variant) ? variant : 'default'
+    const resolvedName = typeof name === 'string' && name !== '' ? name : null
+
+    const toasterMeta = {
+        id: ++toasterSeq,
+        position: resolvedPosition,
+        name: resolvedName,
+    }
+    const timers = new Map()
+    const paused = new Set()
+    const elements = new Map()
+    const observers = new Map()
+    const removalTokens = new Map()
+    let lastToasterHeight = 0
+    let drag = null
+    let onVisibilityChange = null
+    let onDocumentPointerDown = null
+    let onWindowResize = null
+
+    return {
+        items: [],
+        heights: {},
+        position: resolvedPosition,
+        defaultDuration: Math.max(0, Number(duration) || 0),
+        max: Math.max(1, Number(max) || 5),
+        visible: Math.max(1, Number(visible) || 3),
+        alwaysExpand: Boolean(expand),
+        gap: Math.max(0, Number(gap) || 0),
+        defaultCloseButton: Boolean(closeButton),
+        defaultVariant: resolvedVariant,
+        name: resolvedName,
+        hovered: false,
+        focused: false,
+        touchedExpand: false,
+
         init() {
-            const previous = toastState.get(this.$root)
-            toastState.delete(this.$root)
-            if (previous)
-                Object.assign(this, previous, {
-                    duration,
-                    remaining: previous.duration === duration ? previous.remaining : duration,
-                })
-            viewport = this.$root.closest('.ui-toaster')
-            pauseStack = (event) => {
-                this.stackPaused = event.detail
-                this.stackPaused ? this.pause() : this.resume()
+            toasters.set(toasterMeta.id, toasterMeta)
+
+            if (typeof document !== 'undefined') {
+                onVisibilityChange = () => {
+                    if (document.visibilityState === 'hidden') {
+                        this.pauseAll()
+                    } else {
+                        this.resumeAll()
+                    }
+                }
+                document.addEventListener('visibilitychange', onVisibilityChange)
+
+                onDocumentPointerDown = (event) => {
+                    if (this.touchedExpand && !this.$el?.contains(event.target)) {
+                        this.touchedExpand = false
+                        this.resumeAll()
+                    }
+                }
+                document.addEventListener('pointerdown', onDocumentPointerDown)
             }
-            viewport?.addEventListener('ui-toast-pause', pauseStack)
-            durationObserver = new MutationObserver(() => {
-                this.pause()
-                this.duration = Number(this.$root.dataset.duration)
-                this.remaining = this.duration
-                this.resume()
-            })
-            durationObserver.observe(this.$root, {
-                attributes: true,
-                attributeFilter: ['data-duration'],
-            })
-            this.resume()
-            if (!this.opened && this.visible) this.finishClose()
-            if (viewport && !previous) {
-                this.$root.dataset.starting = ''
-                this.$nextTick(() =>
-                    requestAnimationFrame(() =>
-                        requestAnimationFrame(() => delete this.$root.dataset.starting),
-                    ),
-                )
-            }
-        },
-        position({ index, height, front, offset, expanded, limited }) {
-            this.layout = {
-                '--toast-index': index,
-                '--toast-height': `${height}px`,
-                '--toast-frontmost-height': `${front}px`,
-                '--toast-offset-y': `${offset}px`,
-            }
-            this.behind = index > 0
-            this.expanded = expanded
-            this.limited = limited
-        },
-        pause() {
-            if (timer) {
-                clearTimeout(timer)
-                timer = null
-                this.remaining = Math.max(0, this.remaining - (performance.now() - started))
+
+            if (typeof window !== 'undefined') {
+                onWindowResize = () => {
+                    for (const item of this.items) {
+                        if (!item.closing) this.measureToast(item.id)
+                    }
+                }
+                window.addEventListener('resize', onWindowResize, { passive: true })
+
+                if (Array.isArray(initialCommands) && initialCommands.length > 0) {
+                    const replay = () => {
+                        for (const cmd of initialCommands) {
+                            if (!cmd || typeof cmd.event !== 'string') continue
+                            window.dispatchEvent(
+                                new CustomEvent(cmd.event, { detail: cmd.detail ?? {} }),
+                            )
+                        }
+                    }
+                    if (typeof this.$nextTick === 'function') {
+                        this.$nextTick(replay)
+                    } else {
+                        queueMicrotask(replay)
+                    }
+                }
             }
         },
-        resume() {
-            if (this.remaining <= 0 || timer || !this.opened || this.stackPaused || drag) return
-            started = performance.now()
-            timer = setTimeout(() => this.close(), this.remaining)
+
+        isTop() {
+            return this.position.startsWith('top')
         },
-        close() {
-            if (!this.opened) return
-            this.pause()
-            this.opened = false
-            this.$dispatch('ui-toast-layout')
-            this.finishClose()
+
+        isExpanded() {
+            const activeCount = this.activeItems().length
+            if (activeCount <= 1) return this.alwaysExpand
+            return this.alwaysExpand || this.hovered || this.focused || this.touchedExpand
         },
-        finishClose() {
-            const attempt = ++closing
-            this.$root.dataset.ending = ''
-            Promise.allSettled(this.$root.getAnimations().map((a) => a.finished)).then(() => {
-                if (attempt !== closing || !this.$root.isConnected) return
-                this.visible = false
-                this.$dispatch('ui-toast-dismissed')
-            })
-        },
-        startSwipe(event) {
-            if (
-                !viewport ||
-                event.button !== 0 ||
-                event.target.closest('button,a,input,textarea,select')
+
+        isPaused() {
+            return (
+                this.hovered ||
+                this.focused ||
+                this.touchedExpand ||
+                (typeof document !== 'undefined' && document.visibilityState === 'hidden')
             )
-                return
-            this.pause()
-            drag = {
-                x: event.clientX,
-                y: event.clientY,
-                dx: 0,
-                dy: 0,
-                firstMove: true,
-                time: performance.now(),
-            }
-            event.currentTarget.setPointerCapture(event.pointerId)
         },
-        swipe(event) {
-            if (!drag) return
-            if (drag.firstMove) {
-                drag.firstMove = false
-                drag.x = event.clientX
-                drag.y = event.clientY
-                drag.time = performance.now()
-            }
-            drag.dx = event.clientX - drag.x
-            drag.dy = event.clientY - drag.y
-            this.$root.dataset.swiping = ''
-            this.$root.style.setProperty('--toast-swipe-movement-x', `${drag.dx}px`)
-            this.$root.style.setProperty('--toast-swipe-movement-y', `${drag.dy}px`)
+
+        activeItems() {
+            return this.items.filter((item) => !item.closing)
         },
-        endSwipe(event) {
-            if (!drag) return
-            const { dx, dy, time } = drag,
-                distance = Math.max(Math.abs(dx), Math.abs(dy))
-            drag = null
-            delete this.$root.dataset.swiping
-            if (event.currentTarget.hasPointerCapture(event.pointerId))
-                event.currentTarget.releasePointerCapture(event.pointerId)
-            if (
-                event.type !== 'pointercancel' &&
-                (distance > 40 || distance / Math.max(1, performance.now() - time) > 0.5)
-            ) {
-                this.$root.dataset.swipeDirection =
-                    Math.abs(dx) > Math.abs(dy)
-                        ? dx > 0
-                            ? 'right'
-                            : 'left'
-                        : dy > 0
-                          ? 'down'
-                          : 'up'
-                this.close()
+
+        stackIndex(item) {
+            if (item.closing) return item.lastIndex ?? 0
+            const idx = this.activeItems().findIndex((entry) => entry.id === item.id)
+            return idx >= 0 ? idx : 0
+        },
+
+        isFront(item) {
+            return this.stackIndex(item) === 0
+        },
+
+        isBehind(item) {
+            return this.stackIndex(item) > 0
+        },
+
+        isHidden(item) {
+            if (this.isExpanded()) return false
+            return this.stackIndex(item) >= this.visible
+        },
+
+        hasIcon(item) {
+            if (item.icon === false) return false
+            return Boolean(item.loading) || ICON_STATUSES.has(item.status)
+        },
+
+        onToast(payload) {
+            const data = unwrapPayload(payload)
+            if (!shouldAccept(toasterMeta, data)) return null
+            return this.add(data)
+        },
+
+        onDismiss(payload) {
+            const id =
+                typeof payload === 'string' || typeof payload === 'number'
+                    ? String(payload)
+                    : unwrapPayload(payload).id
+            if (!id) return
+            if (this.items.some((item) => item.id === id)) {
+                this.dismiss(id)
+            }
+        },
+
+        onClear(payload) {
+            const data = unwrapPayload(payload)
+            const targetName =
+                typeof data.toaster === 'string' && data.toaster !== '' ? data.toaster : null
+            if (targetName && this.name !== targetName) return
+            this.clear()
+        },
+
+        add(payload = {}) {
+            const data = unwrapPayload(payload)
+            const id =
+                data.id !== undefined && data.id !== null
+                    ? String(data.id)
+                    : `ui-toast-${++toastSeq}`
+            const existingIndex = this.items.findIndex((item) => item.id === id)
+            const existing = existingIndex >= 0 ? this.items[existingIndex] : null
+
+            const loading = Boolean(data.loading)
+            const rawStatus = data.status
+            const status =
+                typeof rawStatus === 'string' && VALID_STATUSES.has(rawStatus) ? rawStatus : null
+            const rawVariant = data.variant
+            const variant =
+                typeof rawVariant === 'string' && VALID_VARIANTS.has(rawVariant)
+                    ? rawVariant
+                    : this.defaultVariant
+
+            const duration =
+                data.duration !== undefined && data.duration !== null
+                    ? Math.max(0, Number(data.duration) || 0)
+                    : loading
+                      ? 0
+                      : this.defaultDuration
+
+            const action = data.action && typeof data.action === 'object' ? data.action : null
+            const actionLabel = action?.label ?? data.actionLabel ?? null
+            const actionEvent = action?.event ?? data.actionEvent ?? null
+            const actionDetail = action?.detail ?? data.actionDetail ?? null
+            const actionHref = action?.href ?? data.actionHref ?? null
+            const actionOnClick =
+                typeof action?.onClick === 'function'
+                    ? action.onClick
+                    : typeof data.actionOnClick === 'function'
+                      ? data.actionOnClick
+                      : null
+            const actionDismiss = action?.dismiss ?? data.actionDismiss ?? true
+
+            const dismissible =
+                data.dismissible !== undefined ? Boolean(data.dismissible) : this.defaultCloseButton
+
+            if (existing) {
+                removalTokens.delete(id)
+                const wasClosing = existing.closing
+                Object.assign(existing, {
+                    title: data.title ?? '',
+                    description: data.description ?? '',
+                    status,
+                    variant,
+                    duration,
+                    loading,
+                    icon: data.icon !== false,
+                    dismissible,
+                    actionLabel,
+                    actionEvent,
+                    actionDetail,
+                    actionHref,
+                    actionOnClick,
+                    actionDismiss,
+                    closing: false,
+                    swipeOut: null,
+                    swiping: false,
+                })
+                if (wasClosing) {
+                    this.items = [existing, ...this.items.filter((item) => item.id !== id)]
+                }
+                this.resetTimer(existing)
+                this.$nextTick?.(() => this.measureToast(id))
+                return id
+            }
+
+            const item = {
+                id,
+                title: data.title ?? '',
+                description: data.description ?? '',
+                status,
+                variant,
+                duration,
+                loading,
+                icon: data.icon !== false,
+                dismissible,
+                actionLabel,
+                actionEvent,
+                actionDetail,
+                actionHref,
+                actionOnClick,
+                actionDismiss,
+                mounted: prefersReducedMotion(),
+                closing: false,
+                swiping: false,
+                swipeOut: null,
+                lastIndex: 0,
+                lastOffset: 0,
+            }
+
+            this.items = [item, ...this.items]
+            this.enforceMax()
+            this.resetTimer(item)
+            return id
+        },
+
+        enforceMax() {
+            const active = this.activeItems()
+            if (active.length <= this.max) return
+            const overflowIds = new Set(active.slice(this.max).map((item) => item.id))
+            for (const id of overflowIds) {
+                this.cleanupToast(id)
+            }
+            this.items = this.items.filter((item) => !overflowIds.has(item.id))
+        },
+
+        registerToast(id, el) {
+            if (!el) return
+            const prevObserver = observers.get(id)
+            if (prevObserver) prevObserver.disconnect()
+
+            elements.set(id, el)
+
+            const runMeasure = () => this.measureToast(id)
+            if (typeof this.$nextTick === 'function') {
+                this.$nextTick(runMeasure)
             } else {
-                this.$root.style.removeProperty('--toast-swipe-movement-x')
-                this.$root.style.removeProperty('--toast-swipe-movement-y')
-                this.resume()
+                runMeasure()
+            }
+
+            if (typeof ResizeObserver !== 'undefined') {
+                const contentEl = el.querySelector('[data-slot="toast-content"]')
+                const observer = new ResizeObserver(() => {
+                    if (!el.isConnected) return
+                    const item = this.items.find((entry) => entry.id === id)
+                    if (!item || item.closing) return
+                    this.measureToast(id)
+                })
+                if (contentEl) {
+                    observer.observe(contentEl)
+                } else {
+                    observer.observe(el)
+                }
+                observers.set(id, observer)
+            }
+
+            const item = this.items.find((entry) => entry.id === id)
+            if (item && !item.mounted) {
+                if (prefersReducedMotion()) {
+                    item.mounted = true
+                } else {
+                    requestAnimationFrame(() => {
+                        requestAnimationFrame(() => {
+                            const current = this.items.find((entry) => entry.id === id)
+                            if (current && !current.closing) {
+                                current.mounted = true
+                            }
+                        })
+                    })
+                }
             }
         },
-        destroy() {
-            closing++
-            this.pause()
-            // Livewire may move a keyed node through a detached state. Keep browser
-            // lifetime state when Alpine initializes that same node again.
-            toastState.set(this.$root, {
-                opened: this.opened,
-                visible: this.visible,
-                layout: { ...this.layout },
-                behind: this.behind,
-                expanded: this.expanded,
-                limited: this.limited,
-                stackPaused: this.stackPaused,
-                duration: this.duration,
-                remaining: this.remaining,
+
+        measureToast(id) {
+            const el = elements.get(id)
+            if (!el?.isConnected) return
+            const prevHeight = el.style.height
+            const prevTransition = el.style.transition
+            el.style.transition = 'none'
+            el.style.height = 'auto'
+            const h = Math.ceil(el.offsetHeight)
+            el.style.height = prevHeight
+            void el.offsetHeight
+            el.style.transition = prevTransition
+            if (h > 0 && this.heights[id] !== h) {
+                this.heights[id] = h
+            }
+        },
+
+        measureAll() {
+            for (const item of this.items) {
+                if (!item.closing) this.measureToast(item.id)
+            }
+        },
+
+        computeOffset(active, index) {
+            let offset = 0
+            for (let i = 0; i < index; i++) {
+                const prev = active[i]
+                if (!prev) break
+                offset += (this.heights[prev.id] || DEFAULT_HEIGHT) + this.gap
+            }
+            return offset
+        },
+
+        toasterStyle() {
+            const active = this.activeItems()
+            const styles = [`--toast-gap:${this.gap}px`, `--toast-peek:${PEEK_GAP}px`]
+
+            if (active.length > 0) {
+                const frontHeight = this.heights[active[0].id] || 0
+                if (frontHeight > 0) {
+                    styles.push(`--front-height:${frontHeight}px`)
+                }
+
+                let totalHeight = 0
+                if (this.isExpanded()) {
+                    for (const item of active) {
+                        totalHeight += this.heights[item.id] || DEFAULT_HEIGHT
+                    }
+                    totalHeight += Math.max(0, active.length - 1) * this.gap
+                } else {
+                    const visibleCount = Math.min(active.length, this.visible)
+                    totalHeight =
+                        (frontHeight || DEFAULT_HEIGHT) + Math.max(0, visibleCount - 1) * PEEK_GAP
+                }
+
+                lastToasterHeight = totalHeight
+                styles.push(`--toaster-height:${totalHeight}px`)
+            } else if (this.items.length > 0 && lastToasterHeight > 0) {
+                styles.push(`--toaster-height:${lastToasterHeight}px`)
+            }
+
+            return styles.join(';')
+        },
+
+        toastStyle(item) {
+            const active = this.activeItems()
+            const lift = this.isTop() ? 1 : -1
+            const expanded = this.isExpanded()
+            const index = item.closing
+                ? (item.lastIndex ?? 0)
+                : Math.max(
+                      0,
+                      active.findIndex((entry) => entry.id === item.id),
+                  )
+
+            let offset = item.lastOffset ?? 0
+            if (!item.closing) {
+                offset = this.computeOffset(active, index)
+                item.lastIndex = index
+                item.lastOffset = offset
+            }
+
+            const clampedIndex = Math.min(index, this.visible)
+            const y = expanded ? lift * offset : lift * clampedIndex * PEEK_GAP
+            const scale = expanded ? 1 : Math.max(0.8, 1 - clampedIndex * SCALE_STEP)
+            const zBase = Math.max(1, this.items.length + 1 - index)
+            const z = item.closing ? Math.max(0, zBase - 1) : zBase
+            const measured = this.heights[item.id]
+
+            const parts = [`--toast-y:${y}px`, `--toast-scale:${scale}`, `--toast-z:${z}`]
+            if (measured > 0) {
+                parts.push(`--toast-height:${measured}px`)
+            }
+            return parts.join(';')
+        },
+
+        resetTimer(item) {
+            this.clearTimer(item.id)
+            if (item.duration <= 0) {
+                timers.delete(item.id)
+                return
+            }
+            timers.set(item.id, {
+                timer: null,
+                remaining: item.duration,
+                startedAt: null,
             })
-            viewport?.removeEventListener('ui-toast-pause', pauseStack)
-            durationObserver?.disconnect()
+            this.schedule(item)
+        },
+
+        schedule(item) {
+            const entry = timers.get(item.id)
+            if (!entry) {
+                if (item.duration <= 0) return
+                timers.set(item.id, {
+                    timer: null,
+                    remaining: item.duration,
+                    startedAt: null,
+                })
+            }
+
+            const current = timers.get(item.id)
+            if (!current) return
+            if (current.timer) {
+                clearTimeout(current.timer)
+                current.timer = null
+            }
+
+            if (item.closing || item.duration <= 0 || paused.has(item.id) || this.isPaused()) {
+                current.startedAt = null
+                return
+            }
+
+            current.startedAt = Date.now()
+            current.timer = setTimeout(() => {
+                current.timer = null
+                this.dismiss(item.id)
+            }, current.remaining)
+        },
+
+        pause(id) {
+            paused.add(id)
+            this.pauseTimer(id)
+        },
+
+        resume(id) {
+            paused.delete(id)
+            const item = this.items.find((entry) => entry.id === id)
+            if (item) this.schedule(item)
+        },
+
+        pauseTimer(id) {
+            const entry = timers.get(id)
+            if (!entry) return
+            if (entry.timer) {
+                clearTimeout(entry.timer)
+                entry.timer = null
+            }
+            if (entry.startedAt !== null) {
+                const elapsed = Date.now() - entry.startedAt
+                entry.remaining = Math.max(MIN_RESUME_MS, entry.remaining - elapsed)
+                entry.startedAt = null
+            }
+        },
+
+        pauseAll() {
+            for (const item of this.items) {
+                if (!item.closing) this.pauseTimer(item.id)
+            }
+        },
+
+        resumeAll() {
+            if (this.isPaused()) return
+            for (const item of this.items) {
+                if (!item.closing) this.schedule(item)
+            }
+        },
+
+        onToasterEnter(event) {
+            if (event?.pointerType === 'touch') return
+            this.measureAll()
+            this.hovered = true
+            this.pauseAll()
+        },
+
+        onToasterLeave(event) {
+            if (event?.pointerType === 'touch') return
+            this.hovered = false
+            this.resumeAll()
+        },
+
+        onToasterFocusIn() {
+            this.measureAll()
+            this.focused = true
+            this.pauseAll()
+        },
+
+        onToasterFocusOut(event) {
+            if (this.$el?.contains(event?.relatedTarget)) return
+            this.focused = false
+            this.resumeAll()
+        },
+
+        onToasterEscape(event) {
+            const focusedToast = event?.target?.closest?.('[data-slot="toast"]')
+            if (focusedToast) {
+                for (const [id, el] of elements.entries()) {
+                    if (el === focusedToast) {
+                        const target = this.items.find((entry) => entry.id === id)
+                        if (target?.dismissible) {
+                            this.dismiss(id)
+                            return
+                        }
+                    }
+                }
+            }
+
+            const front = this.activeItems().find((entry) => entry.dismissible)
+            if (front) this.dismiss(front.id)
+        },
+
+        onToastPointerDown(item, event) {
+            if (!item.dismissible || item.closing || event.button > 0) return
+            if (this.isHidden(item)) return
+            if (event.target?.closest?.('button, a, input, textarea, select, [data-dismiss]')) {
+                return
+            }
+
+            drag = {
+                id: item.id,
+                pointerId: event.pointerId,
+                startX: event.clientX,
+                startY: event.clientY,
+                startTime: performance.now(),
+                delta: 0,
+                active: false,
+                el: event.currentTarget,
+            }
+        },
+
+        onToastPointerMove(item, event) {
+            if (!drag || drag.id !== item.id || drag.pointerId !== event.pointerId) return
+            const { axis, sign } = resolveSwipeConfig(this.position)
+            const dx = event.clientX - drag.startX
+            const dy = event.clientY - drag.startY
+            const primary = axis === 'x' ? dx * sign : dy * sign
+            const cross = axis === 'x' ? Math.abs(dy) : Math.abs(dx)
+
+            if (!drag.active) {
+                if (Math.abs(primary) < SWIPE_START_PX && cross < SWIPE_START_PX) return
+                if (cross > Math.abs(primary)) {
+                    drag = null
+                    return
+                }
+                drag.active = true
+                item.swiping = true
+                drag.el.setPointerCapture?.(event.pointerId)
+            }
+
+            const offset = primary >= 0 ? primary : primary * 0.18
+            drag.delta = primary
+            const size = axis === 'x' ? drag.el.offsetWidth || 320 : drag.el.offsetHeight || 56
+            const progress = Math.min(1, Math.max(0, primary) / Math.max(120, size))
+
+            if (axis === 'x') {
+                drag.el.style.setProperty('--swipe-x', `${offset * sign}px`)
+                drag.el.style.setProperty('--swipe-y', '0px')
+            } else {
+                drag.el.style.setProperty('--swipe-x', '0px')
+                drag.el.style.setProperty('--swipe-y', `${offset * sign}px`)
+            }
+            drag.el.style.setProperty(
+                '--swipe-opacity',
+                String(Math.max(0.25, 1 - progress * 0.75)),
+            )
+        },
+
+        onToastPointerUp(item, event) {
+            this.finishSwipe(item, event, false)
+        },
+
+        onToastPointerCancel(item, event) {
+            this.finishSwipe(item, event, true)
+        },
+
+        finishSwipe(item, event, cancelled) {
+            if (!drag || drag.id !== item.id) return
+            const { wasActive, delta, elapsed, el, pointerId } = {
+                wasActive: drag.active,
+                delta: drag.delta,
+                elapsed: Math.max(1, performance.now() - drag.startTime),
+                el: drag.el,
+                pointerId: drag.pointerId,
+            }
+            drag = null
+
+            try {
+                if (el?.hasPointerCapture?.(pointerId)) {
+                    el.releasePointerCapture(pointerId)
+                }
+            } catch {
+                // Ignore pointer release race
+            }
+
+            if (!wasActive) {
+                if (!cancelled && event?.pointerType === 'touch' && this.activeItems().length > 1) {
+                    this.touchedExpand = !this.touchedExpand
+                    if (this.touchedExpand) this.pauseAll()
+                    else this.resumeAll()
+                }
+                return
+            }
+
+            const { axis, dir } = resolveSwipeConfig(this.position)
+            const size = axis === 'x' ? el.offsetWidth || 320 : el.offsetHeight || 56
+            const velocity = delta / elapsed
+            const shouldDismiss =
+                !cancelled &&
+                (delta >= Math.min(SWIPE_DISMISS_PX, size * 0.35) ||
+                    (delta >= 24 && velocity >= SWIPE_VELOCITY_THRESHOLD))
+
+            item.swiping = false
+            el.removeAttribute('data-swiping')
+            // Commit current dragged transform with transition re-enabled before animating out/back
+            void el.offsetWidth
+            el.style.removeProperty('--swipe-x')
+            el.style.removeProperty('--swipe-y')
+            el.style.removeProperty('--swipe-opacity')
+
+            if (shouldDismiss) {
+                this.dismiss(item.id, { swipeOut: dir })
+            }
+        },
+
+        runAction(item, event) {
+            event?.stopPropagation?.()
+            if (typeof item.actionOnClick === 'function') {
+                item.actionOnClick(item, event)
+            }
+            if (item.actionEvent) {
+                const detail = item.actionDetail ?? { id: item.id }
+                if (
+                    typeof window !== 'undefined' &&
+                    typeof window.Livewire?.dispatch === 'function'
+                ) {
+                    window.Livewire.dispatch(item.actionEvent, detail)
+                } else if (typeof window !== 'undefined') {
+                    window.dispatchEvent(new CustomEvent(item.actionEvent, { detail }))
+                }
+            }
+            if (item.actionHref && typeof window !== 'undefined') {
+                window.location.assign(item.actionHref)
+            }
+            if (item.actionDismiss !== false) {
+                this.dismiss(item.id)
+            }
+        },
+
+        dismiss(id, { swipeOut = null, immediate = false } = {}) {
+            const item = this.items.find((entry) => entry.id === id)
+            if (!item || item.closing) return
+
+            this.clearTimer(id)
+            paused.delete(id)
+
+            const activeBefore = this.activeItems()
+            const activeIdx = activeBefore.findIndex((entry) => entry.id === id)
+            if (activeIdx >= 0) {
+                item.lastIndex = activeIdx
+                item.lastOffset = this.computeOffset(activeBefore, activeIdx)
+            }
+
+            const el = elements.get(id)
+            if (immediate || !el?.isConnected) {
+                this.removeNow(id)
+                return
+            }
+
+            const token = (removalTokens.get(id) ?? 0) + 1
+            removalTokens.set(id, token)
+            item.swipeOut = swipeOut
+            item.closing = true
+
+            if (this.activeItems().length === 0) {
+                this.hovered = false
+                this.focused = false
+                this.touchedExpand = false
+            }
+
+            let settled = false
+            const finalize = () => {
+                if (settled) return
+                settled = true
+                if (removalTokens.get(id) !== token) return
+                this.removeNow(id)
+            }
+
+            const fallback = setTimeout(finalize, EXIT_FALLBACK_MS)
+            this.$nextTick?.(() => {
+                waitAnimations(el).then(() => {
+                    clearTimeout(fallback)
+                    finalize()
+                })
+            })
+        },
+
+        removeNow(id) {
+            this.cleanupToast(id)
+            this.items = this.items.filter((item) => item.id !== id)
+            if (this.activeItems().length === 0) {
+                this.hovered = false
+                this.focused = false
+                this.touchedExpand = false
+            }
+            if (this.items.length === 0) {
+                lastToasterHeight = 0
+            }
+        },
+
+        cleanupToast(id) {
+            this.clearTimer(id)
+            paused.delete(id)
+            elements.delete(id)
+            removalTokens.delete(id)
+            const observer = observers.get(id)
+            if (observer) {
+                observer.disconnect()
+                observers.delete(id)
+            }
+            delete this.heights[id]
+        },
+
+        clear() {
+            for (const entry of timers.values()) {
+                if (entry?.timer) clearTimeout(entry.timer)
+            }
+            timers.clear()
+            paused.clear()
+            elements.clear()
+            removalTokens.clear()
+            for (const observer of observers.values()) {
+                observer.disconnect()
+            }
+            observers.clear()
+            this.heights = {}
+            this.items = []
+            this.hovered = false
+            this.focused = false
+            this.touchedExpand = false
+            lastToasterHeight = 0
+            drag = null
+        },
+
+        clearTimer(id) {
+            const entry = timers.get(id)
+            if (entry?.timer) {
+                clearTimeout(entry.timer)
+            }
+            timers.delete(id)
+        },
+
+        destroy() {
+            toasters.delete(toasterMeta.id)
+            if (typeof document !== 'undefined') {
+                if (onVisibilityChange) {
+                    document.removeEventListener('visibilitychange', onVisibilityChange)
+                    onVisibilityChange = null
+                }
+                if (onDocumentPointerDown) {
+                    document.removeEventListener('pointerdown', onDocumentPointerDown)
+                    onDocumentPointerDown = null
+                }
+            }
+            if (typeof window !== 'undefined' && onWindowResize) {
+                window.removeEventListener('resize', onWindowResize)
+                onWindowResize = null
+            }
+            this.clear()
         },
     }
 }

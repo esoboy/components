@@ -1,70 +1,156 @@
 ---
 name: esoboy-ui-development
-description: "在使用 esoboy/ui 的 Laravel 项目中编写或修改 x-ui:: Blade 组件，包括 Livewire 表单绑定、弹层、数据表格和富文本编辑器。"
+description: "在使用 esoboy/ui 2.0+ 的 Laravel 13 与 Livewire 4 项目中编写或修改 x-ui:: Blade 组件，包括 Livewire 表单绑定、Toast 通知、DataTable、FileUpload、MediaPreview、Laravel 分页、弹层与独立 Tiptap 编辑器。"
 license: MIT
 metadata:
   author: esoboy
 ---
 
-# Esoboy UI
+# Esoboy UI 2.0
 
-使用公共 Blade 标签 `<x-ui::组件名>`，子部件写作 `<x-ui::组件名.部件名>`。按组件名查找本版本的可运行示例。[组件示例](references/components.md)
+使用公共 Blade 标签 `<x-ui::组件名>`，子部件写作 `<x-ui::组件名.部件名>`。按组件名查找可运行示例：[组件示例](references/components.md)。
 
-需要确认 prop 或 slot 时，从已安装包的 `resources/views/components/` 查找对应的 Blade 文件。类组件（如 Data Table）的构造参数在 `src/View/`。默认 Composer 安装目录为 `vendor/esoboy/ui/`。
+需要核对具体 prop、slot 或默认值时，直接查看已安装包目录 `vendor/esoboy/ui/resources/views/components/` 中对应的 `.blade.php` 文件，以及 `vendor/esoboy/ui/src/Support/` 下的辅助类。本包无 `config/ui.php`，且不注册任何内部 Livewire 组件。
 
-## 接入宿主
+## 接入宿主（Host Application）
 
-在宿主的 `resources/css/app.css` 中按顺序导入样式，再构建应用 CSS。
+### CSS（Tailwind CSS v4）
+
+在宿主的 `resources/css/app.css` 中导入样式源，并按宿主策略声明暗黑变体：
 
 ```css
 @import 'tailwindcss';
-@import '../../vendor/esoboy/ui/resources/css/ui.css';
+@import '../../vendor/esoboy/ui/dist/ui.css';
+
+/* 任选宿主的暗色策略（也支持 [data-theme="dark"] 或默认系统媒体查询） */
+@custom-variant dark (&:where(.dark, .dark *));
 ```
 
-在公共布局的 `<head>` 放置 `@uiScript`，排在启动 Livewire 或 Alpine 的脚本前。Editor 首次渲染时加载独立的 Tiptap 脚本和样式。Blade 将属性透传到 `<esoboy-editor>`。页面加载这两份资源后也可以直接使用该自定义元素。只读 RichText 的样式随组件库提供。在根元素上使用 `.dark` 切换暗色，用组件的 `class` 覆盖默认样式。
+- 全部组件默认样式均位于 `@layer components`，完全零类名选择器（无 `.ui-*`、无 `.dark` 假设、无 `@apply`），通过 `[data-slot="..."]` 与 `data-*` 状态属性驱动。
+- 直接在组件标签上传递 Tailwind 工具类（`class="..."`）即可按 CSS 层叠顺序稳定覆盖默认样式，无需 `tailwind-merge`。
+- 主题定制直接在宿主 `@theme` 中覆盖分层短语义令牌：表面层级（`--color-background` / `--color-surface` / `--color-surface-subtle` / `--color-popover`）、文本层级（`--color-foreground` / `--color-foreground-secondary` / `--color-muted-foreground` / `--color-disabled-foreground`）、交互填充（`--color-fill-subtle` / `--color-fill` / `--color-fill-hover` / `--color-fill-strong`）、边框层级（`--color-border-subtle` / `--color-border` / `--color-border-strong` / `--color-border-emphasis`）、主色（`--color-primary` / `-hover` / `-active` / `-foreground`）、Arco 校准的 8 角色状态令牌（`--color-{neutral|info|success|warning|danger}[-hover|-active|-foreground|-subtle|-subtle-hover|-border|-text]`）、遮罩与媒体色（`--color-overlay*`、`--color-media-*`）以及尺度/阴影/圆角令牌（`--height-control-md`、`--radius-control`、`--radius-panel`、`--shadow-popover` 等）；组件库暗色覆盖完全通过 `:root, :host { @variant dark { ... } }` 跟随宿主 `@custom-variant dark`。
 
-在 `:root` 设置全站主题，或在带有 `data-ui-theme` 的容器上设置局部主题。`--radius` 决定基础圆角，也可以用 `--radius-sm` 等变量单独调整对应的 `rounded-sm` 等级。组件正文字号 `--text-body` 默认取 Tailwind 的 `--text-sm`，`--text-caption` 和 `--text-title` 随正文缩放。
+### JS（零依赖 Alpine 插件）
 
-按钮、徽标、开关、提示、通知、`text`、`icon`、`statistic`、`progress`、`timeline.item`、`avatar.badge` 和 `alert-dialog.content` 支持 `status`。五种状态为 `neutral`、`info`、`success`、`warning`、`error`。省略状态时使用变体自身的配色。在组件根 class 上用 Tailwind 任意属性调整部位，例如 `[--fill:var(--color-success)]`。
+在宿主入口 `resources/js/app.js` 中导入零依赖 ESM 成品 `dist/ui.js`（无需任何 Blade `@uiScript` 指令）：
 
-`statistic` 为数值着色，`progress` 为进度条填充着色，`timeline.item` 为当前条目的节点着色。`alert-dialog.content` 为标题和图标区着色，操作按钮可单独设置 `status`。
+```js
+import '../../vendor/esoboy/ui/dist/ui.js'
+```
 
-下列组件支持 `size="sm"`、`size="default"` 和 `size="lg"` 三档，省略时使用默认尺寸。
+`dist/ui.js` 在 `alpine:init`（或已存在的 `window.Alpine`）上自动幂等注册全部 `Alpine.data` 模块。也可按需手动注册：
 
-| 用途 | 组件 |
-| --- | --- |
-| 输入和选择 | `input`、`textarea`、`input-group`、`password-input`、`number-input`、`tags-input`、`mentions`、`input-otp`、`color-picker`、`checkbox`、`radio-group` |
-| 选择器 | `combobox`、`icon-select`、`cascader`、`tree-select`、`date-picker`、`time-picker`、`datetime-picker` |
-| 指示和文字 | `badge`、`progress`、`slider`、`rating`、`heading`、`text`、`statistic` |
-| 列表和导航 | `table`、`data-table`、`pagination`、`button-group`、`tabs.list`、`calendar`、`steps`、`tree`、`transfer`、`command` |
-| 面板 | `dialog.content`、`sheet.content`、`drawer.content` |
+```js
+import ui from '../../vendor/esoboy/ui/dist/ui.js'
+Alpine.plugin(ui)
+```
 
-`input` 与 `password-input` 的数字 `size` 保留原生字符宽度。按钮组中的按钮和输入控件可覆盖组尺寸。`data-table` 将尺寸传给内部表格和自动分页。`heading` 的 `level` 决定 HTML 标题层级。左右面板调宽，上下面板调高，抽屉使用 `snap-points` 时按停靠点定位。
+### 独立编辑器成品
 
-## 表单与状态
+`<x-ui::editor>` 使用 Livewire 4 `@assets`（`data-navigate-once`）按需仅加载一次独立构建的 `dist/editor.css` 与 `dist/editor.js`（经内置带内容哈希路由提供；如需托管至 `public/vendor/esoboy/ui/`，可执行 `php artisan vendor:publish --tag=ui-assets`）。
+
+## 正交属性契约
+
+### `variant`（组件功能变体）、`status`（纯语义色）与 `state`（工作流状态）
+
+- **`variant`**：按具体组件的变体功能进行语义化命名，具备同类功能的组件保持统一命名，且**严禁**传入语义状态色词（拒绝 `destructive`、`danger`、`error`、`success`、`warning`、`info`）：
+  - 表面控件（`button`、`badge`、`alert`、`toast`、`bubble`、`marker`、`item`、`toggle`、`toggle-group`）：从共享表面集合 `default` | `secondary` | `outline` | `ghost` | `link` 中选取子集；
+  - 布局与导航变体：`tabs.list` 使用 `default` | `line`，`sidebar` 使用 `sidebar` | `floating` | `inset`；
+  - 媒体与字段变体：`empty.media` 使用 `default` | `icon`，`item.media` 使用 `default` | `icon` | `image`，`field.legend` 使用 `default` | `label`。
+- **`status`**：固定为 `neutral` | `info` | `success` | `warning` | `danger` 五种，与 `variant` 正交组合，例如删除按钮写作 `<x-ui::button variant="outline" status="danger">删除</x-ui::button>`。
+- **`state`**：工作流进度与执行态专用属性，输出 `data-state`，避免占用 `status`：
+  - `steps.item`：`state="complete|current|error|upcoming"`（留空时由父容器 `current` 自动推算）；
+  - `trace.line` / `trace.step`：`state="pending|running|error"`。
+
+### `size`（统一尺寸刻度）
+
+全库禁用 `default`、`base`、`normal` 作为尺寸值，默认均为 `md`：
+
+| 组件族 | 允许档位 | 典型组件 |
+| --- | --- | --- |
+| 表单与基础控件 (`CONTROL`) | `xs`, `sm`, `md`, `lg` | `input`, `textarea`, `select`, `combobox`, `date-picker`, `file-upload`, `checkbox`, `switch`, `badge`, `tabs`, `pagination`, `data-table`, `progress` |
+| 按钮 (`BUTTON`) | `xs`, `sm`, `md`, `lg`, `icon-xs`, `icon-sm`, `icon`, `icon-lg` | `button`, `button-group`, `toggle`, `toggle-group` |
+| 媒体 (`MEDIA`) | `xs`, `sm`, `md`, `lg`, `xl`, `2xl` | `icon`, `avatar`, `spinner`, `qr-code` |
+| 容器与弹层 (`CONTAINER`) | `xs`, `sm`, `md`, `lg`, `xl`, `2xl`, `full` | `dialog.content`, `alert-dialog.content`, `sheet.content`, `drawer.content` |
+| 排版 (`TYPOGRAPHY`) | `xs`, `sm`, `md`, `lg`, `xl`, `2xl`, `3xl`, `4xl` | `heading`, `text`, `statistic` |
+
+非尺寸语义不得复用 `size`（例如 `attachment` 使用 `file-size`）。
+
+### 链接与加载态
+
+- 需要导航跳转的交互组件统一传原生 `href`（Blade 切换渲染 `<a>`，透传 `wire:navigate`、`target`、`rel`）。
+- `<x-ui::button loading>` 支持静态 `:loading="true"`、Livewire 动作（`wire:click` 自动联动 `wire:loading.attr="disabled"` / `wire:target`，`<form wire:submit>` 通过 `uiButtonLoading` 监听表单 `data-loading`）以及表单提交防重复点击。
+
+## Livewire 4 表单控件与 Field 上下文
 
 ```blade
-<x-ui::field>
-    <x-ui::field.label for="role">角色</x-ui::field.label>
-    <x-ui::select id="role" wire:model="role"
-        :options="[['value' => 'reader', 'label' => '阅读者']]" />
-    <x-ui::field.error name="role" />
-</x-ui::field>
+<form wire:submit="save">
+    <x-ui::field name="role" required>
+        <x-ui::field.label>角色</x-ui::field.label>
+        <x-ui::select wire:model="role" clearable>
+            <x-ui::select.option value="admin">管理员</x-ui::select.option>
+            <x-ui::select.option value="editor">编辑</x-ui::select.option>
+        </x-ui::select>
+        <x-ui::field.description>决定后台菜单可见范围</x-ui::field.description>
+        <x-ui::field.error />
+    </x-ui::field>
+
+    <x-ui::button type="submit" loading>保存</x-ui::button>
+</form>
 ```
 
-- 将 `wire:model` 放在公开控件上。Input、Textarea、Checkbox 和 Native Select 遵循原生表单的 `value` 或 `checked` 语义。
-- Select、Combobox、Date Picker、Editor 等支持三种互斥的值来源。`wire:model` 绑定父级属性，`:initial-value` 只在首次挂载时初始化，`:value` 由父级控制。使用 `:value` 时，父级处理 `value-changed` 事件，从 `$event.detail.value` 读取新值并决定是否回填。
-- Cropper 和 Signature 在浏览器中编辑。给组件设置 `x-ref` 或 `id`，保存时在根元素上调用 `await element.getResult()` 获取 PNG `Blob`。空签名返回 `null`。可用 `:initial-value` 预设裁切框或笔迹，表单重置时会恢复这份初值。
-- Questionnaire 参与外层表单。需要提交或重置答案时，把组件和对应的按钮放在同一个 `<form>` 中。
-- 在循环中为有状态控件提供稳定的 `wire:key`。同一页面有多个同类控件绑定同一属性时，为每个实例指定不同的 `id`。
-- Select 和 Combobox 使用 `:options`。Tree、Tree Select 和 Cascader 使用 `:nodes`，节点用 `value`、`label` 和可选的 `children` 表示层级。
+- **纯 Livewire 4 表单模型**：`<x-ui::field>` 与全部表单控件（含 `toggle`、`toggle-group`、`file-upload`、`editor` 与全部复合控件）专为 Livewire 4 表单设计，统一通过 `wire:model` / `wire:model.live` / `wire:model.blur`（复合控件内部经 Alpine `x-modelable`）双向绑定，表单提交、校验与重置完全交由 Livewire `$this->validate()`、`$errors` 与 `$this->reset()` 驱动，不渲染原生 HTTP 提交隐藏域 `<input type="hidden">`，也不使用 `old()` 回显或拦截原生表单 `submit`/`reset`。
+- **Field `@aware` 上下文**：`<x-ui::field name="..." required disabled>` 自动向内部 `field.label`、`field.description`、`field.error` 及所有表单控件透传 `id`、`name`、`errorKey`、`errorBag`、`invalid`、`disabled`、`required` 与 `aria-describedby`，按 `error-key` → `name` → `wire:model` → `fieldName` 自动检测 Laravel `$errors` 输出 `data-invalid` 与 `aria-invalid="true"`。未指定 `id`/`name`/`errorKey` 的匿名 Field 不会生成重复 DOM ID，未渲染的描述/错误槽自动从 `aria-describedby` 中剥离。
+- **问卷步进必填校验**：`<x-ui::questionnaire>` 分步向导在切换下一步前通过轻量 `bindStepValidation()` 检查当前步骤的必填控件并聚焦缺失项。
+- **统一 `<div>` Trigger 与关闭包装布局**：所有组件 trigger 与弹层关闭/动作包装器（`dialog.close`、`drawer.close`、`sheet.close`、`alert-dialog.action/cancel`、`toast.close`）统一使用 `<div>` 容器，实际内部交互元素由宿主决定；选择器/日期时间类控件支持可选 `<x-slot:trigger>`，清除按钮为独立可键盘聚焦 `<button type="button" data-slot="select-clear">`。
 
-## 组合组件
+## 组合式插槽 vs 结构化数据组件
 
-- Tabs 的方向键默认移动焦点，按 Enter 或空格激活标签并更新 `wire:model`。需要用方向键直接切换面板时，使用 `<x-ui::tabs.list activate-on-focus>`。Accordion 使用 Tab 或 Shift+Tab 移动焦点，Enter 或空格展开和收起。
-- Dialog 的 `trigger` 和 `close` 各包一个实际可交互的控件，例如 `<x-ui::dialog.trigger><x-ui::button>编辑</x-ui::button></x-ui::dialog.trigger>`。在 `dialog.content` 上提供可访问名称。公开 slot 中的 `wire:click` 业务操作由调用方的 Livewire 组件处理。
-- 使用 `<x-ui::data-table :rows="$orders" :columns="$columns" />` 展示宿主查询的记录。列按键定义，例如 `['status' => ['label' => '状态']]`。使用唯一行键，数组默认取 `id`，Eloquent 模型默认取主键。传入分页器可生成分页导航。
-- 编辑 Markdown 时使用 `<x-ui::editor wire:model="body" input-type="markdown" output-type="markdown" />`。展示已保存的 Markdown 用 `<x-ui::rich-text :value="$body" input-type="markdown" />`，已有的富文本 HTML 可使用 `input-type="html"`。Rich Text 在服务端转换 Markdown、清理不安全的 HTML 并应用展示样式，保留原文中的附件标题与链接内容。
-- 图标使用包内 Lucide 清单中的正式名称，例如 `<x-ui::icon name="circle-question-mark" />`。可在已安装包的 `resources/icons/catalog.php` 中查找名称。
+- **组合式组件优先**：`select`、`combobox`、`icon-select`、`radio-group`、`toggle-group`、`tabs`、`accordion`、`steps`、`timeline`、`trace`、`dropdown-menu`、`context-menu`、`menubar`、`navigation-menu`、`command`、`table` 等全部通过子组件插槽与 `@foreach` 声明内容（不传数组 `:options`）。其中 `combobox` 候选项由 Blade 渲染、仅多选芯片由 Alpine 动态维护。
+- **结构化数据组件（仅 6 类）**：
+  - **`tree`、`tree-select`、`cascader`、`transfer`**：统一使用 `:options` 传入数组数据，并用统一的 `option-value`、`option-label`、`option-children`、`option-disabled` 映射字段名（`cascader` 逐列选项由 Blade 渲染、扁平搜索结果由 Alpine 派生）。
+  - **`data-table`**：混合结构化列定义与组合式自定义行插槽：
+    - 传入 `:columns`（列定义支持 `key`、`label`、`sortable`、`align`、`hidden`、`hideable`、`width`、`format`）与 `:rows`（支持数组、Collection，以及 Laravel `paginate()` / `simplePaginate()` / `cursorPaginate()` 返回的分页器对象）。
+    - 需要自定义单元格时，在默认插槽中使用 `<x-ui::data-table.row :key="$row->id">` 与 `<x-ui::data-table.cell column="...">`，自动联动行勾选、列显隐与搜索高亮；配合 `<x-slot:toolbar>`、`<x-slot:bulkActions>`、`<x-slot:empty>` 与 `<x-slot:footer>` 扩展区域。
+    - 服务端分页/排序/检索传入 `remote` + `livewire`，监听 `x-on:sort` / `x-on:search` 事件。
+  - **`media-preview`**：接受结构化 `:items`（数组元素支持 URL 字符串或 `['src' => ..., 'alt' => ..., 'type' => 'image|video|audio|MIME']`）或单文件 `src`，由 Blade 服务端按显式类型或文件扩展名直接渲染 `<img>` / `<video>` / `<audio>`，不向 Alpine 传递 PHP 数据数组；在默认插槽放置触发元素调用 `x-on:click="openAt(0)"` 打开全屏原生 `<dialog>` 预览。
 
-纯 Blade 布局使用可输入页码的分页时，在公共布局的 `</body>` 前放置一次 `@stack('ui-forms')`。跳页按钮和输入框通过 `form` 属性关联独立的 GET 表单。Livewire 页面使用 `@teleport('body')`。
+## 核心专项组件要点
+
+### FileUpload（Livewire 4 `WithFileUploads`）
+
+`<x-ui::file-upload>` 组合了 `icon`、`button`、`progress`、`attachment` 槽位，面向 Livewire 4 `WithFileUploads`：
+
+- 直接绑定 `wire:model="avatar"` 或 `multiple wire:model="attachments"`，自动监听 `livewire-upload-start` / `progress` / `finish` / `error` 并渲染上传进度条（`progress` + `progress-track` + `progress-indicator`）。
+- 支持拖拽/多选追加、图片预览、`accept` / `max-size`（如 `"5MB"`）/ `max-files` 前端过滤，以及 `<x-ui::field>` 错误态联动。
+
+### Pagination（Laravel 原生分页）
+
+`<x-ui::pagination :paginator="$posts" />` 直接接收 Eloquent / Query Builder 的 `paginate()`（`LengthAwarePaginator`）、`simplePaginate()`（`Paginator`）与 `cursorPaginate()`（`CursorPaginator`）返回值：
+
+- 页数不超过 1 页时（`! $paginator->hasPages()`）自动不渲染。
+- 默认使用 Laravel `UrlWindow` 与结果汇总文案（可通过 `:summary="false"` 关闭，`:on-each-side="2"` 调整页码窗口，`jumpable` 开启跳页）。
+- Livewire `WithPagination` 组件传 `livewire`（`CursorPaginator` 自动调用 `setPage($cursor, $cursorName)`）；SPA 导航传 `navigate` 或 `wire:navigate`。
+
+### Toast（Livewire 4 与 Session Flash 双通道通知）
+
+在全局布局放置一次 `<x-ui::toaster />`（支持多实例 `name="..."` 与 `position`）：
+
+- **Livewire 4 动作中**：使用 `Esoboy\Ui\Support\Toast::to($this)` 立即派发显示、按 ID 更新或关闭：
+  - `Toast::to($this)->success('已保存')` / `info(...)` / `warning(...)` / `danger(...)` / `loading('处理中...', id: 'job-1')`
+  - `Toast::to($this)->dismiss('job-1')` / `Toast::to($this)->clear()`
+  - 链式配置：`Toast::make('已删除')->status('warning')->action('撤销', event: 'undo-delete')->dispatch($this)`
+- **控制器 Redirect Flash**：`Toast::success('已保存')`、`Toast::dismiss($id)`、`Toast::clear()` 或 `Toast::make(...)->flash()`，下一次页面渲染时由 `<x-ui::toaster />` 自动消费回放。
+
+### 时间组件、QrCode、RichText 与 Editor
+
+- **时间组件**：`time-picker` 与 `datetime-picker` 统一使用 `with-seconds`（`withSeconds`）控制秒选择。
+- **QrCode**：`<x-ui::qr-code :value="$url" level="M" size="lg" />` 基于 `bacon/bacon-qr-code` 纯服务端输出 SVG（`fill="currentColor"`，自动适配暗黑模式）。
+- **RichText 与 Editor 零内容处理职责**：
+  - `<x-ui::editor>` 负责富文本/Markdown 编辑，经 `wire:model` 绑定值并事件桥接上传与媒体库（`upload-event`、`media-select-event`）。
+  - `<x-ui::rich-text>` 仅提供只读排版样式壳，**不做 Markdown 转换或 HTML 清洗**；宿主应用负责自行转换并净化后再将安全 HTML 放入插槽。
+
+### 图标与多语言
+
+- 图标名称以包内 Lucide 清单为准（`vendor/esoboy/ui/resources/icons/catalog.php`），如 `<x-ui::icon name="circle-check" size="sm" />`。
+- 组件库仅内置 `cn` 与 `en` 两套翻译（`lang/cn/ui.php`、`lang/en/ui.php`）；宿主负责语言切换与回退。

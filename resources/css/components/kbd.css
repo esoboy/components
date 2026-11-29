@@ -1,15 +1,42 @@
-.ui-kbd {
-    @apply font-medium text-caption inline-flex items-center justify-center pointer-events-none select-none
-        bg-[color:var(--bg,var(--color-muted))] text-[color:var(--fg,var(--color-muted-foreground))] h-5
-        w-fit min-w-5 gap-1 rounded-sm px-1 font-sans [&_svg:not([class*='size-'])]:size-3;
-    @variant in-[.ui-tooltip-content] {
-        background-color: var(--bg, color-mix(in oklab, var(--color-background) 20%, transparent));
-        color: var(--fg, var(--color-background));
+@layer components {
+    [data-slot='kbd'] {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.25rem;
+        width: fit-content;
+        min-width: 1.25rem;
+        height: 1.25rem;
+        padding-inline: 0.25rem;
+        border-radius: var(--radius-control-xs);
+        background-color: var(--color-fill);
+        color: var(--color-foreground-secondary);
+        font-family: var(--font-sans);
+        font-size: var(--text-control-xs);
+        font-weight: 500;
+        line-height: 1;
+        user-select: none;
+        pointer-events: none;
     }
-    @variant ui-dark:in-[.ui-tooltip-content] {
-        background-color: var(--bg, color-mix(in oklab, var(--color-background) 10%, transparent));
+
+    [data-slot='kbd'] svg {
+        width: var(--size-icon-xs);
+        height: var(--size-icon-xs);
+        flex-shrink: 0;
     }
-}
-.ui-kbd-group {
-    @apply inline-flex items-center gap-1;
+
+    [data-slot='tooltip-content'] [data-slot='kbd'] {
+        background-color: color-mix(in oklab, var(--color-background) 20%, transparent);
+        color: var(--color-background);
+
+        @variant dark {
+            background-color: color-mix(in oklab, var(--color-background) 12%, transparent);
+        }
+    }
+
+    [data-slot='kbd-group'] {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.25rem;
+    }
 }

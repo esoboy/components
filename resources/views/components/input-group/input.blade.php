@@ -1,1 +1,2 @@
-<x-ui::input :attributes="$attributes->class('ui-input-group-control ui-input-group-input')" />
+@blaze
+<x-ui::input {{ $attributes->merge(['data-slot' => 'input-group-control']) }} />

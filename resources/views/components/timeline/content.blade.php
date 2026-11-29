@@ -1,2 +1,2 @@
-@blaze
-<div {{ $attributes->class('ui-timeline-content') }}>{{ $slot }}</div>
+@blaze(fold: true)
+<div {{ $attributes->merge(['data-slot' => 'timeline-content']) }}>{{ $slot }}</div>

@@ -1,1 +1,2 @@
-<div {{ $attributes->class('ui-alert-dialog-footer') }}>{{ $slot }}</div>
+@blaze(fold: true)
+<div {{ $attributes->merge(['data-slot' => 'alert-dialog-footer']) }}>{{ $slot }}</div>

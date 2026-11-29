@@ -1,7 +1,23 @@
-@props(['size' => 'default', 'side' => 'bottom'])
+@blaze
+@props([
+    'side' => null,
+    'showHandle' => true,
+])
+@aware([
+    'side' => 'bottom',
+])
 @php
-    if (!in_array($side, ['top', 'right', 'bottom', 'left'], true)) throw new \InvalidArgumentException(__('ui::errors.panel_side'));
+    $resolvedSide = in_array($side, ['top', 'right', 'bottom', 'left'], true) ? $side : 'bottom';
 @endphp
-<dialog {{ $attributes->class('ui-drawer-content ui-side-panel group/drawer-popup')->merge(['data-size' => $size, 'data-side' => $side, 'data-swipe-axis' => in_array($side, ['top', 'bottom']) ? 'y' : 'x', 'data-swipe-direction' => ['top' => 'up', 'bottom' => 'down', 'left' => 'left', 'right' => 'right'][$side], 'role' => 'dialog', 'tabindex' => '-1']) }}
-    @unless($attributes->has('id')) x-bind:id="$id('ui-dialog')" @endunless data-ui-panel x-on:click="backdrop($event)" x-on:close="closed()" x-on:cancel.prevent="close()" x-on:pointerdown="startDrag($event)" x-on:pointermove="dragging($event)" x-on:pointerup="endDrag($event)" x-on:pointercancel="endDrag($event)" x-on:touchstart.passive="touchStart($event)" x-on:touchmove="touchMove($event)" x-on:touchend="endDrag($event)" x-on:touchcancel="endDrag($event)"><div class="ui-drawer-handle" aria-hidden="true"></div><div class="ui-drawer-viewport">{{ $slot }}</div>
-</dialog>
+<dialog
+    wire:ignore.self
+    x-ref="panel"
+    x-trap="open"
+    x-bind:data-dragging="dragging ? '' : null"
+    x-bind:aria-labelledby="$id('ui-drawer-title')"
+    x-bind:aria-describedby="$id('ui-drawer-desc')"
+    x-on:click="onBackdropClick($event)"
+    x-on:cancel="onCancel($event)"
+    x-on:close="onNativeClose()"
+    {{ $attributes->merge(['data-slot' => 'drawer-content', 'data-side' => $resolvedSide, 'role' => 'dialog', 'aria-modal' => 'true']) }}
+>@if ($showHandle && ($resolvedSide === 'bottom' || $resolvedSide === 'top'))<div data-slot="drawer-handle" x-on:pointerdown="onPointerDown($event)" x-on:pointermove="onPointerMove($event)" x-on:pointerup="onPointerUp()" x-on:pointercancel="onPointerUp()"></div>@endif{{ $slot }}</dialog>

@@ -1,2 +1,2 @@
-@blaze
-<tbody {{ $attributes->class('ui-table-body') }}>{{ $slot }}</tbody>
+@blaze(fold: true)
+<tbody {{ $attributes->merge(['data-slot' => 'table-body']) }}>{{ $slot }}</tbody>

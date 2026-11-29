@@ -1,1 +1,2 @@
-@include('ui::partials.menu.item', ['attributes' => $attributes->class('ui-context-menu-item')])
+@blaze(fold: true)
+<x-ui::dropdown-menu.item {{ $attributes }}>{{ $slot }}</x-ui::dropdown-menu.item>

@@ -1,96 +1,104 @@
-:where(.ui-badge) {
-    color: var(--fg, inherit);
-    background-color: var(--bg, transparent);
-}
-.ui-badge.ui-badge-variant-outline {
-    background: var(--bg, transparent);
-    border-color: var(--border, var(--status-ink, var(--color-border)));
-    color: var(--fg, var(--status-ink, var(--color-foreground)));
-    @variant [a]:hover {
-        background-color: var(--hover-bg, var(--status-hover-bg, var(--color-muted)));
-        color: var(--hover-fg, var(--fg, var(--status-ink, var(--color-muted-foreground))));
+@layer components {
+    [data-slot='badge'] {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.25rem;
+        width: fit-content;
+        height: 1.25rem;
+        padding-inline: 0.5rem;
+        padding-block: 0.125rem;
+        border-radius: var(--radius-full);
+        border: 1px solid transparent;
+        font-size: var(--text-control-xs);
+        font-weight: 500;
+        line-height: 1;
+        white-space: nowrap;
+        flex-shrink: 0;
+        overflow: hidden;
+        text-decoration: none;
+        outline: none;
+        transition:
+            background-color var(--duration-fast) var(--ease-ui),
+            border-color var(--duration-fast) var(--ease-ui),
+            color var(--duration-fast) var(--ease-ui),
+            box-shadow var(--duration-fast) var(--ease-ui);
     }
-}
-.ui-badge {
-    @apply font-medium text-caption inline-flex items-center justify-center shrink-0 whitespace-nowrap
-        [&>svg]:pointer-events-none focus-visible:ring-[3px] overflow-hidden w-fit border
-        border-[color:var(--border,transparent)] h-5 gap-1 rounded-4xl px-2 py-0.5 transition-all
-        has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&>svg]:size-3;
-    @variant aria-invalid {
-        border-color: var(--invalid-border, var(--color-destructive));
-        --tw-ring-color: var(--invalid-ring, var(--destructive-20));
+
+    [data-slot='badge'] svg {
+        width: var(--size-icon-xs);
+        height: var(--size-icon-xs);
+        pointer-events: none;
+        flex-shrink: 0;
     }
-    @variant ui-dark:aria-invalid {
-        --tw-ring-color: var(--invalid-ring, var(--destructive-40));
+
+    [data-slot='badge']:focus-visible {
+        border-color: var(--ui-status-solid, var(--color-ring));
+        box-shadow: var(--ui-focus-ring);
     }
-    @variant focus-visible {
-        border-color: var(--focus-border, var(--color-ring));
-        --tw-ring-color: var(--focus-ring, var(--ring-50));
+
+    /* Sizes */
+    [data-slot='badge'][data-size='xs'] {
+        height: 1.125rem;
+        padding-inline: 0.375rem;
+        font-size: 0.6875rem;
     }
-}
-.ui-badge.ui-badge-variant-default {
-    background-color: var(--bg, var(--status-fill, var(--color-primary)));
-    color: var(--fg, var(--status-on-fill, var(--color-primary-foreground)));
-    @variant [a]:hover {
-        background-color: var(
-            --hover-bg,
-            color-mix(in oklab, var(--status-fill, var(--color-primary)) 80%, transparent)
-        );
+
+    [data-slot='badge'][data-size='sm'] {
+        height: 1.25rem;
+        padding-inline: 0.5rem;
+        font-size: var(--text-control-xs);
     }
-}
-.ui-badge.ui-badge-variant-secondary {
-    background-color: var(--bg, var(--status-soft-bg, var(--color-secondary)));
-    color: var(--fg, var(--status-ink, var(--color-secondary-foreground)));
-    @variant [a]:hover {
-        background-color: var(
-            --hover-bg,
-            var(--status-hover-bg, color-mix(in oklab, var(--color-secondary) 80%, transparent))
-        );
+
+    [data-slot='badge'][data-size='md'] {
+        height: 1.25rem;
+        padding-inline: 0.5rem;
+        font-size: var(--text-control-xs);
     }
-}
-.ui-badge.ui-badge-variant-destructive {
-    background-color: var(--bg, var(--status-soft-bg, var(--destructive-10)));
-    color: var(--fg, var(--status-ink, var(--color-destructive)));
-    @variant [a]:hover {
-        background-color: var(--hover-bg, var(--status-hover-bg, var(--destructive-20)));
+
+    [data-slot='badge'][data-size='lg'] {
+        height: 1.5rem;
+        padding-inline: 0.625rem;
+        font-size: var(--text-control-sm);
     }
-    @variant focus-visible {
-        --tw-ring-color: var(
-            --focus-ring,
-            color-mix(in oklab, var(--status-fill, var(--color-destructive)) 20%, transparent)
-        );
+
+    /* Variants (orthogonal with data-status) */
+    [data-slot='badge'][data-variant='default'] {
+        background-color: var(--ui-status-solid, var(--color-primary));
+        color: var(--ui-status-fg, var(--color-primary-foreground));
     }
-    @variant ui-dark:focus-visible {
-        --tw-ring-color: var(
-            --focus-ring,
-            color-mix(in oklab, var(--status-fill, var(--color-destructive)) 40%, transparent)
-        );
+
+    a[data-slot='badge'][data-variant='default']:hover {
+        background-color: var(--ui-status-hover, var(--color-primary-hover));
     }
-    @variant ui-dark {
-        background-color: var(--bg, var(--status-soft-bg, var(--destructive-20)));
+
+    [data-slot='badge'][data-variant='secondary'] {
+        background-color: var(--ui-status-soft, var(--color-fill));
+        color: var(--ui-status-ink, var(--color-foreground));
     }
-}
-:where(.ui-badge.ui-badge-variant-ghost) {
-    color: var(--fg, var(--status-ink, inherit));
-}
-.ui-badge.ui-badge-variant-ghost {
-    @variant hover {
-        background-color: var(--hover-bg, var(--status-hover-bg, var(--color-muted)));
-        color: var(--hover-fg, var(--fg, var(--status-ink, var(--color-muted-foreground))));
+
+    a[data-slot='badge'][data-variant='secondary']:hover {
+        background-color: var(--ui-status-soft-hover, var(--color-fill-hover));
     }
-    @variant ui-dark:hover {
-        background-color: var(--hover-bg, var(--status-hover-bg, var(--muted-50)));
+
+    [data-slot='badge'][data-variant='outline'] {
+        background-color: transparent;
+        border-color: var(--ui-status-border, var(--color-border-strong));
+        color: var(--ui-status-ink, var(--color-foreground));
     }
-}
-.ui-badge.ui-badge-variant-link {
-    @apply underline-offset-4 text-[color:var(--fg,var(--status-ink,var(--color-primary)))];
-    @variant hover {
-        @apply underline;
+
+    a[data-slot='badge'][data-variant='outline']:hover {
+        background-color: var(--ui-status-soft, var(--color-fill));
+        color: var(--ui-status-ink, var(--color-foreground));
     }
-}
-.ui-badge[data-size='sm'] {
-    @apply h-4 px-1.5 py-0 text-fine [&>svg]:size-2.5;
-}
-.ui-badge[data-size='lg'] {
-    @apply h-6 px-2.5 text-body [&>svg]:size-3.5;
+
+    [data-slot='badge'][data-variant='ghost'] {
+        background-color: transparent;
+        color: var(--ui-status-ink, var(--color-foreground));
+    }
+
+    a[data-slot='badge'][data-variant='ghost']:hover {
+        background-color: var(--ui-status-soft, var(--color-fill));
+        color: var(--ui-status-ink, var(--color-foreground));
+    }
 }

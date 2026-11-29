@@ -1,4 +1,15 @@
-@aware(['accordion' => null])
-<details {{ $attributes->merge(['class' => 'ui-accordion-item', 'data-disabled' => $disabled ? 'true' : null]) }} @if($accordion && !$accordion->multiple) name="{{ $accordion->groupName }}" @endif @if ($open) open @endif>
-    {{ $slot }}
-</details>
+@blaze
+@props([
+    'value',
+    'disabled' => false,
+])
+@php
+    $valJs = \Illuminate\Support\Js::from((string) $value);
+@endphp
+<div {{ $attributes->merge([
+    'data-slot' => 'accordion-item',
+    'data-value' => (string) $value,
+    'data-disabled' => $disabled ? true : null,
+    'x-bind:data-open' => "isOpen({$valJs}) ? '' : null",
+    'x-bind:data-closed' => "!isOpen({$valJs}) ? '' : null",
+]) }}>{{ $slot }}</div>

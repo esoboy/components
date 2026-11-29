@@ -1,1 +1,2 @@
-@includeIsolated('ui::partials.trigger', ['operation' => 'close', 'attributes' => $attributes->class('ui-popover-close'), 'slot' => $slot])
+@blaze(fold: true)
+<span {{ $attributes->merge(['data-slot' => 'popover-close', 'x-on:click' => 'hide(true)']) }}>{{ $slot }}</span>

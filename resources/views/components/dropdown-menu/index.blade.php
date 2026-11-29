@@ -1,2 +1,9 @@
-<div {{ $attributes->class('ui-dropdown-menu') }} data-ui-overlay x-data="uiPopover" x-id="['ui-popover']"
-   >{{ $slot }}</div>
+@blaze
+@props([
+    'open' => false,
+])
+<div {{ $attributes->merge([
+    'data-slot' => 'dropdown-menu',
+    'x-data' => 'uiMenu({ open: '.($open ? 'true' : 'false').' })',
+    'x-modelable' => 'open',
+]) }}>{{ $slot }}</div>

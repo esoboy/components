@@ -1,75 +1,84 @@
-import { dialog } from '../behaviors/overlay.js'
-
-export function sidebar(collapsible, internal, readValue) {
-    const modal = dialog(false)
-    let resize,
-        root,
-        changing = false
+export function uiSidebar(config = {}) {
     return {
-        get opened() {
-            return this.mobile && internal ? this.mobileOpen : !!readValue()
-        },
-        set opened(value) {
-            if (this.mobile && internal) this.mobileOpen = value
-            else if (value !== this.opened) root.querySelector('[data-panel-field]').click()
-        },
-        mobile: false,
+        open: config.defaultOpen !== false,
         mobileOpen: false,
-        returnFocus: null,
-        get tooltipsDisabled() {
-            return this.mobile || !!readValue()
-        },
-        get panel() {
-            return root?.querySelector('.ui-sidebar-content')
-        },
+        collapsible: config.collapsible ?? 'offcanvas',
+        shortcut: config.shortcut !== false,
+        _onKeydown: null,
+        _mediaQuery: null,
+        _onMediaChange: null,
+
         init() {
-            root = this.$root
-            resize = () => {
-                const mobile =
-                    getComputedStyle(root).getPropertyValue('--ui-sidebar-mobile').trim() === '1' &&
-                    collapsible !== 'none'
-                if (mobile === this.mobile && this.panel?.open === (mobile ? this.opened : true))
+            this._onKeydown = (event) => {
+                if (event.key === 'Escape' && this.mobileOpen) {
+                    event.preventDefault()
+                    this.closeMobile()
                     return
-                changing = true
-                modal.destroy.call(this)
-                if (this.panel) this.panel.open = false
-                this.mobile = mobile
-                this.mobileOpen = false
-                this.$nextTick(() => {
-                    changing = false
-                    this.sync()
-                })
+                }
+
+                if (!this.shortcut) return
+                if (
+                    (event.metaKey || event.ctrlKey) &&
+                    event.key.toLowerCase() === 'b' &&
+                    !event.altKey
+                ) {
+                    const target = event.target
+                    if (
+                        target instanceof HTMLElement &&
+                        (target.isContentEditable ||
+                            ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))
+                    ) {
+                        return
+                    }
+                    event.preventDefault()
+                    this.toggle()
+                }
             }
-            window.addEventListener('resize', resize)
-            this.$watch('opened', () => {
-                this.sync()
-            })
-            this.$nextTick(resize)
-        },
-        sync() {
-            if (!this.panel?.isConnected || changing) return
-            if (this.mobile) {
-                modal.sync.call(this, this.opened)
-            } else {
-                this.panel.open = true
+            window.addEventListener('keydown', this._onKeydown)
+
+            if (typeof window.matchMedia === 'function') {
+                this._mediaQuery = window.matchMedia('(max-width: 767px)')
+                this._onMediaChange = (event) => {
+                    if (!event.matches && this.mobileOpen) {
+                        this.mobileOpen = false
+                    }
+                }
+                this._mediaQuery.addEventListener?.('change', this._onMediaChange)
             }
         },
-        open: modal.open,
-        close() {
-            if (collapsible === 'none' && !this.mobile) return
-            this.opened = false
-        },
-        toggle: modal.toggle,
-        closed() {
-            if (changing || !this.mobile) return
-            modal.closed.call(this)
-        },
-        backdrop(event) {
-            if (this.mobile) modal.backdrop.call(this, event)
-        },
+
         destroy() {
-            window.removeEventListener('resize', resize)
-            modal.destroy.call(this)
+            if (this._onKeydown) {
+                window.removeEventListener('keydown', this._onKeydown)
+                this._onKeydown = null
+            }
+            if (this._mediaQuery && this._onMediaChange) {
+                this._mediaQuery.removeEventListener?.('change', this._onMediaChange)
+                this._mediaQuery = null
+                this._onMediaChange = null
+            }
+        },
+
+        isMobile() {
+            return typeof window.matchMedia === 'function'
+                ? window.matchMedia('(max-width: 767px)').matches
+                : false
+        },
+
+        toggle() {
+            if (this.isMobile()) {
+                this.mobileOpen = !this.mobileOpen
+            } else {
+                this.open = !this.open
+            }
+        },
+
+        setOpen(state) {
+            this.open = Boolean(state)
+        },
+
+        closeMobile() {
+            this.mobileOpen = false
         },
     }
 }

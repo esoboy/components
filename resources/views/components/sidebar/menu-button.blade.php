@@ -1,8 +1,22 @@
-@props(['size' => 'default', 'variant' => 'default', 'tooltip' => null, 'active' => false])
-@if ($tooltip !== null)
-    @component('ui::partials.sidebar-tooltip', ['tooltip' => $tooltip])
-        <x-ui::sidebar.menu-button :size="$size" :variant="$variant" :active="$active" {{ $attributes }}>{{ $slot }}</x-ui::sidebar.menu-button>
-    @endcomponent
+@blaze
+@props([
+    'href' => null,
+    'active' => false,
+    'size' => 'md',
+    'tooltip' => null,
+])
+@php
+    $sizeValue = \Esoboy\Ui\Support\ComponentSize::resolve($size, 'md', ['sm', 'md', 'lg']);
+    $meta = array_filter([
+        'data-slot' => 'sidebar-menu-button',
+        'data-size' => $sizeValue,
+        'data-active' => $active ? '' : null,
+        'aria-current' => $active ? 'page' : null,
+        'title' => $tooltip,
+    ], static fn (mixed $v): bool => $v !== null);
+@endphp
+@if ($href !== null)
+    <a href="{{ $href }}" {{ $attributes->merge($meta) }}>{{ $slot }}</a>
 @else
-<button data-size="{{ $size }}" data-active="{{ $active ? 'true' : 'false' }}" type="button" {{ $attributes->class(['ui-sidebar-menu-button group/menu-button peer/menu-button', 'ui-sidebar-menu-button-variant-'.$variant]) }}>{{ $slot }}</button>
+    <button type="button" {{ $attributes->merge($meta) }}>{{ $slot }}</button>
 @endif

@@ -1,2 +1,2 @@
-@blaze
-<span {{ $attributes->class('ui-avatar-fallback') }}>{{ $slot }}</span>
+@blaze(fold: true)
+<span {{ $attributes->merge(['data-slot' => 'avatar-fallback']) }}>{{ $slot }}</span>

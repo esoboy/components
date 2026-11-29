@@ -1,2 +1,2 @@
 @blaze
-<nav {{ $attributes->merge(['class' => 'ui-breadcrumb', 'aria-label' => __('ui::ui.breadcrumb')]) }}>{{ $slot }}</nav>
+<nav {{ $attributes->merge(['data-slot' => 'breadcrumb', 'aria-label' => __('ui::ui.breadcrumb')]) }}>{{ $slot }}</nav>

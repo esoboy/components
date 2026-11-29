@@ -1,1 +1,2 @@
-<x-ui::radio-group :attributes="$attributes->class('ui-dropdown-menu-radio-group')->merge(['role' => 'group'])">{{ $slot }}</x-ui::radio-group>
+@blaze(fold: true)
+<div {{ $attributes->merge(['data-slot' => 'menu-radio-group', 'role' => 'group']) }}>{{ $slot }}</div>

@@ -1,1 +1,8 @@
-@includeIsolated('ui::partials.panel-state', ['kind' => 'trace', 'initial' => $disclosure->isOpen(), 'settings' => [], 'attributes' => $attributes, 'slot' => $slot])
+@blaze
+@props([
+    'open' => false,
+])
+@php
+    $config = \Illuminate\Support\Js::from(['open' => (bool) $open]);
+@endphp
+<div x-data="uiDisclosure({{ $config }})" {{ $attributes->merge(['data-slot' => 'trace-collapsible']) }}>{{ $slot }}</div>

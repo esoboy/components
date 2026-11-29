@@ -1,5 +1,14 @@
-@props(['target', 'index'])
-@aware(['tour' => null])
-@php($tour?->register((int) $index))
-<section {{ $attributes->merge(['class' => 'ui-tour-step', 'data-target' => $target, 'data-index' => $index]) }}
-    wire:show="index === @js((int) $index)">{{ $slot }}</section>
+@blaze(fold: true)
+@props([
+    'target' => '',
+    'title' => '',
+    'description' => '',
+    'placement' => 'bottom',
+])
+<div
+    data-slot="tour-step"
+    data-target="{{ $target }}"
+    data-title="{{ $title }}"
+    data-description="{{ $description }}"
+    data-placement="{{ $placement }}"
+>{{ $slot }}</div>

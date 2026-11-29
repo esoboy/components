@@ -1,2 +1,2 @@
-@blaze
-<time {{ $attributes->class('ui-timeline-time') }}>{{ $slot }}</time>
+@blaze(fold: true)
+<time {{ $attributes->merge(['data-slot' => 'timeline-time']) }}>{{ $slot }}</time>

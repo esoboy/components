@@ -1,2 +1,9 @@
-<div {{ $attributes->class('ui-popover') }} data-ui-overlay x-data="uiPopover" x-id="['ui-popover']"
-    x-on:focusout="if (opened && $event.relatedTarget && !$el.contains($event.relatedTarget)) close()">{{ $slot }}</div>
+@blaze
+@props([
+    'open' => false,
+])
+<div {{ $attributes->merge([
+    'data-slot' => 'popover',
+    'x-data' => 'uiPopover({ open: '.($open ? 'true' : 'false').' })',
+    'x-modelable' => 'open',
+]) }}>{{ $slot }}</div>

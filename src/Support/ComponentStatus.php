@@ -1,13 +1,30 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Esoboy\Ui\Support;
+
+use InvalidArgumentException;
 
 final class ComponentStatus
 {
-    public static function cssClass(mixed $status): ?string
+    /** @var list<string> */
+    public const array ALL = ['neutral', 'info', 'success', 'warning', 'danger'];
+
+    public static function resolve(?string $status): ?string
     {
-        return in_array($status, ['neutral', 'info', 'success', 'warning', 'error'], true)
-            ? 'ui-status-'.$status
-            : null;
+        if ($status === null || $status === '') {
+            return null;
+        }
+
+        if (! in_array($status, self::ALL, true)) {
+            throw new InvalidArgumentException(sprintf(
+                'Invalid component status [%s]. Expected one of: %s.',
+                $status,
+                implode(', ', self::ALL),
+            ));
+        }
+
+        return $status;
     }
 }

@@ -1,1 +1,2 @@
-<ul {{ $attributes->class('ui-pagination-content') }}>{{ $slot }}</ul>
+@blaze(fold: true)
+<ul {{ $attributes->merge(['data-slot' => 'pagination-content']) }}>{{ $slot }}</ul>

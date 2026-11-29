@@ -1,2 +1,2 @@
-@blaze
-<div {{ $attributes->class('ui-skeleton') }} aria-hidden="true">{{ $slot }}</div>
+@blaze(fold: true)
+<div {{ $attributes->merge(['data-slot' => 'skeleton', 'aria-hidden' => 'true']) }}>{{ $slot }}</div>

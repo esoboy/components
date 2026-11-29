@@ -1,1 +1,2 @@
-<span  {{ $attributes->class('ui-sidebar-menu-badge') }}>{{ $slot }}</span>
+@blaze(fold: true)
+<span {{ $attributes->merge(['data-slot' => 'sidebar-menu-badge']) }}>{{ $slot }}</span>

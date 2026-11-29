@@ -1,3 +1,7 @@
-@props(['size' => null, 'text' => null])
-@aware(['paginationSize' => 'default'])
-<x-ui::pagination.link :size="$size ?? $paginationSize" :aria-label="__('ui::ui.next_page')" {{ $attributes->class('ui-pagination-next') }}><span class="ui-pagination-label">{{ $text ?? __('ui::ui.next_page') }}</span><x-ui::icon name="chevron-right" data-icon="inline-end" /></x-ui::pagination.link>
+@blaze
+@props([
+    'href' => null,
+    'disabled' => false,
+    'navigate' => false,
+])
+<x-ui::pagination.link :href="$href" :disabled="$disabled" :navigate="$navigate" data-slot="pagination-next" {{ $attributes->merge(['aria-label' => __('ui::ui.next_page')]) }}><span>{{ $slot->isNotEmpty() ? $slot : __('ui::ui.next_page') }}</span><x-ui::icon name="chevron-right" size="sm" /></x-ui::pagination.link>

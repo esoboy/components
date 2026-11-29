@@ -1,0 +1,274 @@
+/*
+ * Esoboy UI 2.0.0 Theme Tokens (Tailwind CSS v4)
+ *
+ * Layered semantic architecture combining Arco Design's visual discipline
+ * (surface elevation, text hierarchy, interactive fills, border strengths,
+ * and calibrated light/dark functional palettes) with Tailwind CSS v4
+ * `@theme default` ergonomics.
+ *
+ * All theme variable definitions and dark-mode overrides live strictly inside
+ * `@layer theme` so host `@theme` / dark overrides win predictably.
+ */
+@theme default {
+    /* Surfaces (Elevation ladder: canvas -> container -> recessed -> floating) */
+    --color-background: #ffffff;
+    --color-surface: #ffffff;
+    --color-surface-subtle: #f7f8fa;
+    --color-popover: #ffffff;
+
+    /* Text / Foregrounds (Arco 4-level hierarchy, WCAG AA calibrated) */
+    --color-foreground: #1d2129;
+    --color-foreground-secondary: #4e5969;
+    --color-muted-foreground: #6b7785;
+    --color-disabled-foreground: #a9aeb8;
+
+    /* Interactive Fills (Arco 4-level neutral fill ladder) */
+    --color-fill-subtle: #f7f8fa;
+    --color-fill: #f2f3f5;
+    --color-fill-hover: #e5e6eb;
+    --color-fill-strong: #c9cdd4;
+
+    /* Borders (Arco 4-level border strength ladder) */
+    --color-border-subtle: #f2f3f5;
+    --color-border: #e5e6eb;
+    --color-border-strong: #c9cdd4;
+    --color-border-emphasis: #86909c;
+
+    /* Primary Brand & Focus Ring (Restrained neutral monochrome) */
+    --color-primary: #1d2129;
+    --color-primary-hover: #343c49;
+    --color-primary-active: #111318;
+    --color-primary-foreground: #ffffff;
+    --color-ring: #86909c;
+
+    /* Semantic Status: Neutral */
+    --color-neutral: #4e5969;
+    --color-neutral-hover: #6b7785;
+    --color-neutral-active: #272e3b;
+    --color-neutral-foreground: #ffffff;
+    --color-neutral-subtle: #f2f3f5;
+    --color-neutral-subtle-hover: #e5e6eb;
+    --color-neutral-border: #c9cdd4;
+    --color-neutral-text: #4e5969;
+
+    /* Semantic Status: Info (Arco Blue) */
+    --color-info: #165dff;
+    --color-info-hover: #4080ff;
+    --color-info-active: #0e42d2;
+    --color-info-foreground: #ffffff;
+    --color-info-subtle: #e8f3ff;
+    --color-info-subtle-hover: #bedaff;
+    --color-info-border: #94bfff;
+    --color-info-text: #165dff;
+
+    /* Semantic Status: Success (Arco Green) */
+    --color-success: #00b42a;
+    --color-success-hover: #23c343;
+    --color-success-active: #009a29;
+    --color-success-foreground: #ffffff;
+    --color-success-subtle: #e8ffea;
+    --color-success-subtle-hover: #aff0b5;
+    --color-success-border: #7be188;
+    --color-success-text: #008026;
+
+    /* Semantic Status: Warning (Arco Orange) */
+    --color-warning: #ff7d00;
+    --color-warning-hover: #ff9a2e;
+    --color-warning-active: #d25f00;
+    --color-warning-foreground: #ffffff;
+    --color-warning-subtle: #fff7e8;
+    --color-warning-subtle-hover: #ffe4ba;
+    --color-warning-border: #ffcf8b;
+    --color-warning-text: #a64500;
+
+    /* Semantic Status: Danger (Arco Red) */
+    --color-danger: #f53f3f;
+    --color-danger-hover: #f76560;
+    --color-danger-active: #cb272d;
+    --color-danger-foreground: #ffffff;
+    --color-danger-subtle: #ffece8;
+    --color-danger-subtle-hover: #fdcdc5;
+    --color-danger-border: #fbaca3;
+    --color-danger-text: #cb272d;
+
+    /* Overlays & Media Surfaces (Arco neutral mask #1d2129) */
+    --color-overlay-subtle: rgb(29 33 41 / 0.18);
+    --color-overlay: rgb(29 33 41 / 0.55);
+    --color-media-backdrop: rgb(15 17 21 / 0.88);
+    --color-media-foreground: #ffffff;
+
+    /* Control Heights (4-step 24 / 28 / 32 / 36px scale) */
+    --height-control-xs: 1.5rem;
+    --height-control-sm: 1.75rem;
+    --height-control-md: 2rem;
+    --height-control-lg: 2.25rem;
+
+    /* Media Scales (Icon, Spinner, Avatar) */
+    --size-icon-xs: 0.75rem;
+    --size-icon-sm: 0.875rem;
+    --size-icon-md: 1rem;
+    --size-icon-lg: 1.25rem;
+    --size-icon-xl: 1.5rem;
+    --size-icon-2xl: 2rem;
+
+    --size-avatar-xs: 1.5rem;
+    --size-avatar-sm: 1.75rem;
+    --size-avatar-md: 2rem;
+    --size-avatar-lg: 2.5rem;
+    --size-avatar-xl: 3rem;
+    --size-avatar-2xl: 4rem;
+
+    /* Container Scales (Dialog, Sheet, Drawer) */
+    --width-dialog-xs: 20rem;
+    --width-dialog-sm: 24rem;
+    --width-dialog-md: 28rem;
+    --width-dialog-lg: 36rem;
+    --width-dialog-xl: 48rem;
+    --width-dialog-2xl: 64rem;
+
+    /* Typography */
+    --text-control-xs: 0.75rem;
+    --text-control-xs--line-height: 1rem;
+    --text-control-sm: 0.8125rem;
+    --text-control-sm--line-height: 1.125rem;
+    --text-control: 0.875rem;
+    --text-control--line-height: 1.25rem;
+    --text-title: 1rem;
+    --text-title--line-height: 1.375rem;
+
+    /* Radius */
+    --radius-control-xs: 0.25rem;
+    --radius-control-sm: 0.375rem;
+    --radius-control: 0.5rem;
+    --radius-panel: 0.75rem;
+    --radius-dialog: 0.75rem;
+    --radius-full: 9999px;
+
+    /* Elevation / Shadows (4-level ladder) */
+    --shadow-control: 0 1px 2px 0 rgb(29 33 41 / 0.06);
+    --shadow-panel: 0 2px 8px -2px rgb(29 33 41 / 0.08), 0 1px 3px -1px rgb(29 33 41 / 0.05);
+    --shadow-popover: 0 4px 12px -2px rgb(29 33 41 / 0.1), 0 2px 6px -2px rgb(29 33 41 / 0.06);
+    --shadow-dialog: 0 12px 32px -4px rgb(29 33 41 / 0.14), 0 4px 10px -4px rgb(29 33 41 / 0.08);
+
+    /* Motion */
+    --duration-fast: 120ms;
+    --duration-normal: 180ms;
+    --ease-ui: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@layer theme {
+    :root,
+    :host {
+        @variant dark {
+            /* Surfaces (Arco dark elevation ladder: bg-1 / bg-2 / bg-3 / bg-5) */
+            --color-background: #17171a;
+            --color-surface: #232324;
+            --color-surface-subtle: #2a2a2b;
+            --color-popover: #373739;
+
+            /* Text / Foregrounds (Arco dark translucent white hierarchy) */
+            --color-foreground: rgb(255 255 255 / 0.92);
+            --color-foreground-secondary: rgb(255 255 255 / 0.74);
+            --color-muted-foreground: rgb(255 255 255 / 0.6);
+            --color-disabled-foreground: rgb(255 255 255 / 0.3);
+
+            /* Interactive Fills (Arco dark fill-1..4) */
+            --color-fill-subtle: rgb(255 255 255 / 0.04);
+            --color-fill: rgb(255 255 255 / 0.08);
+            --color-fill-hover: rgb(255 255 255 / 0.12);
+            --color-fill-strong: rgb(255 255 255 / 0.18);
+
+            /* Borders (Arco dark border-1..4) */
+            --color-border-subtle: rgb(255 255 255 / 0.06);
+            --color-border: rgb(255 255 255 / 0.11);
+            --color-border-strong: rgb(255 255 255 / 0.18);
+            --color-border-emphasis: rgb(255 255 255 / 0.3);
+
+            /* Primary Brand & Focus Ring */
+            --color-primary: #f2f3f5;
+            --color-primary-hover: #ffffff;
+            --color-primary-active: #d9dce2;
+            --color-primary-foreground: #17171a;
+            --color-ring: rgb(255 255 255 / 0.36);
+
+            /* Semantic Status: Neutral */
+            --color-neutral: #929293;
+            --color-neutral-hover: #ababac;
+            --color-neutral-active: #78787a;
+            --color-neutral-foreground: #17171a;
+            --color-neutral-subtle: rgb(255 255 255 / 0.08);
+            --color-neutral-subtle-hover: rgb(255 255 255 / 0.12);
+            --color-neutral-border: rgb(255 255 255 / 0.18);
+            --color-neutral-text: rgb(255 255 255 / 0.74);
+
+            /* Semantic Status: Info (Arco Dark Blue) */
+            --color-info: #3c7eff;
+            --color-info-hover: #306fff;
+            --color-info-active: #689fff;
+            --color-info-foreground: #ffffff;
+            --color-info-subtle: #222c40;
+            --color-info-subtle-hover: #243352;
+            --color-info-border: #2a467e;
+            --color-info-text: #689fff;
+
+            /* Semantic Status: Success (Arco Dark Green) */
+            --color-success: #27c346;
+            --color-success-hover: #1db440;
+            --color-success-active: #50d266;
+            --color-success-foreground: #ffffff;
+            --color-success-subtle: #1f3624;
+            --color-success-subtle-hover: #1f4328;
+            --color-success-border: #216330;
+            --color-success-text: #50d266;
+
+            /* Semantic Status: Warning (Arco Dark Orange) */
+            --color-warning: #ff9626;
+            --color-warning-hover: #ff8d1f;
+            --color-warning-active: #ffb357;
+            --color-warning-foreground: #ffffff;
+            --color-warning-subtle: #3f2f1f;
+            --color-warning-subtle-hover: #513920;
+            --color-warning-border: #7c5022;
+            --color-warning-text: #ffb357;
+
+            /* Semantic Status: Danger (Arco Dark Red) */
+            --color-danger: #f76965;
+            --color-danger-hover: #f54e4e;
+            --color-danger-active: #f98d86;
+            --color-danger-foreground: #ffffff;
+            --color-danger-subtle: #3e2829;
+            --color-danger-subtle-hover: #4f2e2e;
+            --color-danger-border: #793d3c;
+            --color-danger-text: #f98d86;
+
+            /* Overlays */
+            --color-overlay-subtle: rgb(0 0 0 / 0.5);
+            --color-overlay: rgb(0 0 0 / 0.7);
+
+            /* Elevation / Shadows */
+            --shadow-control: 0 1px 2px 0 rgb(0 0 0 / 0.32);
+            --shadow-panel: 0 4px 12px -2px rgb(0 0 0 / 0.4), 0 1px 3px -1px rgb(0 0 0 / 0.28);
+            --shadow-popover: 0 8px 24px -4px rgb(0 0 0 / 0.48), 0 2px 6px -2px rgb(0 0 0 / 0.32);
+            --shadow-dialog: 0 20px 44px -8px rgb(0 0 0 / 0.6), 0 8px 18px -6px rgb(0 0 0 / 0.4);
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        :where(:root, :host) {
+            --duration-fast: 0ms;
+            --duration-normal: 0ms;
+        }
+    }
+}
+
+@layer base {
+    :where(:root, :host) {
+        color-scheme: light;
+    }
+
+    :where(:root, :host) {
+        @variant dark {
+            color-scheme: dark;
+        }
+    }
+}
