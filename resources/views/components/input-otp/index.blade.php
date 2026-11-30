@@ -6,22 +6,16 @@
     'value' => '',
     'label' => null,
 ])
-@aware([
-    'id' => null,
-    'name' => null,
-    'errorKey' => null,
-    'errorBag' => 'default',
-    'invalid' => null,
-    'disabled' => false,
-    'required' => false,
-])
 @php
     $length = max(1, min(12, (int) $length));
     $splitAt = $separatorAfter !== null ? max(1, min($length - 1, (int) $separatorAfter)) : null;
-    $field = \Esoboy\Ui\Support\FieldContext::resolve(id: $id, name: $name, errorKey: $errorKey, errorBag: $errorBag, invalid: $invalid !== null ? (bool) $invalid : null, disabled: (bool) $disabled, required: (bool) $required);
-    $meta = \Esoboy\Ui\Support\UiAttributes::control(attributes: $attributes, slot: 'input-otp', field: $field);
-    $isDisabled = ! empty($meta['data-disabled']);
-    $isRequired = ! empty($meta['required']) || (bool) $attributes->get('required', false);
+    $groups = $splitAt !== null ? [[0, $splitAt], [$splitAt, $length]] : [[0, $length]];
+    $split = \Esoboy\Ui\Support\UiAttributes::splitControl(attributes: $attributes, slot: 'input-otp');
+    $fieldId = $split['id'];
+    $describedBy = $split['describedBy'];
+    $isDisabled = $split['disabled'];
+    $isInvalid = $split['invalid'];
+    $isRequired = $split['required'];
     $config = \Illuminate\Support\Js::from([
         'value' => (string) ($value ?? ''),
         'length' => $length,
@@ -30,54 +24,39 @@
         'required' => $isRequired,
     ]);
     $codeLabel = $label ?? __('ui::ui.code');
-    unset($meta['name'], $meta['id'], $meta['required'], $meta['disabled']);
-    if ($isRequired) {
-        $meta['data-required'] = true;
-        $meta['aria-required'] = 'true';
-    }
 @endphp
 <div
     x-data="uiInputOtp({{ $config }})"
     x-modelable="value"
     role="group"
     aria-label="{{ $codeLabel }}"
-    {{ $attributes->except([...(\Esoboy\Ui\Support\UiAttributes::INTERNAL_CONTROL_ATTRS), 'name', 'id', 'required', 'disabled'])->merge($meta) }}
+    {{ $attributes->except($split['rootExcept'])->merge($split['root']) }}
 >
-    <div data-slot="input-otp-group">
-        @for ($i = 0; $i < ($splitAt ?? $length); $i++)
-            <input
-                type="text"
-                inputmode="{{ $pattern === 'numeric' ? 'numeric' : 'text' }}"
-                autocomplete="{{ $i === 0 ? 'one-time-code' : 'off' }}"
-                maxlength="1"
-                @if ($isDisabled) disabled @endif
-                aria-label="{{ __('ui::ui.code_position', ['label' => $codeLabel, 'current' => $i + 1, 'total' => $length]) }}"
-                x-bind:value="charAt({{ $i }})"
-                x-on:input="onInput({{ $i }}, $event)"
-                x-on:keydown="onKeydown({{ $i }}, $event)"
-                x-on:paste="onPaste($event)"
-                data-slot="input-otp-slot"
-            />
-        @endfor
-    </div>
-    @if ($splitAt !== null)
-        <span data-slot="input-otp-separator" aria-hidden="true"><x-ui::icon name="minus" size="sm" /></span>
+    @foreach ($groups as $groupIndex => [$start, $end])
+        @if ($groupIndex > 0)
+            <span data-slot="input-otp-separator" aria-hidden="true"><x-ui::icon name="minus" size="sm" /></span>
+        @endif
         <div data-slot="input-otp-group">
-            @for ($i = $splitAt; $i < $length; $i++)
+            @for ($i = $start; $i < $end; $i++)
                 <input
                     type="text"
                     inputmode="{{ $pattern === 'numeric' ? 'numeric' : 'text' }}"
-                    autocomplete="off"
+                    autocomplete="{{ $i === 0 ? 'one-time-code' : 'off' }}"
                     maxlength="1"
+                    @if ($i === 0 && $fieldId) id="{{ $fieldId }}" @endif
                     @if ($isDisabled) disabled @endif
+                    @if ($isRequired) aria-required="true" @endif
+                    @if ($isInvalid) aria-invalid="true" @endif
+                    @if ($describedBy) aria-describedby="{{ $describedBy }}" @endif
                     aria-label="{{ __('ui::ui.code_position', ['label' => $codeLabel, 'current' => $i + 1, 'total' => $length]) }}"
                     x-bind:value="charAt({{ $i }})"
                     x-on:input="onInput({{ $i }}, $event)"
+                    x-on:change.stop
                     x-on:keydown="onKeydown({{ $i }}, $event)"
                     x-on:paste="onPaste($event)"
                     data-slot="input-otp-slot"
                 />
             @endfor
         </div>
-    @endif
+    @endforeach
 </div>

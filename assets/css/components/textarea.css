@@ -1,0 +1,87 @@
+@layer components {
+    [data-slot='textarea'] {
+        display: flex;
+        width: 100%;
+        min-width: 0;
+        min-height: 4rem;
+        padding: 0.5rem 0.625rem;
+        border-radius: var(--radius-control);
+        border: 1px solid var(--color-border-strong);
+        background-color: var(--color-control);
+        color: var(--color-foreground);
+        font-size: var(--text-control);
+        line-height: 1.5;
+        outline: none;
+        transition:
+            border-color var(--duration-fast) var(--ease-ui),
+            box-shadow var(--duration-fast) var(--ease-ui),
+            background-color var(--duration-fast) var(--ease-ui);
+    }
+
+    [data-slot='textarea']:hover:not(
+            :disabled,
+            [data-disabled],
+            :focus-visible,
+            [data-invalid],
+            [aria-invalid='true']
+        ) {
+        border-color: var(--color-border-emphasis);
+    }
+
+    [data-slot='textarea']::placeholder {
+        color: var(--color-muted-foreground);
+    }
+
+    [data-slot='textarea']:focus-visible {
+        border-color: var(--color-ring);
+        box-shadow: var(--ui-focus-ring);
+    }
+
+    [data-slot='textarea'][data-invalid],
+    [data-slot='textarea'][aria-invalid='true'] {
+        border-color: var(--color-danger);
+        box-shadow: var(--ui-invalid-ring);
+    }
+
+    [data-slot='textarea']:disabled,
+    [data-slot='textarea'][data-disabled] {
+        background-color: var(--color-fill-subtle);
+        color: var(--color-disabled-foreground);
+        opacity: 0.7;
+        cursor: not-allowed;
+        pointer-events: none;
+    }
+
+    [data-slot='textarea'][data-resize='none'] {
+        resize: none;
+    }
+    [data-slot='textarea'][data-resize='vertical'] {
+        resize: vertical;
+    }
+    [data-slot='textarea'][data-resize='horizontal'] {
+        resize: horizontal;
+    }
+    [data-slot='textarea'][data-resize='both'] {
+        resize: both;
+    }
+
+    [data-slot='textarea'][data-autogrow] {
+        field-sizing: content;
+    }
+
+    [data-slot='textarea'][data-size='xs'] {
+        padding: 0.375rem 0.5rem;
+        border-radius: var(--radius-control-sm);
+        font-size: var(--text-control-xs);
+    }
+
+    [data-slot='textarea'][data-size='sm'] {
+        padding: 0.375rem 0.5625rem;
+        border-radius: var(--radius-control-sm);
+        font-size: var(--text-control-sm);
+    }
+
+    [data-slot='textarea'][data-size='lg'] {
+        padding: 0.625rem 0.75rem;
+    }
+}

@@ -1,0 +1,55 @@
+@layer components {
+    [data-slot='icon'] {
+        display: inline-block;
+        flex-shrink: 0;
+        width: var(--size-icon-md);
+        height: var(--size-icon-md);
+        vertical-align: middle;
+        pointer-events: none;
+    }
+
+    :where(
+        [data-slot='icon'],
+        [data-slot='spinner'],
+        [data-slot='button-spinner']
+    )[data-size='xs'] {
+        width: var(--size-icon-xs);
+        height: var(--size-icon-xs);
+    }
+
+    :where(
+        [data-slot='icon'],
+        [data-slot='spinner'],
+        [data-slot='button-spinner']
+    )[data-size='sm'] {
+        width: var(--size-icon-sm);
+        height: var(--size-icon-sm);
+    }
+
+    :where(
+        [data-slot='icon'],
+        [data-slot='spinner'],
+        [data-slot='button-spinner']
+    )[data-size='lg'] {
+        width: var(--size-icon-lg);
+        height: var(--size-icon-lg);
+    }
+
+    :where(
+        [data-slot='icon'],
+        [data-slot='spinner'],
+        [data-slot='button-spinner']
+    )[data-size='xl'] {
+        width: var(--size-icon-xl);
+        height: var(--size-icon-xl);
+    }
+
+    :where(
+        [data-slot='icon'],
+        [data-slot='spinner'],
+        [data-slot='button-spinner']
+    )[data-size='2xl'] {
+        width: var(--size-icon-2xl);
+        height: var(--size-icon-2xl);
+    }
+}

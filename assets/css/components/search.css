@@ -1,0 +1,152 @@
+@layer components {
+    /* Unified Search Surface across Select, Combobox, IconSelect, Command, Tree, TreeSelect, Transfer, DataTable & Cascader */
+    [data-slot='search-box'] {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        width: 100%;
+        min-width: 0;
+        flex-shrink: 0;
+        color: var(--color-muted-foreground);
+        transition:
+            border-color var(--duration-fast) var(--ease-ui),
+            box-shadow var(--duration-fast) var(--ease-ui),
+            background-color var(--duration-fast) var(--ease-ui),
+            color var(--duration-fast) var(--ease-ui);
+    }
+
+    /* Embedded panel-header search (Select, IconSelect, Command, Tree, TreeSelect, Transfer, Cascader) */
+    [data-slot='search-box'][data-variant='embedded'] {
+        height: 2.25rem;
+        padding-inline: 0.625rem 0.5rem;
+        border-block-end: 1px solid var(--color-border);
+        background-color: transparent;
+    }
+
+    [data-slot='search-box'][data-variant='embedded'][data-size='sm'] {
+        height: var(--height-control-md);
+        padding-inline: 0.5rem 0.375rem;
+    }
+
+    [data-slot='search-box'][data-variant='embedded']:focus-within {
+        border-block-end-color: var(--color-border-emphasis);
+    }
+
+    /* Standalone toolbar field search (DataTable) */
+    [data-slot='search-box'][data-variant='field'] {
+        height: var(--height-control-md);
+        padding-inline: 0.625rem 0.375rem;
+        border-radius: var(--radius-control);
+        border: 1px solid var(--color-border-strong);
+        background-color: var(--color-control);
+    }
+
+    [data-slot='search-box'][data-variant='field']:hover:not(:focus-within) {
+        border-color: var(--color-border-emphasis);
+    }
+
+    [data-slot='search-box'][data-variant='field'][data-size='sm'] {
+        height: var(--height-control-sm);
+        padding-inline: 0.5rem 0.3125rem;
+        border-radius: var(--radius-control-sm);
+    }
+
+    [data-slot='search-box'][data-variant='field']:focus-within {
+        border-color: var(--color-ring);
+        box-shadow: var(--ui-focus-ring);
+    }
+
+    [data-slot='search-icon'] {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        color: var(--color-muted-foreground);
+        pointer-events: none;
+        transition: color var(--duration-fast) var(--ease-ui);
+    }
+
+    [data-slot='search-icon'] svg {
+        width: var(--size-icon-sm);
+        height: var(--size-icon-sm);
+        flex-shrink: 0;
+    }
+
+    [data-slot='search-box']:focus-within [data-slot='search-icon'],
+    [data-slot='combobox-control']:focus-within [data-slot='search-icon'] {
+        color: var(--color-foreground);
+    }
+
+    [data-slot='search-input'],
+    [data-slot='command-input'] {
+        flex: 1 1 0%;
+        width: 0;
+        min-width: 0;
+        height: 100%;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        color: var(--color-foreground);
+        font-size: var(--text-control);
+        line-height: var(--text-control--line-height);
+        outline: none;
+        box-shadow: none;
+    }
+
+    [data-slot='search-box'][data-size='sm'] [data-slot='search-input'] {
+        font-size: var(--text-control-sm);
+        line-height: var(--text-control-sm--line-height);
+    }
+
+    [data-slot='search-input']::placeholder,
+    [data-slot='command-input']::placeholder {
+        color: var(--color-muted-foreground);
+    }
+
+    /* Strip inconsistent native browser search cancel icons */
+    [data-slot='search-input']::-webkit-search-decoration,
+    [data-slot='search-input']::-webkit-search-cancel-button,
+    [data-slot='command-input']::-webkit-search-decoration,
+    [data-slot='command-input']::-webkit-search-cancel-button,
+    [data-slot='input'][type='search']::-webkit-search-decoration,
+    [data-slot='input'][type='search']::-webkit-search-cancel-button,
+    [data-slot='input-group-control'][type='search']::-webkit-search-decoration,
+    [data-slot='input-group-control'][type='search']::-webkit-search-cancel-button {
+        -webkit-appearance: none;
+        appearance: none;
+    }
+
+    [data-slot='search-clear'] {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        width: 1.25rem;
+        height: 1.25rem;
+        padding: 0;
+        border: 0;
+        border-radius: var(--radius-control-xs);
+        background: transparent;
+        color: var(--color-muted-foreground);
+        cursor: pointer;
+        outline: none;
+        transition:
+            background-color var(--duration-fast) var(--ease-ui),
+            color var(--duration-fast) var(--ease-ui);
+    }
+
+    [data-slot='search-clear'] svg {
+        width: var(--size-icon-xs);
+        height: var(--size-icon-xs);
+        pointer-events: none;
+    }
+
+    [data-slot='search-clear']:hover {
+        background-color: var(--color-fill);
+        color: var(--color-foreground);
+    }
+
+    [data-slot='search-clear']:focus-visible {
+        box-shadow: var(--ui-focus-ring);
+    }
+}

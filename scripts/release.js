@@ -18,13 +18,17 @@ const PRODUCTION_PATHS = [
     'src',
     'routes',
     'lang',
-    'resources/views',
-    'resources/icons/catalog.php',
-    'resources/boost',
+    'resources',
     'dist/ui.css',
     'dist/ui.js',
     'dist/editor.css',
     'dist/editor.js',
+]
+
+const REQUIRED_PRODUCTION_FILES = [
+    'resources/icons/catalog.php',
+    'resources/boost/guidelines/core.blade.php',
+    'resources/boost/skills/esoboy-ui-development/SKILL.md',
 ]
 
 const PRODUCTION_MANIFEST_KEYS = [
@@ -71,7 +75,7 @@ export function assembleProductionPackage({
         }
     }
 
-    for (const rel of PRODUCTION_PATHS) {
+    for (const rel of [...PRODUCTION_PATHS, ...REQUIRED_PRODUCTION_FILES]) {
         const abs = join(root, rel)
         if (!existsSync(abs)) {
             throw new Error(

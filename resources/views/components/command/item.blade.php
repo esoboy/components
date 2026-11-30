@@ -12,6 +12,11 @@
     role="option"
     data-value="{{ (string) $value }}"
     @if ($keywords !== null) data-keywords="{{ $keywords }}" @endif
-    @if ($tag === 'button') type="button" @if ($disabled) disabled @endif @else @unless ($disabled) href="{{ $href }}" @endunless @endif
+    @if ($tag === 'button')
+        type="button"
+        @if ($disabled) disabled @endif
+    @else
+        @if ($disabled) aria-disabled="true" tabindex="-1" @else href="{{ $href }}" @endif
+    @endif
     {{ $attributes->merge(['data-slot' => 'command-item', 'data-disabled' => $disabled ? true : null]) }}
 >{{ $slot }}</{{ $tag }}>

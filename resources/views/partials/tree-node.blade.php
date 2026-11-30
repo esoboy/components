@@ -1,14 +1,19 @@
+@php
+    $treeDisabled = (bool) ($treeDisabled ?? false);
+    $expandLabelJs = \Illuminate\Support\Js::from(__('ui::ui.expand'));
+    $collapseLabelJs = \Illuminate\Support\Js::from(__('ui::ui.collapse'));
+@endphp
 @foreach ($nodes as $node)
     @php
         $nodeId = (string) $node['value'];
         $nodeIdJs = \Illuminate\Support\Js::from($nodeId);
         $hasChildren = ! empty($node['children']);
-        $nodeDisabled = (bool) ($node['disabled'] ?? false);
+        $nodeDisabled = $treeDisabled || (bool) ($node['disabled'] ?? false);
     @endphp
     <li role="none" x-show="matchesFilter({{ $nodeIdJs }})">
         <div
             role="treeitem"
-            tabindex="0"
+            tabindex="{{ $nodeDisabled ? '-1' : '0' }}"
             data-slot="tree-node-row"
             data-node-id="{{ $nodeId }}"
             x-bind:aria-selected="String(isSelected({{ $nodeIdJs }}))"
@@ -24,6 +29,7 @@
                     data-slot="tree-toggle"
                     x-bind:data-expanded="isExpanded({{ $nodeIdJs }}) ? '' : null"
                     x-on:click.stop="toggleExpand({{ $nodeIdJs }})"
+                    x-bind:aria-label="isExpanded({{ $nodeIdJs }}) ? {{ $collapseLabelJs }} : {{ $expandLabelJs }}"
                     aria-label="{{ __('ui::ui.expand') }}"
                 >
                     <x-ui::icon name="chevron-right" size="xs" />
@@ -55,7 +61,7 @@
                 x-show="isExpanded({{ $nodeIdJs }})"
                 x-collapse
             >
-                @include('ui::partials.tree-node', ['nodes' => $node['children'], 'checkable' => $checkable])
+                @include('ui::partials.tree-node', ['nodes' => $node['children'], 'checkable' => $checkable, 'treeDisabled' => $treeDisabled])
             </ul>
         @endif
     </li>

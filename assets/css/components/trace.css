@@ -1,0 +1,166 @@
+@layer components {
+    @keyframes ui-trace-shimmer {
+        0% {
+            background-position: 100% 0;
+        }
+        100% {
+            background-position: -100% 0;
+        }
+    }
+
+    [data-slot='trace'] {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+        width: 100%;
+        min-width: 0;
+    }
+
+    [data-slot='trace-collapsible'],
+    [data-slot='trace-step'] {
+        display: flex;
+        flex-direction: column;
+        width: 100%;
+        min-width: 0;
+    }
+
+    [data-slot='trace-collapsible-trigger'] {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.25rem;
+        width: fit-content;
+        max-width: 100%;
+        min-width: 0;
+        padding: 0;
+        border: 0;
+        border-radius: var(--radius-control-sm);
+        background: transparent;
+        color: var(--color-muted-foreground);
+        font-size: var(--text-control);
+        font-weight: 400;
+        line-height: var(--text-control--line-height);
+        text-align: start;
+        cursor: pointer;
+        outline: none;
+        transition: color var(--duration-fast) var(--ease-ui);
+    }
+
+    [data-slot='trace-collapsible-trigger']:hover,
+    [data-slot='trace-collapsible-trigger']:hover [data-slot='trace-line'] {
+        color: var(--color-foreground);
+    }
+
+    [data-slot='trace-collapsible-trigger']:focus-visible {
+        box-shadow: var(--ui-focus-ring);
+    }
+
+    [data-slot='trace-collapsible-trigger']:has([data-status='danger']),
+    [data-slot='trace-collapsible-trigger']:has([data-state='error']) {
+        color: var(--color-danger-text);
+    }
+
+    [data-slot='trace-line'] {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        width: fit-content;
+        max-width: 100%;
+        min-width: 0;
+        color: var(--color-muted-foreground);
+        font-size: var(--text-control);
+        line-height: var(--text-control--line-height);
+        transition: color var(--duration-fast) var(--ease-ui);
+    }
+
+    [data-slot='trace-line'][data-state='pending'] {
+        opacity: 0.6;
+    }
+
+    [data-slot='trace-line'][data-status='danger'],
+    [data-slot='trace-line'][data-state='error'] {
+        color: var(--color-danger-text);
+    }
+
+    [data-slot='trace-line'][data-status='success'] [data-slot='trace-icon'],
+    [data-slot='trace-line'][data-status='info'] [data-slot='trace-icon'],
+    [data-slot='trace-line'][data-status='warning'] [data-slot='trace-icon'] {
+        color: var(--ui-status-solid);
+    }
+
+    [data-slot='trace-icon'],
+    [data-slot='trace-chevron'] {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 1rem;
+        height: 1rem;
+        flex-shrink: 0;
+    }
+
+    [data-slot='trace-icon'] svg,
+    [data-slot='trace-chevron'] svg {
+        width: var(--size-icon-md);
+        height: var(--size-icon-md);
+        pointer-events: none;
+    }
+
+    [data-slot='trace-chevron'] {
+        transition: transform var(--duration-normal) var(--ease-ui);
+    }
+
+    [data-slot='trace-collapsible-trigger'][aria-expanded='true'] [data-slot='trace-chevron'] {
+        transform: rotate(90deg);
+    }
+
+    [data-slot='trace-title'] {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    [data-slot='trace-line'][data-state='running'] [data-slot='trace-title'] {
+        background-image: linear-gradient(
+            90deg,
+            var(--color-muted-foreground) 0%,
+            var(--color-foreground) 45%,
+            var(--color-muted-foreground) 100%
+        );
+        background-size: 220% 100%;
+        color: transparent;
+        -webkit-background-clip: text;
+        background-clip: text;
+        animation: ui-trace-shimmer 2s linear infinite;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        [data-slot='trace-line'][data-state='running'] [data-slot='trace-title'] {
+            background-image: none;
+            color: var(--color-muted-foreground);
+            animation: none;
+        }
+    }
+
+    [data-slot='trace-description'] {
+        flex-shrink: 0;
+        font-variant-numeric: tabular-nums;
+        color: color-mix(in oklab, var(--color-muted-foreground) 70%, transparent);
+    }
+
+    [data-slot='trace-collapsible-content'] {
+        min-width: 0;
+        overflow: hidden;
+    }
+
+    [data-slot='trace-collapsible-inner'] {
+        min-width: 0;
+        margin-block: 0.5rem 0.25rem;
+        margin-inline-start: calc(0.5rem - 0.5px);
+        padding-inline: 1rem 0.25rem;
+        border-inline-start: 1px solid var(--color-border);
+        font-size: var(--text-control);
+        line-height: 1.625;
+        color: var(--color-muted-foreground);
+        overflow-wrap: break-word;
+    }
+}

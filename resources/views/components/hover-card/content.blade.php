@@ -5,18 +5,12 @@
     'offset' => 8,
 ])
 @php
-    $side = in_array($side, ['top', 'right', 'bottom', 'left'], true) ? $side : 'bottom';
-    $placement = match ($align) {
-        'start' => $side.'-start',
-        'end' => $side.'-end',
-        default => $side,
-    };
-    $anchorAttr = 'x-anchor.'.$placement.'.offset.'.max(0, (int) $offset).'.fixed';
+    $anchor = \Esoboy\Ui\Support\UiAttributes::anchor($side, $align, (int) $offset);
 @endphp
 <div
     x-ref="panel"
     popover="manual"
     x-on:pointerenter="show()"
     x-on:pointerleave="scheduleClose()"
-    {{ $attributes->merge(['data-slot' => 'hover-card-content', 'data-side' => $side, $anchorAttr => '$refs.trigger']) }}
+    {{ $attributes->merge(['data-slot' => 'hover-card-content', ...$anchor]) }}
 >{{ $slot }}</div>

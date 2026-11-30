@@ -1,4 +1,4 @@
-@blaze
+@blaze(fold: true)
 @props([
     'href' => null,
     'label' => null,
@@ -10,16 +10,17 @@
 @php
     $isLink = is_string($href) && $href !== '';
     $isDisabled = (bool) $disabled;
-    $statusValue = \Esoboy\Ui\Support\ComponentStatus::resolve($status);
-    $meta = array_filter([
-        'data-slot' => 'message-action',
-        'data-status' => $statusValue,
-        'data-active' => $active ? '' : null,
-        'data-disabled' => $isDisabled ? '' : null,
-        'aria-pressed' => $active ? 'true' : null,
-        'aria-label' => $label,
-        'title' => $label,
-    ], static fn (mixed $v): bool => $v !== null);
+    $meta = \Esoboy\Ui\Support\UiAttributes::slot(
+        slot: 'message-action',
+        status: $status,
+        disabled: $isDisabled,
+        extra: [
+            'data-active' => $active ? '' : null,
+            'aria-pressed' => $active ? 'true' : null,
+            'aria-label' => $label,
+            'title' => $label,
+        ],
+    );
 
     if ($isLink) {
         if ($isDisabled) {

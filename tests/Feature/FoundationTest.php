@@ -12,6 +12,7 @@ use Esoboy\Ui\Support\FormControl;
 use Esoboy\Ui\Support\Icons;
 use Esoboy\Ui\Support\Toast;
 use Esoboy\Ui\Support\UiAttributes;
+use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\MessageBag;
 use Illuminate\Support\ViewErrorBag;
@@ -272,4 +273,89 @@ it('flashes, consumes once, and dispatches PHP-side Toast commands for HTTP and 
         ->assertDispatched(Toast::EVENT_SHOW, title: 'Undoable', status: 'warning')
         ->assertDispatched(Toast::EVENT_DISMISS, id: 'lw-1')
         ->assertDispatched(Toast::EVENT_CLEAR);
+});
+
+it('renders the Laravel Boost core guideline cleanly via Blade', function (): void {
+    $path = dirname(__DIR__, 2).'/resources/boost/guidelines/core.blade.php';
+    expect(is_file($path))->toBeTrue();
+
+    $rendered = Blade::render(file_get_contents($path) ?: '');
+
+    expect($rendered)
+        ->toContain('esoboy/ui')
+        ->toContain('<x-ui::name>')
+        ->toContain('esoboy-ui-development');
+});
+
+it('scopes FieldContext strictly to x-ui::field without leaking from other components and preserves own-name errors', function (): void {
+    $dialogHtml = Blade::render('<x-ui::dialog id="edit-modal"><x-ui::input /></x-ui::dialog>');
+    expect($dialogHtml)
+        ->toContain('id="edit-modal"')
+        ->not->toMatch('/<input[^>]*id="edit-modal"/')
+        ->not->toContain('aria-describedby=');
+
+    $errors = new ViewErrorBag;
+    $errors->put('default', new MessageBag([
+        'email' => ['The email field is invalid.'],
+    ]));
+    View::share('errors', $errors);
+
+    $fieldHtml = Blade::render(<<<'BLADE'
+        <x-ui::field name="email" required>
+            <x-ui::field.label>Email</x-ui::field.label>
+            <x-ui::input name="email" />
+            <x-ui::field.error />
+        </x-ui::field>
+    BLADE);
+
+    expect($fieldHtml)
+        ->toContain('for="ui-field-email"')
+        ->toContain('id="ui-field-email"')
+        ->toContain('aria-invalid="true"')
+        ->toContain('aria-describedby="ui-field-email-error"')
+        ->toContain('The email field is invalid.')
+        ->and(FieldContext::current())->toBeNull();
+
+    $nestedHtml = Blade::render(<<<'BLADE'
+        <x-ui::field name="outer">
+            <x-ui::field name="inner">
+                <x-ui::input />
+            </x-ui::field>
+            <x-ui::input />
+        </x-ui::field>
+    BLADE);
+
+    expect($nestedHtml)
+        ->toContain('id="ui-field-inner"')
+        ->toContain('id="ui-field-outer"')
+        ->and(FieldContext::current())->toBeNull();
+});
+
+it('keeps color-picker field IDs unique and supports dynamic props on delegator components, tabs/steps sizes, popover.close, and trace completed state', function (): void {
+    $colorHtml = Blade::render('<x-ui::field name="brand"><x-ui::color-picker /></x-ui::field>');
+    expect(substr_count($colorHtml, 'id="ui-field-brand"'))->toBe(1);
+
+    $delegatedHtml = Blade::render(<<<'BLADE'
+        <x-ui::menubar.checkbox-item :checked="$checked">Bold</x-ui::menubar.checkbox-item>
+        <x-ui::context-menu.item :href="$href">Action</x-ui::context-menu.item>
+        <x-ui::context-menu.item :href="$linkHref">Link</x-ui::context-menu.item>
+    BLADE, ['checked' => false, 'href' => null, 'linkHref' => '/go']);
+
+    expect($delegatedHtml)
+        ->toContain('aria-checked="false"')
+        ->toContain('<button data-slot="menu-item"')
+        ->toContain('href="/go"');
+
+    $sizedHtml = Blade::render(<<<'BLADE'
+        <x-ui::tabs value="a" size="sm"><x-ui::tabs.list><x-ui::tabs.trigger value="a">A</x-ui::tabs.trigger></x-ui::tabs.list></x-ui::tabs>
+        <x-ui::steps size="lg"><x-ui::steps.item :step="1"><x-ui::steps.title>One</x-ui::steps.title></x-ui::steps.item></x-ui::steps>
+        <x-ui::popover.close><x-ui::button>Close</x-ui::button></x-ui::popover.close>
+        <x-ui::trace.step title="Done" state="completed" />
+    BLADE);
+
+    expect($sizedHtml)
+        ->toMatch('/data-slot="tabs"[^>]*data-size="sm"|data-size="sm"[^>]*data-slot="tabs"/')
+        ->toMatch('/data-slot="steps"[^>]*data-size="lg"|data-size="lg"[^>]*data-slot="steps"/')
+        ->toMatch('/<div[^>]*data-slot="popover-close"/')
+        ->toContain('data-state="completed"');
 });

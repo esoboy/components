@@ -8,20 +8,14 @@
     'step' => 1,
     'range' => false,
 ])
-@aware([
-    'id' => null,
-    'name' => null,
-    'errorKey' => null,
-    'errorBag' => 'default',
-    'invalid' => null,
-    'disabled' => false,
-    'required' => false,
-])
 @php
     $isRange = (bool) $range || is_array($value);
-    $field = \Esoboy\Ui\Support\FieldContext::resolve(id: $id, name: $name, errorKey: $errorKey, errorBag: $errorBag, invalid: $invalid !== null ? (bool) $invalid : null, disabled: (bool) $disabled, required: (bool) $required);
-    $meta = \Esoboy\Ui\Support\UiAttributes::control(attributes: $attributes, slot: 'slider', size: $size, status: $status, field: $field);
-    $isDisabled = ! empty($meta['data-disabled']);
+    $split = \Esoboy\Ui\Support\UiAttributes::splitControl(attributes: $attributes, slot: 'slider', size: $size, status: $status);
+    $fieldId = $split['id'];
+    $describedBy = $split['describedBy'];
+    $isDisabled = $split['disabled'];
+    $isInvalid = $split['invalid'];
+    $isRequired = $split['required'];
     $config = \Illuminate\Support\Js::from([
         'value' => $value,
         'min' => (float) $min,
@@ -29,28 +23,31 @@
         'step' => (float) $step,
         'range' => $isRange,
         'disabled' => $isDisabled,
+        'required' => $isRequired,
     ]);
-    unset($meta['name'], $meta['id'], $meta['required'], $meta['disabled']);
 @endphp
 <div
     x-data="uiSlider({{ $config }})"
     x-modelable="value"
-    {{ $attributes->except([...(\Esoboy\Ui\Support\UiAttributes::INTERNAL_CONTROL_ATTRS), 'name', 'id', 'required', 'disabled'])->merge($meta) }}
+    {{ $attributes->except($split['rootExcept'])->merge($split['root']) }}
 >
     <div
         x-ref="track"
         data-slot="slider-track"
         x-on:pointerdown="onTrackPointerDown($event)"
         x-on:pointermove="onTrackPointerMove($event)"
-        x-on:pointerup="onTrackPointerUp()"
-        x-on:pointercancel="onTrackPointerUp()"
+        x-on:pointerup="onTrackPointerUp($event)"
+        x-on:pointercancel="onTrackPointerUp($event)"
     >
         <div data-slot="slider-range" x-bind:style="rangeStyle()"></div>
         <button
             type="button"
             role="slider"
             data-slot="slider-thumb"
+            @if ($fieldId) id="{{ $fieldId }}" @endif
             @if ($isDisabled) disabled @endif
+            @if ($isInvalid) aria-invalid="true" @endif
+            @if ($describedBy) aria-describedby="{{ $describedBy }}" @endif
             aria-valuemin="{{ $min }}"
             aria-valuemax="{{ $max }}"
             x-bind:aria-valuenow="values()[0]"
@@ -64,6 +61,8 @@
                 role="slider"
                 data-slot="slider-thumb"
                 @if ($isDisabled) disabled @endif
+                @if ($isInvalid) aria-invalid="true" @endif
+                @if ($describedBy) aria-describedby="{{ $describedBy }}" @endif
                 aria-valuemin="{{ $min }}"
                 aria-valuemax="{{ $max }}"
                 x-bind:aria-valuenow="values()[1]"

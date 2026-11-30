@@ -23,28 +23,19 @@
     };
     $metaText = $description ?? $duration;
     $hasBody = ! $slot->isEmpty();
-    $config = \Illuminate\Support\Js::from(['open' => (bool) $open]);
-    $meta = array_filter([
-        'data-slot' => 'trace-step',
-        'data-status' => $statusValue,
-        'data-state' => $stateValue,
-    ], static fn (mixed $v): bool => $v !== null);
+    $meta = \Esoboy\Ui\Support\UiAttributes::slot(
+        slot: 'trace-step',
+        status: $statusValue,
+        extra: ['data-state' => $stateValue],
+    );
 @endphp
-<div @if ($hasBody) x-data="uiDisclosure({{ $config }})" @endif {{ $attributes->merge($meta) }}>
-    @if ($hasBody)
-        <div
-            role="button"
-            tabindex="0"
-            data-slot="trace-collapsible-trigger"
-            x-on:click="toggle()"
-            x-on:keydown.enter.prevent="if ($event.target === $el) toggle()"
-            x-on:keydown.space.prevent="if ($event.target === $el) toggle()"
-            x-bind:aria-expanded="String(open)"
-        >
+@if ($hasBody)
+    <x-ui::collapsible :open="$open" {{ $attributes->merge($meta) }}>
+        <x-ui::trace.collapsible-trigger>
             <x-ui::trace.line :status="$statusValue" :state="$stateValue">
                 <x-ui::trace.icon>
                     @if ($stateValue === 'running' && ! $icon)
-                        <x-ui::spinner size="sm" />
+                        <x-ui::spinner size="sm" decorative />
                     @else
                         <x-ui::icon :name="$resolvedIcon" size="md" />
                     @endif
@@ -54,18 +45,15 @@
                     <x-ui::trace.description>{{ $metaText }}</x-ui::trace.description>
                 @endif
             </x-ui::trace.line>
-            <span data-slot="trace-chevron" aria-hidden="true"><x-ui::icon name="chevron-right" size="md" /></span>
-        </div>
-        <div data-slot="trace-collapsible-content" x-show="open" x-collapse x-cloak>
-            <div data-slot="trace-collapsible-inner">
-                {{ $slot }}
-            </div>
-        </div>
-    @else
+        </x-ui::trace.collapsible-trigger>
+        <x-ui::trace.collapsible-content>{{ $slot }}</x-ui::trace.collapsible-content>
+    </x-ui::collapsible>
+@else
+    <div {{ $attributes->merge($meta) }}>
         <x-ui::trace.line :status="$statusValue" :state="$stateValue">
             <x-ui::trace.icon>
                 @if ($stateValue === 'running' && ! $icon)
-                    <x-ui::spinner size="sm" />
+                    <x-ui::spinner size="sm" decorative />
                 @else
                     <x-ui::icon :name="$resolvedIcon" size="md" />
                 @endif
@@ -75,5 +63,5 @@
                 <x-ui::trace.description>{{ $metaText }}</x-ui::trace.description>
             @endif
         </x-ui::trace.line>
-    @endif
-</div>
+    </div>
+@endif

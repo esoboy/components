@@ -14,92 +14,52 @@
     'emptyText' => null,
     'size' => 'md',
 ])
-@aware([
-    'id' => null,
-    'name' => null,
-    'errorKey' => null,
-    'errorBag' => 'default',
-    'invalid' => null,
-    'disabled' => false,
-    'required' => false,
-])
 @php
     $mapped = \Esoboy\Ui\Support\DataMapper::tree($options, $optionValue, $optionLabel, $optionChildren, $optionDisabled);
     $flat = \Esoboy\Ui\Support\DataMapper::flattenTree($mapped);
     $levels = \Esoboy\Ui\Support\DataMapper::treeLevels($mapped);
-    $field = \Esoboy\Ui\Support\FieldContext::resolve(id: $id, name: $name, errorKey: $errorKey, errorBag: $errorBag, invalid: $invalid !== null ? (bool) $invalid : null, disabled: (bool) $disabled, required: (bool) $required);
-    $meta = \Esoboy\Ui\Support\UiAttributes::control(attributes: $attributes, slot: 'cascader', size: $size, field: $field);
-    $fieldId = is_string($meta['id'] ?? null) ? $meta['id'] : null;
-    $describedBy = is_string($meta['aria-describedby'] ?? null) ? $meta['aria-describedby'] : null;
-    $isDisabled = ! empty($meta['data-disabled']);
-    $isInvalid = ! empty($meta['data-invalid']);
-    $isRequired = ! empty($meta['required']) || (bool) $attributes->get('required', false);
+    $split = \Esoboy\Ui\Support\UiAttributes::splitControl(attributes: $attributes, slot: 'cascader', size: $size);
     $placeholderText = $placeholder ?? __('ui::ui.select');
     $config = \Illuminate\Support\Js::from([
         'nodes' => $flat,
-        'value' => is_array($value) ? array_values($value) : ($value ? [(string) $value] : []),
+        'value' => is_array($value) ? array_values($value) : (($value !== null && $value !== '') ? [(string) $value] : []),
         'changeOnSelect' => (bool) $changeOnSelect,
         'searchable' => (bool) $searchable,
         'separator' => (string) $separator,
         'placeholder' => $placeholderText,
-        'required' => $isRequired,
+        'disabled' => $split['disabled'],
+        'required' => $split['required'],
     ]);
-    unset($meta['name'], $meta['id'], $meta['required'], $meta['disabled'], $meta['aria-describedby']);
-    if ($isRequired) {
-        $meta['data-required'] = true;
-    }
 @endphp
 <div
     x-data="uiCascader({{ $config }})"
     x-modelable="value"
-    {{ $attributes->except([...(\Esoboy\Ui\Support\UiAttributes::INTERNAL_CONTROL_ATTRS), 'name', 'id', 'required', 'disabled'])->merge($meta) }}
+    {{ $attributes->except($split['rootExcept'])->merge($split['root']) }}
 >
-    @isset($trigger)
-        <div
-            x-ref="trigger"
-            data-slot="picker-trigger"
-            data-custom-trigger
-            @if ($fieldId) id="{{ $fieldId }}" @endif
-            @if ($isDisabled) data-disabled aria-disabled="true" @endif
-            @if ($isRequired) aria-required="true" @endif
-            @if ($isInvalid) aria-invalid="true" @endif
-            @if ($describedBy) aria-describedby="{{ $describedBy }}" @endif
-            aria-haspopup="listbox"
-            x-bind:aria-expanded="String(open)"
-            x-on:click="if (!$el.hasAttribute('data-disabled')) toggle()"
-            x-on:keydown="onTriggerKeydown($event)"
-        >{{ $trigger }}</div>
-    @else
-        <div
-            x-ref="trigger"
-            role="button"
-            tabindex="{{ $isDisabled ? '-1' : '0' }}"
-            @if ($fieldId) id="{{ $fieldId }}" @endif
-            @if ($isDisabled) data-disabled aria-disabled="true" @endif
-            @if ($isRequired) aria-required="true" @endif
-            @if ($isInvalid) aria-invalid="true" @endif
-            @if ($describedBy) aria-describedby="{{ $describedBy }}" @endif
-            aria-haspopup="listbox"
-            x-bind:aria-expanded="String(open)"
-            x-on:click="if (!$el.hasAttribute('data-disabled')) toggle()"
-            x-on:keydown="onTriggerKeydown($event)"
-            data-slot="picker-trigger"
-        >
-            <span data-slot="picker-value" x-bind:data-placeholder="!hasSelection ? '' : null" x-text="displayLabel">{{ $placeholderText }}</span>
-            @if ($clearable)
-                <button type="button" data-slot="select-clear" x-show="hasSelection" x-cloak x-on:click.stop="clear()" aria-label="{{ __('ui::ui.clear') }}">
-                    <x-ui::icon name="x" size="xs" />
-                </button>
-            @endif
-            <x-ui::icon name="chevron-down" size="xs" />
-        </div>
-    @endisset
+    @include('ui::partials.picker-trigger', [
+        'trigger' => $trigger ?? null,
+        'fieldId' => $split['id'],
+        'describedBy' => $split['describedBy'],
+        'isDisabled' => $split['disabled'],
+        'isRequired' => $split['required'],
+        'isInvalid' => $split['invalid'],
+        'haspopup' => 'listbox',
+        'toggleExpr' => 'toggle()',
+        'clearable' => (bool) $clearable,
+        'clearShowExpr' => 'hasSelection',
+        'trailingIcon' => 'chevron-down',
+        'trailingIconSize' => 'xs',
+        'placeholderExpr' => '!hasSelection',
+        'valueTextExpr' => 'displayLabel',
+        'initialText' => $placeholderText,
+    ])
 
     <div
         x-ref="panel"
         popover="auto"
         x-anchor.bottom-start.offset.6.fixed="$refs.trigger"
         x-on:toggle="onToggle($event)"
+        x-on:keydown="onPanelKeydown($event)"
         data-slot="cascader-content"
     >
         @if ($searchable)

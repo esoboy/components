@@ -1,0 +1,43 @@
+@layer components {
+    [data-slot='popover'],
+    [data-slot='tooltip'],
+    [data-slot='hover-card'] {
+        display: inline-block;
+    }
+
+    [data-slot='popover-trigger'],
+    [data-slot='popover-close'],
+    [data-slot='tooltip-trigger'],
+    [data-slot='hover-card-trigger'] {
+        display: inline-flex;
+    }
+
+    [data-slot='popover-content'] {
+        display: flex;
+        flex-direction: column;
+        gap: 0.625rem;
+        width: 18rem;
+        max-width: calc(100vw - 1rem);
+        padding: 0.625rem;
+        font-size: var(--text-control);
+    }
+
+    [data-slot='popover-header'] {
+        display: flex;
+        flex-direction: column;
+        gap: 0.125rem;
+        font-size: var(--text-control);
+    }
+
+    [data-slot='popover-title'] {
+        margin: 0;
+        font-size: var(--text-control);
+        font-weight: 500;
+    }
+
+    [data-slot='popover-description'] {
+        margin: 0;
+        font-size: var(--text-control);
+        color: var(--color-muted-foreground);
+    }
+}

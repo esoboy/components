@@ -1,8 +1,6 @@
 @blaze
 @props([
     'open' => false,
+    'disabled' => false,
 ])
-@php
-    $config = \Illuminate\Support\Js::from(['open' => (bool) $open]);
-@endphp
-<div x-data="uiDisclosure({{ $config }})" {{ $attributes->merge(['data-slot' => 'trace-collapsible']) }}>{{ $slot }}</div>
+<x-ui::collapsible :open="$open" :disabled="$disabled" {{ $attributes->merge(['data-slot' => 'trace-collapsible']) }}>{{ $slot }}</x-ui::collapsible>

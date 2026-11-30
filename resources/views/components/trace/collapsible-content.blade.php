@@ -1,4 +1,2 @@
-@blaze(fold: true)
-<div x-show="open" x-collapse x-cloak {{ $attributes->merge(['data-slot' => 'trace-collapsible-content']) }}>
-    <div data-slot="trace-collapsible-inner">{{ $slot }}</div>
-</div>
+@blaze
+<x-ui::collapsible.content {{ $attributes->merge(['data-slot' => 'trace-collapsible-content']) }}><div data-slot="trace-collapsible-inner">{{ $slot }}</div></x-ui::collapsible.content>

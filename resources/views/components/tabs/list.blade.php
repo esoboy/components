@@ -7,6 +7,7 @@
 @endphp
 <div
     role="tablist"
+    x-bind:aria-orientation="orientation"
     x-on:keydown="onListKeydown($event)"
     {{ $attributes->merge(['data-slot' => 'tabs-list', 'data-variant' => $resolvedVariant]) }}
 >{{ $slot }}</div>

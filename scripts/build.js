@@ -15,11 +15,11 @@ mkdirSync('dist', { recursive: true })
 // 1. Assemble single pre-Tailwind CSS source file (dist/ui.css)
 function buildCss() {
     const parts = [
-        readFileSync('resources/css/theme.css', 'utf8').trim(),
-        readFileSync('resources/css/base.css', 'utf8').trim(),
+        readFileSync('assets/css/theme.css', 'utf8').trim(),
+        readFileSync('assets/css/base.css', 'utf8').trim(),
     ]
 
-    const componentsDir = 'resources/css/components'
+    const componentsDir = 'assets/css/components'
     if (existsSync(componentsDir)) {
         const files = readdirSync(componentsDir)
             .filter((file) => file.endsWith('.css'))
@@ -46,7 +46,7 @@ function buildCss() {
 // 2. Bundle zero-dependency ESM Alpine plugin (dist/ui.js)
 async function buildJs() {
     const result = await build({
-        entryPoints: ['resources/js/index.js'],
+        entryPoints: ['assets/js/index.js'],
         bundle: true,
         minify: true,
         format: 'esm',

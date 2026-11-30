@@ -31,19 +31,7 @@ final class EditorAssets
         $path = self::path($file);
         abort_unless(is_file($path), 404);
 
-        $mtime = filemtime($path);
-        $cacheKey = $path.'@'.(is_int($mtime) ? (string) $mtime : '0');
-
-        /** @var array<string, string> $versions */
-        static $versions = [];
-
-        if (! isset($versions[$cacheKey])) {
-            $hash = hash_file('xxh128', $path);
-            abort_unless(is_string($hash), 404);
-            $versions[$cacheKey] = $hash;
-        }
-
-        return $versions[$cacheKey];
+        return self::fileHash($path);
     }
 
     public static function url(string $file): string
@@ -52,11 +40,30 @@ final class EditorAssets
         $relativePath = self::PUBLIC_DIRECTORY.'/'.$file;
         $published = public_path($relativePath);
 
-        if (is_file($published) && hash_file('xxh128', $published) === $version) {
+        if (is_file($published) && self::fileHash($published) === $version) {
             return asset($relativePath).'?v='.$version;
         }
 
         return route('esoboy.ui.editor-asset', ['file' => $file, 'version' => $version]);
+    }
+
+    private static function fileHash(string $path): string
+    {
+        clearstatcache(true, $path);
+        $mtime = filemtime($path);
+        $size = filesize($path);
+        $cacheKey = $path.'@'.(is_int($mtime) ? (string) $mtime : '0').':'.(is_int($size) ? (string) $size : '0');
+
+        /** @var array<string, string> $hashes */
+        static $hashes = [];
+
+        if (! isset($hashes[$cacheKey])) {
+            $hash = hash_file('xxh128', $path);
+            abort_unless(is_string($hash), 404);
+            $hashes[$cacheKey] = $hash;
+        }
+
+        return $hashes[$cacheKey];
     }
 
     public function __invoke(Request $request, string $file, string $version): BinaryFileResponse

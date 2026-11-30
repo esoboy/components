@@ -19,8 +19,10 @@
     x-on:keydown="onKeydown($event)"
     x-on:mouseenter="stopAutoplay()"
     x-on:mouseleave="autoplay && startAutoplay()"
+    x-on:focusin="stopAutoplay()"
+    x-on:focusout="if (!$el.contains($event.relatedTarget) && autoplay) startAutoplay()"
     role="region"
-    aria-roledescription="carousel"
+    aria-roledescription="{{ __('ui::ui.carousel') }}"
     aria-label="{{ __('ui::ui.carousel') }}"
     {{ $attributes->merge(['data-slot' => 'carousel', 'data-orientation' => $dir]) }}
 >

@@ -36,13 +36,13 @@
             <x-ui::button size="sm" x-show="!isLast" x-on:click="next()">
                 {{ __('ui::ui.next') }}
             </x-ui::button>
-            <span x-show="isLast" x-cloak>
+            <div x-show="isLast" x-cloak>
                 @isset($submit)
                     {{ $submit }}
                 @else
                     <x-ui::button type="submit" size="sm">{{ __('ui::ui.submit') }}</x-ui::button>
                 @endisset
-            </span>
+            </div>
         </div>
     </div>
 </div>

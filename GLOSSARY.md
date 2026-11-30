@@ -17,7 +17,7 @@ _Avoid_: UI 框架、插件库
 _Avoid_: 内置编辑器、StarterKit 编辑器
 
 **Distribution Package（生产发版包）**:
-发布至 `esoboy/ui` Composer 仓库的独立生产产物（经 `scripts/release.js` 装配于 `build/package/`），仅包含 Laravel 运行时所需文件（精简 `composer.json`、`README.md`、`LICENSE`、`src/`、`routes/`、`lang/`、`resources/views/`、`resources/icons/catalog.php`、`resources/boost/` 与 `dist/`），严格排除开发源码、测试、`editor/` 工作区及构建配置。
+发布至 `esoboy/ui` Composer 仓库的独立生产产物（经 `scripts/release.js` 装配于 `build/package/`），仅包含 Laravel 运行时所需文件（精简 `composer.json`、`README.md`、`LICENSE`、`src/`、`routes/`、`lang/`、`resources/` 与 `dist/`），严格排除 `assets/` 前端源码、测试、`editor/` 工作区及构建配置。
 _Avoid_: 仓库快照、源码直发包
 
 ## 样式与主题
@@ -43,7 +43,7 @@ _Avoid_: `error`、`destructive`、`color`、`intent`
 _Avoid_: `default` 尺寸、`base` 尺寸、`normal` 尺寸
 
 **Trigger Layout（触发器与关闭包装容器）**:
-所有交互组件触发区及弹层关闭/动作包装槽（`dialog.close`、`drawer.close`、`sheet.close`、`alert-dialog.action/cancel`、`toast.close`）统一采用 `<div>` 容器承载（不使用 `<button>` 作为外层触发壳，不使用内联 `<span>` 包裹块级按钮），实际内部放置何种交互元素完全由 **Host Application** 决定，避免嵌套 `<button>` 冲突并保证跨组件布局一致。
+所有交互组件触发区及弹层关闭/动作包装槽（`dialog.close`、`drawer.close`、`sheet.close`、`popover.close`、`alert-dialog.action/cancel`、`toast.close`）统一采用 `<div>` 容器承载（不使用 `<button>` 作为外层触发壳，不使用内联 `<span>` 包裹块级按钮），实际内部放置何种交互元素完全由 **Host Application** 决定，避免嵌套 `<button>` 冲突并保证跨组件布局一致。
 _Avoid_: 按钮壳触发器、内联 `<span>` 触发器/包装器
 
 **State Attribute（状态属性）**:
@@ -61,7 +61,7 @@ _Avoid_: 数组驱动列表、`:options` 快捷模式
 _Avoid_: 通用数据控件、自动选项列表、`:nodes` 别名
 
 **Livewire Form Control（Livewire 表单控件）**:
-面向 Livewire 4 表单设计的受控输入组件（含 `Toggle`、`ToggleGroup`、`FileUpload`、`Editor` 与全部复合控件），通过原生 `wire:model*` 或 Alpine `x-modelable` 双向绑定，通过 `<x-ui::field>` 的 `@aware` 上下文集成字段标识、无障碍描述与 Laravel `$errors` 校验态；不渲染用于原生 HTML `<form>` 提交的隐藏 `<input type="hidden">`，不依赖 `old()` 回显，也不劫持表单 `submit`/`reset` 事件；仅通过 `bindStepValidation()` 为 `<x-ui::questionnaire>` 分步向导提供客户端步进必填检查。
+面向 Livewire 4 表单设计的受控输入组件（含 `Toggle`、`ToggleGroup`、`FileUpload`、`Editor` 与全部复合控件），通过原生 `wire:model*` 或 Alpine `x-modelable` 双向绑定（交互值变更统一派发 `change` 事件），通过 `<x-ui::field>` 的 `FieldContext` 作用域栈集成字段标识、无障碍描述与 Laravel `$errors` 校验态；不渲染用于原生 HTML `<form>` 提交的隐藏 `<input type="hidden">`，不依赖 `old()` 回显，也不劫持表单 `submit`/`reset` 事件；仅通过 `bindStepValidation()` 为 `<x-ui::questionnaire>` 分步向导提供客户端步进必填检查。
 _Avoid_: Livewire 包装组件、双通道隐藏域、隐藏域原生 `required`、双表单适配
 
 **Remote Search（应用侧筛选）**:

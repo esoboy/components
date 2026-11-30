@@ -75,14 +75,18 @@
         'filteredTemplate' => __('ui::ui.table_filtered', ['visible' => ':visible', 'total' => ':total']),
     ]);
 
-    $meta = array_filter([
-        'data-slot' => 'data-table',
-        'data-size' => $sizeValue,
-        'data-striped' => $striped ? true : null,
-        'data-sticky-header' => $stickyHeader ? true : null,
-        'data-loading' => $loading ? true : null,
-        'aria-busy' => $loading ? 'true' : null,
-    ], static fn (mixed $v): bool => $v !== null);
+    $meta = \Esoboy\Ui\Support\UiAttributes::slot(
+        slot: 'data-table',
+        size: $sizeValue,
+        defaultSize: 'md',
+        allowedSizes: \Esoboy\Ui\Support\ComponentSize::CONTROL,
+        extra: [
+            'data-striped' => $striped ? true : null,
+            'data-sticky-header' => $stickyHeader ? true : null,
+            'data-loading' => $loading ? true : null,
+            'aria-busy' => $loading ? 'true' : null,
+        ],
+    );
 
     $showPagination = $paginate && $isPaginator && $rows->hasPages();
 @endphp

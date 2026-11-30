@@ -10,61 +10,36 @@
     'displayValue' => null,
     'emptyText' => null,
 ])
-@aware([
-    'id' => null,
-    'name' => null,
-    'errorKey' => null,
-    'errorBag' => 'default',
-    'invalid' => null,
-    'disabled' => false,
-    'required' => false,
-])
 @php
-    $field = \Esoboy\Ui\Support\FieldContext::resolve(
-        id: $id,
-        name: $name,
-        errorKey: $errorKey,
-        errorBag: $errorBag,
-        invalid: $invalid !== null ? (bool) $invalid : null,
-        disabled: (bool) $disabled,
-        required: (bool) $required,
-    );
-    $meta = \Esoboy\Ui\Support\UiAttributes::control(
-        attributes: $attributes,
-        slot: 'combobox',
-        size: $size,
-        field: $field,
-    );
-    $fieldId = is_string($meta['id'] ?? null) ? $meta['id'] : null;
-    $describedBy = is_string($meta['aria-describedby'] ?? null) ? $meta['aria-describedby'] : null;
-    $isDisabled = ! empty($meta['data-disabled']);
-    $isInvalid = ! empty($meta['data-invalid']);
-    $isRequired = ! empty($meta['required']) || (bool) $attributes->get('required', false);
+    $split = \Esoboy\Ui\Support\UiAttributes::splitControl(attributes: $attributes, slot: 'combobox', size: $size);
+    $fieldId = $split['id'];
+    $describedBy = $split['describedBy'];
+    $isDisabled = $split['disabled'];
+    $isInvalid = $split['invalid'];
+    $isRequired = $split['required'];
     $config = \Illuminate\Support\Js::from([
         'value' => $value,
         'multiple' => (bool) $multiple,
         'remote' => (bool) $remote,
         'debounce' => (int) $debounce,
         'searchable' => true,
+        'disabled' => $isDisabled,
         'required' => $isRequired,
         'displayValue' => $displayValue ?? '',
     ]);
     $placeholderText = $placeholder ?? __('ui::ui.search');
-    unset($meta['name'], $meta['id'], $meta['required'], $meta['disabled'], $meta['aria-describedby']);
-    if ($isRequired) {
-        $meta['data-required'] = true;
-    }
 @endphp
 <div
     x-data="uiSelect({{ $config }})"
     x-modelable="value"
-    {{ $attributes->except([...(\Esoboy\Ui\Support\UiAttributes::INTERNAL_CONTROL_ATTRS), 'name', 'id', 'required', 'disabled'])->merge($meta) }}
+    {{ $attributes->except($split['rootExcept'])->merge($split['root']) }}
 >
     <div
         x-ref="trigger"
         data-slot="combobox-control"
+        @if ($isDisabled) data-disabled @endif
         x-bind:data-open="open ? '' : null"
-        x-on:click="if (!open) openPanel(); $refs.search?.focus()"
+        x-on:click="if (!$el.hasAttribute('data-disabled')) { if (!open) openPanel(); $refs.search?.focus() }"
     >
         <span data-slot="search-icon" aria-hidden="true">
             <x-ui::icon name="search" size="sm" />
@@ -74,7 +49,13 @@
                 <template x-for="val in selectedValues()" :key="String(val)">
                     <span data-slot="combobox-chip">
                         <span x-text="labelFor(val)"></span>
-                        <button type="button" data-slot="combobox-chip-remove" x-on:click.stop="removeSelected(val)" aria-label="{{ __('ui::ui.remove') }}"><x-ui::icon name="x" size="xs" /></button>
+                        <button
+                            type="button"
+                            data-slot="combobox-chip-remove"
+                            @if ($isDisabled) disabled @endif
+                            x-on:click.stop="removeSelected(val)"
+                            aria-label="{{ __('ui::ui.remove') }}"
+                        ><x-ui::icon name="x" size="xs" /></button>
                     </span>
                 </template>
             @endif
@@ -98,6 +79,7 @@
                 x-bind:placeholder="selectedValues().length === 0 ? {{ \Illuminate\Support\Js::from($placeholderText) }} : (multiple ? '' : summary({{ \Illuminate\Support\Js::from($placeholderText) }}))"
                 x-on:focus="onSearchFocus()"
                 x-on:input="if (!open) openPanel()"
+                x-on:change.stop
                 x-on:keydown="onSearchKeydown($event)"
                 data-slot="combobox-input"
             />
@@ -107,6 +89,7 @@
                 type="button"
                 tabindex="-1"
                 data-slot="search-clear"
+                @if ($isDisabled) disabled @endif
                 x-show="Boolean(query)"
                 x-cloak
                 x-on:mousedown.prevent
@@ -117,6 +100,7 @@
                 <button
                     type="button"
                     data-slot="select-clear"
+                    @if ($isDisabled) disabled @endif
                     x-show="!query && selectedValues().length > 0"
                     x-cloak
                     x-on:click.stop="clear()"

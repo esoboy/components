@@ -8,7 +8,7 @@ import { assembleProductionPackage } from '../../scripts/release.js'
 
 const root = resolve(import.meta.dirname, '../..')
 
-test('resources/css and dist/ui.css have zero class selectors, zero @apply, zero hardcoded colors outside theme.css, and keep theme vars inside @layer theme', () => {
+test('assets/css and dist/ui.css have zero class selectors, zero @apply, zero hardcoded colors outside theme.css, and keep theme vars inside @layer theme', () => {
     const raw = readFileSync(resolve(root, 'dist/ui.css'), 'utf8')
     const css = raw.replace(/\/\*[\s\S]*?\*\//g, '')
     assert.equal(/@apply\b/.test(css), false, 'dist/ui.css must not contain @apply')
@@ -42,7 +42,7 @@ test('resources/css and dist/ui.css have zero class selectors, zero @apply, zero
     assert.match(css, /@variant dark\b/)
     assert.match(css, /@layer components\b/)
 
-    const cssDir = resolve(root, 'resources/css')
+    const cssDir = resolve(root, 'assets/css')
     const walkCss = (dir) => {
         const files = []
         for (const entry of readdirSync(dir)) {
@@ -98,6 +98,86 @@ test('resources/css and dist/ui.css have zero class selectors, zero @apply, zero
             )
         }
     }
+
+    // Verify all 6 semantic palettes expose the unified 8-role token set in theme.css
+    const themeCss = readFileSync(resolve(root, 'assets/css/theme.css'), 'utf8')
+    const palettes = ['primary', 'neutral', 'info', 'success', 'warning', 'danger']
+    const roles = [
+        '',
+        '-foreground',
+        '-hover',
+        '-active',
+        '-subtle',
+        '-subtle-hover',
+        '-border',
+        '-text',
+    ]
+    for (const palette of palettes) {
+        for (const role of roles) {
+            const token = `--color-${palette}${role}:`
+            assert.equal(
+                themeCss.includes(token),
+                true,
+                `assets/css/theme.css must define unified palette token ${token}`,
+            )
+        }
+    }
+
+    // Verify prefers-reduced-motion keeps :root, :host specificity (not :where(:root, :host))
+    const reducedMotionMatch = themeCss.match(
+        /@media\s*\(prefers-reduced-motion:\s*reduce\)\s*\{([\s\S]*?)\n\s*\}\n\}/,
+    )
+    assert.ok(reducedMotionMatch, 'assets/css/theme.css must define prefers-reduced-motion rule')
+    assert.equal(
+        reducedMotionMatch[1].includes(':where(:root, :host)'),
+        false,
+        'prefers-reduced-motion must use :root, :host rather than :where(:root, :host) so zero-specificity does not lose to @theme',
+    )
+
+    // Verify button-spinner inherits currentColor rather than --ui-status-*
+    const spinnerCss = readFileSync(resolve(root, 'assets/css/components/spinner.css'), 'utf8')
+    const buttonSpinnerBlock = spinnerCss.match(/\[data-slot='button-spinner'\][^{]*\{[^}]*\}/)
+    assert.ok(buttonSpinnerBlock, 'spinner.css must style button-spinner')
+    assert.equal(
+        buttonSpinnerBlock[0].includes('--ui-status-'),
+        false,
+        'button-spinner must not consume --ui-status-* (would break solid status button contrast)',
+    )
+
+    // Verify every root slot consuming --ui-status-* is covered by base.css's :not([data-status]) isolation reset
+    const baseCss = readFileSync(resolve(root, 'assets/css/base.css'), 'utf8')
+    const resetMatch = baseCss.match(/:where\(([\s\S]*?)\):not\(\[data-status\]\)/)
+    assert.ok(resetMatch, 'base.css must declare :not([data-status]) status isolation reset')
+    const isolatedSlots = new Set(
+        Array.from(resetMatch[1].matchAll(/\[data-slot='([^']+)'\]/g), (m) => m[1]),
+    )
+    const componentsDir = resolve(root, 'assets/css/components')
+    for (const entry of readdirSync(componentsDir)) {
+        if (!entry.endsWith('.css')) continue
+        const content = readFileSync(join(componentsDir, entry), 'utf8').replace(
+            /\/\*[\s\S]*?\*\//g,
+            '',
+        )
+        for (const block of content.matchAll(/([^{};]+)\{([^{}]*--ui-status-[^{}]*)\}/g)) {
+            const selectorList = block[1].split(',')
+            for (const sel of selectorList) {
+                const firstSlot = sel.match(/\[data-slot='([^']+)'\]/)
+                if (!firstSlot) continue
+                const slotName = firstSlot[1]
+                // Sub-slots inherit from an isolated root slot if prefixed with `<root>-`
+                const covered =
+                    isolatedSlots.has(slotName) ||
+                    Array.from(isolatedSlots).some((rootSlot) =>
+                        slotName.startsWith(`${rootSlot}-`),
+                    )
+                assert.equal(
+                    covered,
+                    true,
+                    `${entry} slot [${slotName}] consumes --ui-status-* without :not([data-status]) isolation in base.css`,
+                )
+            }
+        }
+    }
 })
 
 test('dist/ui.css compiles cleanly with Tailwind CSS v4 across .dark and [data-theme="dark"] strategies', async () => {
@@ -108,6 +188,8 @@ test('dist/ui.css compiles cleanly with Tailwind CSS v4 across .dark and [data-t
 
         @theme {
             --color-primary: oklch(0.55 0.22 262);
+            --color-primary-foreground: #ffffff;
+            --color-primary-text: oklch(0.45 0.22 262);
         }
     `
 
@@ -119,7 +201,15 @@ test('dist/ui.css compiles cleanly with Tailwind CSS v4 across .dark and [data-t
     const output = compiler.build([
         'bg-primary',
         'bg-primary-hover',
+        'bg-primary-active',
+        'bg-primary-subtle',
+        'bg-primary-subtle-hover',
+        'border-primary-border',
+        'text-primary-text',
         'text-primary-foreground',
+        'bg-control',
+        'bg-tooltip',
+        'text-tooltip-foreground',
         'bg-surface',
         'bg-surface-subtle',
         'bg-fill',
@@ -136,7 +226,22 @@ test('dist/ui.css compiles cleanly with Tailwind CSS v4 across .dark and [data-t
     ])
 
     assert.match(output, /--color-primary:\s*oklch\(0\.55 0\.22 262\)/)
+    assert.match(output, /--color-primary-foreground:\s*#ffffff/)
+    assert.match(output, /--color-primary-text:\s*oklch\(0\.45 0\.22 262\)/)
+    assert.match(output, /--color-primary-hover:\s*color-mix\(/)
+    assert.match(output, /--color-primary-subtle:\s*color-mix\(/)
+    assert.match(output, /--color-primary-border:\s*color-mix\(/)
+    // Dark block must switch default seed tokens, never clobbering host `--color-primary` override
+    const darkBlock = output.match(/&:where\(\.dark, \.dark \*\)[\s\S]*?\n\s*\}/)
+    assert.ok(darkBlock, 'Expected compiled dark theme block')
+    assert.equal(/--color-primary\s*:/.test(darkBlock[0]), false)
+    assert.match(darkBlock[0], /--ui-default-primary\s*:/)
     assert.match(output, /\.bg-primary\b/)
+    assert.match(output, /\.bg-primary-subtle\b/)
+    assert.match(output, /\.text-primary-text\b/)
+    assert.match(output, /\.border-primary-border\b/)
+    assert.match(output, /\.bg-control\b/)
+    assert.match(output, /\.bg-tooltip\b/)
     assert.match(output, /\.bg-surface\b/)
     assert.match(output, /\.bg-surface-subtle\b/)
     assert.match(output, /\.bg-fill\b/)
@@ -221,8 +326,33 @@ test('dist/ui.js registers Alpine plugin idempotently with zero external depende
         'uiFileUpload',
         'uiAvatarImage',
         'uiButtonLoading',
-        'uiSelection',
     ])
+
+    // Composite controls must unify on the `change` event (zero `ui-change`)
+    const jsDir = resolve(root, 'assets/js')
+    const walkJs = (dir) => {
+        const files = []
+        for (const entry of readdirSync(dir)) {
+            const full = join(dir, entry)
+            if (statSync(full).isDirectory()) files.push(...walkJs(full))
+            else if (entry.endsWith('.js')) files.push(full)
+        }
+        return files
+    }
+    for (const file of walkJs(jsDir)) {
+        const content = readFileSync(file, 'utf8')
+        assert.equal(
+            content.includes('ui-change'),
+            false,
+            `${file} must dispatch unified "change" instead of "ui-change"`,
+        )
+    }
+    const uiJsBuilt = readFileSync(resolve(root, 'dist/ui.js'), 'utf8')
+    assert.equal(
+        uiJsBuilt.includes('ui-change'),
+        false,
+        'dist/ui.js must not contain legacy "ui-change" events',
+    )
 })
 
 test('root package.json and independent editor/package.json respect architecture boundaries', () => {
@@ -256,10 +386,11 @@ test('root package.json and independent editor/package.json respect architecture
     )
     assert.equal(editorDeps.includes('@tiptap/core'), true)
     assert.equal(editorDeps.includes('@tiptap/markdown'), true)
-    assert.equal(rootPkg.exports['.'], './dist/ui.js')
-    assert.equal(rootPkg.exports['./css'], './dist/ui.css')
-    assert.equal(rootPkg.exports['./editor'], './dist/editor.js')
-    assert.equal(rootPkg.exports['./editor/css'], './dist/editor.css')
+    assert.equal(
+        rootPkg.exports,
+        undefined,
+        'Private root package.json must not declare unused exports',
+    )
 
     // Prebuilt standalone editor artifacts must be bundled in dist/ while keeping ui.css & ui.js isolated.
     assert.equal(existsSync(resolve(root, 'dist/editor.js')), true, 'dist/editor.js must exist')
@@ -294,6 +425,7 @@ test('root package.json and independent editor/package.json respect architecture
 
 test('all component Blade templates have zero default class attributes, zero .ui-* names, and zero internal @livewire', () => {
     const viewsDir = resolve(root, 'resources/views/components')
+    const partialsDir = resolve(root, 'resources/views/partials')
     const walk = (dir) => {
         const files = []
         for (const entry of readdirSync(dir)) {
@@ -305,24 +437,38 @@ test('all component Blade templates have zero default class attributes, zero .ui
     }
 
     const templates = walk(viewsDir)
+    const partials = existsSync(partialsDir) ? walk(partialsDir) : []
     assert.ok(templates.length > 0, 'Expected component Blade templates to exist')
+
+    const catalogRaw = readFileSync(resolve(root, 'resources/icons/catalog.php'), 'utf8')
+    const catalogIcons = new Set(
+        Array.from(catalogRaw.matchAll(/'([a-z0-9-]+)'\s*=>/g), (m) => m[1]),
+    )
+    assert.ok(catalogIcons.size > 1000, 'Expected Lucide icon catalog to contain icons')
 
     const overlayCloseWrappers = new Set([
         'dialog/close.blade.php',
         'drawer/close.blade.php',
         'sheet/close.blade.php',
+        'popover/close.blade.php',
         'alert-dialog/action.blade.php',
         'alert-dialog/cancel.blade.php',
         'toast/close.blade.php',
     ])
 
-    for (const file of templates) {
-        const rel = file.slice(viewsDir.length + 1).replaceAll('\\', '/')
+    for (const file of [...templates, ...partials]) {
+        const isComponent = file.startsWith(viewsDir)
+        const rel = isComponent ? file.slice(viewsDir.length + 1).replaceAll('\\', '/') : ''
         const content = readFileSync(file, 'utf8')
         assert.equal(/\bclass\s*=/.test(content), false, `${file} must not hardcode class="..."`)
         assert.equal(/->class\(/.test(content), false, `${file} must not call ->class(...)`)
         assert.equal(/\.ui-[a-z0-9-]+/i.test(content), false, `${file} must not reference .ui-*`)
         assert.equal(/@livewire\b/i.test(content), false, `${file} must not nest @livewire`)
+        assert.equal(
+            content.includes('ui-change'),
+            false,
+            `${file} must not reference legacy ui-change event`,
+        )
         assert.equal(
             /<button\b[^>]*data-slot="[^"]*trigger"/.test(content),
             false,
@@ -348,11 +494,30 @@ test('all component Blade templates have zero default class attributes, zero .ui
                 `${file} must wrap progress-indicator inside progress-track`,
             )
         }
-        if (overlayCloseWrappers.has(rel)) {
+        if (isComponent && overlayCloseWrappers.has(rel)) {
             assert.equal(
                 /<span\b/.test(content),
                 false,
                 `${file} must use <div> instead of <span> for overlay close/action wrapper`,
+            )
+        }
+        // Every static <x-ui::icon name="..."> must exist in the Lucide icon catalog
+        for (const match of content.matchAll(/<x-ui::icon\b[^>]*\bname=["']([a-z0-9-]+)["']/g)) {
+            assert.equal(
+                catalogIcons.has(match[1]),
+                true,
+                `${file} references unknown Lucide icon "${match[1]}"`,
+            )
+        }
+        // Delegator templates without @props must not enable @blaze(fold: true)
+        if (
+            isComponent &&
+            content.includes('@blaze(fold: true)') &&
+            !content.includes('@props') &&
+            /<x-ui::[a-z0-9.-]+[^>]*\{\{\s*\$attributes/.test(content)
+        ) {
+            assert.fail(
+                `${file} delegates $attributes to another <x-ui::*> without @props and must use @blaze instead of @blaze(fold: true)`,
             )
         }
     }
@@ -387,7 +552,9 @@ test('production package assembler bundles only Laravel runtime assets and exclu
         assert.equal(prodManifest['require-dev'], undefined)
         assert.equal(prodManifest['autoload-dev'], undefined)
         assert.equal(prodManifest.scripts, undefined)
+        assert.equal(existsSync(join(outDir, 'assets')), false)
         assert.equal(existsSync(join(outDir, 'resources/icons/catalog.php')), true)
+        assert.equal(existsSync(join(outDir, 'resources/boost/guidelines/core.blade.php')), true)
         assert.equal(
             existsSync(join(outDir, 'resources/boost/skills/esoboy-ui-development/SKILL.md')),
             true,

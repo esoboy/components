@@ -2,12 +2,6 @@
     "name": "@esoboy/ui",
     "private": true,
     "type": "module",
-    "exports": {
-        ".": "./dist/ui.js",
-        "./css": "./dist/ui.css",
-        "./editor": "./dist/editor.js",
-        "./editor/css": "./dist/editor.css"
-    },
     "scripts": {
         "build": "node scripts/build.js",
         "build:editor": "npm --prefix editor run build",
@@ -16,8 +10,8 @@
         "release": "node scripts/release.js",
         "test": "node --test tests/js/*.test.mjs",
         "test:browser": "node --test tests/Browser/*.test.mjs",
-        "format": "prettier --write --no-error-on-unmatched-pattern resources/css resources/js scripts tests/js tests/Browser",
-        "format:check": "prettier --check --no-error-on-unmatched-pattern resources/css resources/js scripts tests/js tests/Browser"
+        "format": "prettier --write --no-error-on-unmatched-pattern assets/css assets/js scripts tests/js tests/Browser",
+        "format:check": "prettier --check --no-error-on-unmatched-pattern assets/css assets/js scripts tests/js tests/Browser"
     },
     "devDependencies": {
         "@tailwindcss/node": "4.3.3",

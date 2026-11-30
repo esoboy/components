@@ -20,24 +20,16 @@ final readonly class ToastDispatcher
         ?string $toaster = null,
         ?string $position = null,
     ): string {
-        $toast = Toast::make($title, $description, $id);
-        if ($status !== null) {
-            $toast->status($status);
-        }
-        if ($duration !== null) {
-            $toast->duration($duration);
-        }
-        if ($variant !== null) {
-            $toast->variant($variant);
-        }
-        if ($toaster !== null) {
-            $toast->toaster($toaster);
-        }
-        if ($position !== null) {
-            $toast->position($position);
-        }
-
-        return $toast->dispatch($this->component);
+        return ToastMessage::fromOptions(
+            title: $title,
+            description: $description,
+            status: $status,
+            id: $id,
+            duration: $duration,
+            variant: $variant,
+            toaster: $toaster,
+            position: $position,
+        )->dispatch($this->component);
     }
 
     public function info(string $title, string $description = '', ?string $id = null, ?int $duration = null, ?string $toaster = null): string
@@ -62,12 +54,13 @@ final readonly class ToastDispatcher
 
     public function loading(string $title, string $description = '', ?string $id = null, ?string $toaster = null): string
     {
-        $toast = Toast::make($title, $description, $id)->loading();
-        if ($toaster !== null) {
-            $toast->toaster($toaster);
-        }
-
-        return $toast->dispatch($this->component);
+        return ToastMessage::fromOptions(
+            title: $title,
+            description: $description,
+            id: $id,
+            toaster: $toaster,
+            loading: true,
+        )->dispatch($this->component);
     }
 
     public function dismiss(string $id): void

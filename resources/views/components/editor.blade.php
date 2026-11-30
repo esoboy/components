@@ -17,15 +17,6 @@
     'toolbarCollapsed' => null,
     'maxlength' => null,
 ])
-@aware([
-    'id' => null,
-    'name' => null,
-    'errorKey' => null,
-    'errorBag' => 'default',
-    'invalid' => null,
-    'disabled' => false,
-    'required' => false,
-])
 @assets
     <link rel="stylesheet" href="{{ \Esoboy\Ui\Support\EditorAssets::url('editor.css') }}" data-navigate-once />
     <script src="{{ \Esoboy\Ui\Support\EditorAssets::url('editor.js') }}" defer data-navigate-once></script>
@@ -51,30 +42,17 @@
 
         return ctype_digit($trimmed) ? $trimmed.'px' : $trimmed;
     };
-    $resolvedMaxHeight = $normalizeCssHeight($maxHeight ?? $attributes->get('max-height'));
-    $resolvedMinHeight = $normalizeCssHeight($minHeight ?? $attributes->get('min-height'));
-    $rawToolbarCollapsed = $toolbarCollapsed ?? $attributes->get('toolbar-collapsed');
-    $resolvedToolbarCollapsed = $rawToolbarCollapsed !== null
-        ? (filter_var($rawToolbarCollapsed, FILTER_VALIDATE_BOOLEAN) ? 'true' : 'false')
+    $resolvedMaxHeight = $normalizeCssHeight($maxHeight);
+    $resolvedMinHeight = $normalizeCssHeight($minHeight);
+    $resolvedToolbarCollapsed = $toolbarCollapsed !== null
+        ? (filter_var($toolbarCollapsed, FILTER_VALIDATE_BOOLEAN) ? 'true' : 'false')
         : null;
-    $rawMaxLength = $maxlength ?? $attributes->get('maxlength');
-    $resolvedMaxLength = is_numeric($rawMaxLength) && (int) $rawMaxLength > 0 ? (int) $rawMaxLength : null;
+    $resolvedMaxLength = is_numeric($maxlength) && (int) $maxlength > 0 ? (int) $maxlength : null;
 
-    $field = \Esoboy\Ui\Support\FieldContext::resolve(
-        id: $id,
-        name: $name,
-        errorKey: $errorKey,
-        errorBag: $errorBag,
-        invalid: $invalid !== null ? (bool) $invalid : null,
-        disabled: (bool) $disabled,
-        required: (bool) $required,
-    );
-
-    $meta = \Esoboy\Ui\Support\UiAttributes::control(
+    $split = \Esoboy\Ui\Support\UiAttributes::splitControl(
         attributes: $attributes,
         slot: 'editor',
         size: 'md',
-        field: $field,
         extra: [
             'data-readonly' => $resolvedReadonly ? true : null,
             'data-input-type' => $resolvedInputType,
@@ -88,14 +66,13 @@
         ],
     );
 
-    $fieldId = is_string($meta['id'] ?? null) ? $meta['id'] : ($attributes->get('id') ?? $field?->id);
-    $isDisabled = ! empty($meta['data-disabled']);
-    $isInvalid = ! empty($meta['data-invalid']);
-    $isRequired = ! empty($meta['required']) || (bool) $attributes->get('required', false);
-    $describedBy = is_string($meta['aria-describedby'] ?? null) ? $meta['aria-describedby'] : $attributes->get('aria-describedby');
+    $fieldId = $split['id'];
+    $isDisabled = $split['disabled'];
+    $isInvalid = $split['invalid'];
+    $isRequired = $split['required'];
+    $describedBy = $split['describedBy'];
     $labelledBy = $attributes->get('aria-labelledby');
     $errorMessageId = $attributes->get('aria-errormessage');
-
     $explicitLang = $attributes->get('lang');
     $explicitAriaLabel = $attributes->get('aria-label');
 
@@ -113,7 +90,7 @@
 
     $config = \Illuminate\Support\Js::from([
         'value' => (string) ($value ?? ''),
-        'editorId' => is_string($fieldId) ? $fieldId : null,
+        'editorId' => $fieldId,
         'disabled' => $isDisabled,
         'readonly' => $resolvedReadonly,
         'required' => $isRequired,
@@ -125,17 +102,11 @@
         'hasUploadListener' => $hasUploadListener,
         'hasMediaListener' => $hasMediaListener,
     ]);
-
-    $outerMeta = $meta;
-    unset($outerMeta['id'], $outerMeta['name'], $outerMeta['required'], $outerMeta['disabled']);
-    if ($isRequired) {
-        $outerMeta['data-required'] = true;
-    }
 @endphp
 <div
     x-data="uiEditor({{ $config }})"
     x-modelable="value"
-    {{ $attributes->except([...(\Esoboy\Ui\Support\UiAttributes::INTERNAL_CONTROL_ATTRS), 'id', 'name', 'lang', 'max-height', 'min-height', 'toolbar-collapsed', 'maxlength', 'required', 'disabled', 'readonly', 'aria-label', 'aria-labelledby', 'aria-errormessage'])->merge($outerMeta) }}
+    {{ $attributes->except([...$split['rootExcept'], 'lang', 'readonly', 'aria-label', 'aria-labelledby', 'aria-errormessage'])->merge($split['root']) }}
 >
     @isset($toolbar)
         <div data-slot="editor-external-toolbar">{{ $toolbar }}</div>

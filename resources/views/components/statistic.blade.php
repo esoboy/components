@@ -1,4 +1,4 @@
-@blaze
+@blaze(fold: true)
 @props([
     'label' => null,
     'value' => null,
@@ -11,14 +11,14 @@
     'status' => null,
 ])
 @php
-    $sizeValue = \Esoboy\Ui\Support\ComponentSize::resolve($size, 'md', \Esoboy\Ui\Support\ComponentSize::TYPOGRAPHY);
-    $statusValue = \Esoboy\Ui\Support\ComponentStatus::resolve($status);
     $dir = in_array($trendDirection, ['up', 'down', 'neutral'], true) ? $trendDirection : null;
-    $meta = array_filter([
-        'data-slot' => 'statistic',
-        'data-size' => $sizeValue,
-        'data-status' => $statusValue,
-    ], static fn (mixed $v): bool => $v !== null);
+    $meta = \Esoboy\Ui\Support\UiAttributes::slot(
+        slot: 'statistic',
+        size: $size,
+        status: $status,
+        defaultSize: 'md',
+        allowedSizes: \Esoboy\Ui\Support\ComponentSize::TYPOGRAPHY,
+    );
 @endphp
 <div {{ $attributes->merge($meta) }}>
     @if ($label !== null)

@@ -45,24 +45,16 @@ final class Toast
         ?string $toaster = null,
         ?string $position = null,
     ): string {
-        $toast = self::make($title, $description, $id);
-        if ($status !== null) {
-            $toast->status($status);
-        }
-        if ($duration !== null) {
-            $toast->duration($duration);
-        }
-        if ($variant !== null) {
-            $toast->variant($variant);
-        }
-        if ($toaster !== null) {
-            $toast->toaster($toaster);
-        }
-        if ($position !== null) {
-            $toast->position($position);
-        }
-
-        return $toast->flash();
+        return ToastMessage::fromOptions(
+            title: $title,
+            description: $description,
+            status: $status,
+            id: $id,
+            duration: $duration,
+            variant: $variant,
+            toaster: $toaster,
+            position: $position,
+        )->flash();
     }
 
     public static function info(string $title, string $description = '', ?string $id = null, ?int $duration = null, ?string $toaster = null): string
@@ -87,12 +79,13 @@ final class Toast
 
     public static function loading(string $title, string $description = '', ?string $id = null, ?string $toaster = null): string
     {
-        $toast = self::make($title, $description, $id)->loading();
-        if ($toaster !== null) {
-            $toast->toaster($toaster);
-        }
-
-        return $toast->flash();
+        return ToastMessage::fromOptions(
+            title: $title,
+            description: $description,
+            id: $id,
+            toaster: $toaster,
+            loading: true,
+        )->flash();
     }
 
     /**

@@ -9,41 +9,32 @@
     'placeholder' => null,
     'emptyText' => null,
 ])
-@aware([
-    'id' => null,
-    'name' => null,
-    'errorKey' => null,
-    'errorBag' => 'default',
-    'invalid' => null,
-    'disabled' => false,
-    'required' => false,
-])
 @php
-    $field = \Esoboy\Ui\Support\FieldContext::resolve(id: $id, name: $name, errorKey: $errorKey, errorBag: $errorBag, invalid: $invalid !== null ? (bool) $invalid : null, disabled: (bool) $disabled, required: (bool) $required);
-    $meta = \Esoboy\Ui\Support\UiAttributes::control(attributes: $attributes, slot: 'mentions', size: $size, field: $field);
-    $fieldId = is_string($meta['id'] ?? null) ? $meta['id'] : null;
-    $describedBy = is_string($meta['aria-describedby'] ?? null) ? $meta['aria-describedby'] : null;
-    $isInvalid = ! empty($meta['data-invalid']);
-    $isDisabled = ! empty($meta['data-disabled']);
-    $isRequired = ! empty($meta['required']) || (bool) $attributes->get('required', false);
+    $split = \Esoboy\Ui\Support\UiAttributes::splitControl(attributes: $attributes, slot: 'mentions', size: $size);
+    $fieldId = $split['id'];
+    $describedBy = $split['describedBy'];
+    $isInvalid = $split['invalid'];
+    $isDisabled = $split['disabled'];
+    $isRequired = $split['required'];
     $config = \Illuminate\Support\Js::from([
         'value' => (string) ($value ?? ''),
         'trigger' => (string) $trigger,
         'remote' => (bool) $remote,
         'debounce' => (int) $debounce,
+        'disabled' => $isDisabled,
+        'required' => $isRequired,
     ]);
-    unset($meta['name'], $meta['id'], $meta['required'], $meta['disabled'], $meta['aria-describedby']);
 @endphp
 <div
     x-data="uiMentions({{ $config }})"
     x-modelable="value"
     x-on:click.outside="close()"
-    {{ $attributes->except([...(\Esoboy\Ui\Support\UiAttributes::INTERNAL_CONTROL_ATTRS), 'name', 'id', 'required', 'disabled'])->merge($meta) }}
+    {{ $attributes->except($split['rootExcept'])->merge($split['root']) }}
 >
     <textarea
         x-ref="textarea"
         data-slot="textarea"
-        data-size="{{ $meta['data-size'] }}"
+        data-size="{{ $split['root']['data-size'] }}"
         rows="{{ (int) $rows }}"
         x-model="value"
         x-on:input="onInput($event)"
@@ -61,6 +52,7 @@
         popover="manual"
         role="listbox"
         x-anchor.bottom-start.offset.6.fixed="$refs.textarea"
+        x-on:pointermove="onListPointerMove($event)"
         data-slot="mentions-content"
     >
         {{ $slot }}

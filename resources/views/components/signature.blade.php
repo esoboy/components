@@ -14,32 +14,14 @@
     'placeholder' => null,
     'showToolbar' => true,
 ])
-@aware([
-    'id' => null,
-    'name' => null,
-    'errorKey' => null,
-    'errorBag' => 'default',
-    'invalid' => null,
-    'disabled' => false,
-    'required' => false,
-])
 @php
-    $field = \Esoboy\Ui\Support\FieldContext::resolve(
-        id: $id,
-        name: $name,
-        errorKey: $errorKey,
-        errorBag: $errorBag,
-        invalid: $invalid !== null ? (bool) $invalid : null,
-        disabled: (bool) $disabled,
-        required: (bool) $required,
-    );
     $meta = \Esoboy\Ui\Support\UiAttributes::control(
         attributes: $attributes,
         slot: 'signature',
         size: 'md',
-        field: $field,
     );
     $isDisabled = ! empty($meta['data-disabled']);
+    $isRequired = ! empty($meta['required']) || (bool) $attributes->get('required', false);
     $config = \Illuminate\Support\Js::from([
         'strokeColor' => is_string($strokeColor) && trim($strokeColor) !== '' ? trim($strokeColor) : null,
         'backgroundColor' => is_string($backgroundColor) && trim($backgroundColor) !== '' ? trim($backgroundColor) : null,
@@ -53,8 +35,12 @@
         'trim' => (bool) $trim,
         'trimPadding' => (float) $trimPadding,
         'disabled' => $isDisabled,
+        'required' => $isRequired,
     ]);
     unset($meta['name'], $meta['required'], $meta['disabled']);
+    if ($isRequired) {
+        $meta['data-required'] = true;
+    }
 @endphp
 <div
     x-data="uiSignature({{ $config }})"

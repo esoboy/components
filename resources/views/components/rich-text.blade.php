@@ -1,10 +1,15 @@
-@blaze
+@blaze(fold: true)
 @props([
     'size' => 'md',
 ])
 @php
-    $sizeValue = \Esoboy\Ui\Support\ComponentSize::resolve($size, 'md', ['sm', 'md', 'lg']);
+    $meta = \Esoboy\Ui\Support\UiAttributes::slot(
+        slot: 'rich-text',
+        size: $size,
+        defaultSize: 'md',
+        allowedSizes: ['sm', 'md', 'lg'],
+    );
 @endphp
-<div {{ $attributes->merge(['data-slot' => 'rich-text', 'data-size' => $sizeValue]) }}>
+<div {{ $attributes->merge($meta) }}>
     {{ $slot }}
 </div>

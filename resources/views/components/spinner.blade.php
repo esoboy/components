@@ -3,6 +3,7 @@
     'size' => 'md',
     'status' => null,
     'label' => null,
+    'decorative' => false,
 ])
 @php
     $meta = \Esoboy\Ui\Support\UiAttributes::slot(
@@ -12,6 +13,9 @@
         defaultSize: 'md',
         allowedSizes: \Esoboy\Ui\Support\ComponentSize::MEDIA,
     );
+    $a11y = $decorative
+        ? ['aria-hidden' => 'true']
+        : ['role' => 'status', 'aria-label' => $label ?? __('ui::ui.loading')];
 @endphp
 <svg
     {{ $attributes->merge([
@@ -23,7 +27,6 @@
         'stroke-width' => '2',
         'stroke-linecap' => 'round',
         'stroke-linejoin' => 'round',
-        'role' => 'status',
-        'aria-label' => $label ?? __('ui::ui.loading'),
+        ...$a11y,
     ]) }}
 >{!! \Esoboy\Ui\Support\Icons::svg('loader-circle') ?? '' !!}</svg>

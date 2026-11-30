@@ -9,11 +9,10 @@
     'icon' => null,
 ])
 @php
-    $statusValue = \Esoboy\Ui\Support\ComponentStatus::resolve($status);
     $resolvedIcon = $icon ?? match (true) {
         is_string($type) && str_starts_with($type, 'image/') => 'image',
         is_string($type) && str_starts_with($type, 'video/') => 'film',
-        is_string($type) && str_starts_with($type, 'audio/') => 'music',
+        is_string($type) && str_starts_with($type, 'audio/') => 'file-music',
         is_string($type) && str_contains($type, 'pdf') => 'file-text',
         default => 'paperclip',
     };
@@ -21,17 +20,14 @@
     if (is_numeric($fileSize)) {
         $bytes = (float) $fileSize;
         $formattedSize = match (true) {
-            $bytes >= 1_048_576 => number_format($bytes / 1_048_576, 1) . ' MB',
-            $bytes >= 1_024 => number_format($bytes / 1_024, 1) . ' KB',
-            default => ((int) $bytes) . ' B',
+            $bytes >= 1_048_576 => number_format($bytes / 1_048_576, 1).' MB',
+            $bytes >= 1_024 => number_format($bytes / 1_024, 1).' KB',
+            default => ((int) $bytes).' B',
         };
     } elseif (is_string($fileSize) && $fileSize !== '') {
         $formattedSize = $fileSize;
     }
-    $meta = array_filter([
-        'data-slot' => 'attachment',
-        'data-status' => $statusValue,
-    ], static fn (mixed $v): bool => $v !== null);
+    $meta = \Esoboy\Ui\Support\UiAttributes::slot(slot: 'attachment', status: $status);
 @endphp
 <div {{ $attributes->merge($meta) }}>
     <div data-slot="attachment-thumb">

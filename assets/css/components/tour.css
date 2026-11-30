@@ -1,0 +1,88 @@
+@layer components {
+    [data-slot='tour-trigger'] {
+        display: inline-flex;
+    }
+
+    [data-slot='tour-steps'] {
+        display: none;
+    }
+
+    [data-slot='tour-backdrop'] {
+        position: fixed;
+        inset: 0;
+        z-index: var(--z-tour);
+        pointer-events: auto;
+        background-color: transparent;
+    }
+
+    [data-slot='tour-backdrop'][data-no-target] {
+        background-color: var(--color-overlay);
+    }
+
+    [data-slot='tour-spotlight'] {
+        position: fixed;
+        z-index: calc(var(--z-tour) + 1);
+        border-radius: var(--radius-control);
+        box-shadow:
+            0 0 0 2px var(--color-primary),
+            0 0 0 9999px var(--color-overlay);
+        pointer-events: none;
+        transition:
+            top var(--duration-normal) var(--ease-ui),
+            left var(--duration-normal) var(--ease-ui),
+            width var(--duration-normal) var(--ease-ui),
+            height var(--duration-normal) var(--ease-ui);
+    }
+
+    [data-slot='tour-card'] {
+        position: fixed;
+        z-index: calc(var(--z-tour) + 2);
+        width: 18.75rem;
+        max-width: calc(100vw - 2rem);
+        padding: 1rem;
+        border-radius: var(--radius-panel);
+        background-color: var(--color-popover);
+        color: var(--color-foreground);
+        box-shadow: var(--ui-surface-ring), var(--shadow-dialog);
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+    }
+
+    [data-slot='tour-card'][data-no-target] {
+        inset: 0;
+        margin: auto;
+        height: fit-content;
+    }
+
+    [data-slot='tour-title'] {
+        font-size: var(--text-control);
+        font-weight: 500;
+    }
+
+    [data-slot='tour-description'] {
+        font-size: var(--text-control);
+        line-height: 1.5;
+        color: var(--color-muted-foreground);
+    }
+
+    [data-slot='tour-footer'] {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5rem;
+        padding-block-start: 0.5rem;
+    }
+
+    [data-slot='tour-progress'] {
+        font-size: var(--text-control-xs);
+        font-variant-numeric: tabular-nums;
+        color: var(--color-muted-foreground);
+    }
+
+    [data-slot='tour-actions'] {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.375rem;
+    }
+}

@@ -6,7 +6,7 @@ metadata:
   author: esoboy
 ---
 
-# Esoboy UI 2.0
+# Esoboy UI 2.1
 
 使用公共 Blade 标签 `<x-ui::组件名>`，子部件写作 `<x-ui::组件名.部件名>`。按组件名查找可运行示例：[组件示例](references/components.md)。
 
@@ -28,7 +28,7 @@ metadata:
 
 - 全部组件默认样式均位于 `@layer components`，完全零类名选择器（无 `.ui-*`、无 `.dark` 假设、无 `@apply`），通过 `[data-slot="..."]` 与 `data-*` 状态属性驱动。
 - 直接在组件标签上传递 Tailwind 工具类（`class="..."`）即可按 CSS 层叠顺序稳定覆盖默认样式，无需 `tailwind-merge`。
-- 主题定制直接在宿主 `@theme` 中覆盖分层短语义令牌：表面层级（`--color-background` / `--color-surface` / `--color-surface-subtle` / `--color-popover`）、文本层级（`--color-foreground` / `--color-foreground-secondary` / `--color-muted-foreground` / `--color-disabled-foreground`）、交互填充（`--color-fill-subtle` / `--color-fill` / `--color-fill-hover` / `--color-fill-strong`）、边框层级（`--color-border-subtle` / `--color-border` / `--color-border-strong` / `--color-border-emphasis`）、主色（`--color-primary` / `-hover` / `-active` / `-foreground`）、Arco 校准的 8 角色状态令牌（`--color-{neutral|info|success|warning|danger}[-hover|-active|-foreground|-subtle|-subtle-hover|-border|-text]`）、遮罩与媒体色（`--color-overlay*`、`--color-media-*`）以及尺度/阴影/圆角令牌（`--height-control-md`、`--radius-control`、`--radius-panel`、`--shadow-popover` 等）；组件库暗色覆盖完全通过 `:root, :host { @variant dark { ... } }` 跟随宿主 `@custom-variant dark`。
+- 主题定制直接在宿主 `@theme` 中覆盖分层短语义令牌：表面层级（`--color-background` / `--color-surface` / `--color-surface-subtle` / `--color-control` / `--color-control-hover` / `--color-popover` / `--color-tooltip` / `--color-tooltip-foreground`）、文本层级（`--color-foreground` / `--color-foreground-secondary` / `--color-muted-foreground` / `--color-disabled-foreground`）、交互填充（`--color-fill-subtle` / `--color-fill` / `--color-fill-hover` / `--color-fill-strong`）、边框层级（`--color-border-subtle` / `--color-border` / `--color-border-strong` / `--color-border-emphasis`）、统一的 6×8 基色→衍生角色色板（`--color-{primary|neutral|info|success|warning|danger}[-hover|-active|-foreground|-subtle|-subtle-hover|-border|-text]`，仅修改基色及可选 `-foreground` 即可在亮/暗双模式下自动派生整套色系且支持单点覆写任意衍生角色）、遮罩与媒体色（`--color-overlay*`、`--color-media-*`）以及尺度/阴影/圆角/层级令牌（`--height-control-md`、`--radius-control`、`--radius-panel`、`--shadow-popover`、`--z-toast` 等）；组件库暗色覆盖完全通过 `:root, :host { @variant dark { ... } }` 跟随宿主 `@custom-variant dark`。
 
 ### JS（零依赖 Alpine 插件）
 
@@ -57,21 +57,21 @@ Alpine.plugin(ui)
   - 表面控件（`button`、`badge`、`alert`、`toast`、`bubble`、`marker`、`item`、`toggle`、`toggle-group`）：从共享表面集合 `default` | `secondary` | `outline` | `ghost` | `link` 中选取子集；
   - 布局与导航变体：`tabs.list` 使用 `default` | `line`，`sidebar` 使用 `sidebar` | `floating` | `inset`；
   - 媒体与字段变体：`empty.media` 使用 `default` | `icon`，`item.media` 使用 `default` | `icon` | `image`，`field.legend` 使用 `default` | `label`。
-- **`status`**：固定为 `neutral` | `info` | `success` | `warning` | `danger` 五种，与 `variant` 正交组合，例如删除按钮写作 `<x-ui::button variant="outline" status="danger">删除</x-ui::button>`。
+- **`status`**：固定为 `neutral` | `info` | `success` | `warning` | `danger` 五种，与 `variant` 正交组合，例如删除按钮写作 `<x-ui::button variant="outline" status="danger">删除</x-ui::button>`；`toggle`、`toggle-group`、`item` 不接收 `status` 属性。
 - **`state`**：工作流进度与执行态专用属性，输出 `data-state`，避免占用 `status`：
   - `steps.item`：`state="complete|current|error|upcoming"`（留空时由父容器 `current` 自动推算）；
-  - `trace.line` / `trace.step`：`state="pending|running|error"`。
+  - `trace.line` / `trace.step`：`state="pending|running|completed|error"`。
 
 ### `size`（统一尺寸刻度）
 
-全库禁用 `default`、`base`、`normal` 作为尺寸值，默认均为 `md`：
+全库禁用 `default`、`base`、`normal` 作为尺寸值，默认值为 `md`（`alert-dialog.content` 与 `sheet.content` 默认 `sm`）；`button-group` 与 `drawer.content` 不接收 `size` 属性（按钮组尺寸写在子级 `<x-ui::button>` 上）：
 
 | 组件族 | 允许档位 | 典型组件 |
 | --- | --- | --- |
-| 表单与基础控件 (`CONTROL`) | `xs`, `sm`, `md`, `lg` | `input`, `textarea`, `select`, `combobox`, `date-picker`, `file-upload`, `checkbox`, `switch`, `badge`, `tabs`, `pagination`, `data-table`, `progress` |
-| 按钮 (`BUTTON`) | `xs`, `sm`, `md`, `lg`, `icon-xs`, `icon-sm`, `icon`, `icon-lg` | `button`, `button-group`, `toggle`, `toggle-group` |
+| 表单与基础控件 (`CONTROL`) | `xs`, `sm`, `md`, `lg` | `input`, `textarea`, `select`, `combobox`, `date-picker`, `file-upload`, `checkbox`, `switch`, `badge`, `tabs`, `steps`, `pagination`, `data-table`, `progress` |
+| 按钮 (`BUTTON`) | `xs`, `sm`, `md`, `lg`, `icon-xs`, `icon-sm`, `icon`, `icon-lg` | `button`, `toggle`, `toggle-group` |
 | 媒体 (`MEDIA`) | `xs`, `sm`, `md`, `lg`, `xl`, `2xl` | `icon`, `avatar`, `spinner`, `qr-code` |
-| 容器与弹层 (`CONTAINER`) | `xs`, `sm`, `md`, `lg`, `xl`, `2xl`, `full` | `dialog.content`, `alert-dialog.content`, `sheet.content`, `drawer.content` |
+| 容器与弹层 (`CONTAINER`) | `xs`, `sm`, `md`, `lg`, `xl`, `2xl`, `full` | `dialog.content`, `alert-dialog.content`, `sheet.content` |
 | 排版 (`TYPOGRAPHY`) | `xs`, `sm`, `md`, `lg`, `xl`, `2xl`, `3xl`, `4xl` | `heading`, `text`, `statistic` |
 
 非尺寸语义不得复用 `size`（例如 `attachment` 使用 `file-size`）。
@@ -99,10 +99,10 @@ Alpine.plugin(ui)
 </form>
 ```
 
-- **纯 Livewire 4 表单模型**：`<x-ui::field>` 与全部表单控件（含 `toggle`、`toggle-group`、`file-upload`、`editor` 与全部复合控件）专为 Livewire 4 表单设计，统一通过 `wire:model` / `wire:model.live` / `wire:model.blur`（复合控件内部经 Alpine `x-modelable`）双向绑定，表单提交、校验与重置完全交由 Livewire `$this->validate()`、`$errors` 与 `$this->reset()` 驱动，不渲染原生 HTTP 提交隐藏域 `<input type="hidden">`，也不使用 `old()` 回显或拦截原生表单 `submit`/`reset`。
-- **Field `@aware` 上下文**：`<x-ui::field name="..." required disabled>` 自动向内部 `field.label`、`field.description`、`field.error` 及所有表单控件透传 `id`、`name`、`errorKey`、`errorBag`、`invalid`、`disabled`、`required` 与 `aria-describedby`，按 `error-key` → `name` → `wire:model` → `fieldName` 自动检测 Laravel `$errors` 输出 `data-invalid` 与 `aria-invalid="true"`。未指定 `id`/`name`/`errorKey` 的匿名 Field 不会生成重复 DOM ID，未渲染的描述/错误槽自动从 `aria-describedby` 中剥离。
+- **纯 Livewire 4 表单模型与统一 `change` 事件**：`<x-ui::field>` 与全部表单控件（含 `toggle`、`toggle-group`、`file-upload`、`editor` 与全部复合控件）专为 Livewire 4 表单设计，统一通过 `wire:model` / `wire:model.live` / `wire:model.blur`（复合控件内部经 Alpine `x-modelable`）双向绑定，值变更时统一向外派发 `change` 事件（使用 `x-on:change` 监听，内部子输入框已隔离不冒泡泄露）；表单提交、校验与重置完全交由 Livewire `$this->validate()`、`$errors` 与 `$this->reset()` 驱动，不渲染原生 HTTP 提交隐藏域 `<input type="hidden">`，也不使用 `old()` 回显或拦截原生表单 `submit`/`reset`。
+- **Field 作用域上下文（`FieldContext` 栈）**：`<x-ui::field name="..." required disabled>` 通过作用域栈自动向内部 `field.label`、`field.description`、`field.error` 及所有表单控件透传 `id`、`name`、`errorKey`、`errorBag`、`invalid`、`disabled`、`required` 与 `aria-describedby`（不会因外层非 Field 组件属性发生泄露），按 `error-key` → `name` → `wire:model` → `fieldName` 自动检测 Laravel `$errors` 输出 `data-invalid` 与 `aria-invalid="true"`。未指定 `id`/`name`/`errorKey` 的匿名 Field 不会生成重复 DOM ID，未渲染的描述/错误槽自动从 `aria-describedby` 中剥离。
 - **问卷步进必填校验**：`<x-ui::questionnaire>` 分步向导在切换下一步前通过轻量 `bindStepValidation()` 检查当前步骤的必填控件并聚焦缺失项。
-- **统一 `<div>` Trigger 与关闭包装布局**：所有组件 trigger 与弹层关闭/动作包装器（`dialog.close`、`drawer.close`、`sheet.close`、`alert-dialog.action/cancel`、`toast.close`）统一使用 `<div>` 容器，实际内部交互元素由宿主决定；选择器/日期时间类控件支持可选 `<x-slot:trigger>`，清除按钮为独立可键盘聚焦 `<button type="button" data-slot="select-clear">`。
+- **统一 `<div>` Trigger 与关闭包装布局**：所有组件 trigger 与弹层关闭/动作包装器（`dialog.close`、`drawer.close`、`sheet.close`、`popover.close`、`alert-dialog.action/cancel`、`toast.close`）统一使用 `<div>` 容器，实际内部交互元素由宿主决定；选择器/日期时间类控件支持可选 `<x-slot:trigger>`，清除按钮为独立可键盘聚焦 `<button type="button" data-slot="select-clear">`。
 
 ## 组合式插槽 vs 结构化数据组件
 

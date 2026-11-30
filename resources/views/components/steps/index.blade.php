@@ -6,7 +6,7 @@
 ])
 @php
     $dir = $orientation === 'vertical' ? 'vertical' : 'horizontal';
-    $sizeValue = \Esoboy\Ui\Support\ComponentSize::resolve($size, 'md', ['sm', 'md']);
+    $sizeValue = \Esoboy\Ui\Support\ComponentSize::resolve($size, 'md', ['sm', 'md', 'lg']);
 @endphp
 <ol {{ $attributes->merge(['data-slot' => 'steps', 'data-orientation' => $dir, 'data-size' => $sizeValue]) }}>
     {{ $slot }}

@@ -1,6 +1,6 @@
-# Esoboy UI 2.0 组件示例速查
+# Esoboy UI 2.1 组件示例速查
 
-按功能分组提供全部 `<x-ui::*>` 组件的典型 2.0.0 用法。完整 prop 列表见 `vendor/esoboy/ui/resources/views/components/`。
+按功能分组提供全部 `<x-ui::*>` 组件的典型 2.1.0 用法。完整 prop 列表见 `vendor/esoboy/ui/resources/views/components/`。
 
 ## 1. 基础、排版与反馈
 
@@ -10,9 +10,9 @@
 <x-ui::button variant="outline" status="danger" wire:click="delete" loading>删除</x-ui::button>
 <x-ui::button href="/dashboard" wire:navigate variant="link">返回控制台</x-ui::button>
 
-<x-ui::button-group size="sm">
-    <x-ui::button variant="outline">列表</x-ui::button>
-    <x-ui::button variant="outline">卡片</x-ui::button>
+<x-ui::button-group>
+    <x-ui::button variant="outline" size="sm">列表</x-ui::button>
+    <x-ui::button variant="outline" size="sm">卡片</x-ui::button>
 </x-ui::button-group>
 
 {{-- Badge / Heading / Text / Statistic / Kbd / Icon / Spinner / Skeleton / Separator --}}
@@ -76,14 +76,16 @@
                 <x-ui::number-input wire:model="quantity" :min="1" :max="99" />
             </x-ui::field>
 
-            <x-ui::field name="plan" required>
-                <x-ui::field.label>套餐</x-ui::field.label>
-                <x-ui::radio-group>
-                    <x-ui::label><x-ui::radio-group.item wire:model="plan" value="free" /> 免费版</x-ui::label>
-                    <x-ui::label><x-ui::radio-group.item wire:model="plan" value="pro" /> 专业版</x-ui::label>
-                </x-ui::radio-group>
-                <x-ui::field.error />
-            </x-ui::field>
+            <x-ui::field.set>
+                <x-ui::field.legend variant="label">套餐</x-ui::field.legend>
+                <x-ui::field name="plan" required>
+                    <x-ui::radio-group>
+                        <x-ui::label><x-ui::radio-group.item wire:model="plan" value="free" /> 免费版</x-ui::label>
+                        <x-ui::label><x-ui::radio-group.item wire:model="plan" value="pro" /> 专业版</x-ui::label>
+                    </x-ui::radio-group>
+                    <x-ui::field.error />
+                </x-ui::field>
+            </x-ui::field.set>
 
             <x-ui::label><x-ui::checkbox wire:model="remember" /> 记住登录状态</x-ui::label>
             <x-ui::label><x-ui::switch wire:model="notify" /> 开启消息通知</x-ui::label>
@@ -110,7 +112,7 @@
 <x-ui::input-otp :length="6" wire:model="code" />
 <x-ui::tags-input wire:model="tags" placeholder="回车添加标签" />
 <x-ui::color-picker wire:model="brandColor" />
-<x-ui::rating :max="5" allow-half wire:model="score" />
+<x-ui::rating :max="5" wire:model="score" />
 <x-ui::slider :min="0" :max="1000" range wire:model="priceRange" />
 
 <x-ui::field name="align">
@@ -131,11 +133,16 @@
     <x-ui::mentions.item value="alice" label="Alice" />
 </x-ui::mentions>
 
-<x-ui::questionnaire x-on:complete="$wire.submitSurvey()">
-    <x-ui::questionnaire.question title="满意度" required>
-        <x-ui::rating wire:model="q1" required />
-    </x-ui::questionnaire.question>
-</x-ui::questionnaire>
+<form wire:submit="submitSurvey">
+    <x-ui::questionnaire>
+        <x-ui::questionnaire.question title="满意度">
+            <x-ui::rating wire:model="q1" required />
+        </x-ui::questionnaire.question>
+        <x-slot:submit>
+            <x-ui::button type="submit" size="sm" loading>提交问卷</x-ui::button>
+        </x-slot:submit>
+    </x-ui::questionnaire>
+</form>
 ```
 
 ## 3. 选择器与日期时间
@@ -382,7 +389,7 @@
     </x-ui::navigation-menu.list>
 </x-ui::navigation-menu>
 
-{{-- Tabs / Collapsible / ScrollArea / Resizable / Sidebar --}}
+{{-- Tabs / Accordion / Collapsible / ScrollArea / Resizable / Sidebar --}}
 <x-ui::tabs value="general">
     <x-ui::tabs.list variant="line">
         <x-ui::tabs.trigger value="general">通用</x-ui::tabs.trigger>
@@ -391,6 +398,17 @@
     <x-ui::tabs.content value="general">通用配置</x-ui::tabs.content>
     <x-ui::tabs.content value="security">安全配置</x-ui::tabs.content>
 </x-ui::tabs>
+
+<x-ui::accordion value="billing">
+    <x-ui::accordion.item value="billing">
+        <x-ui::accordion.trigger>计费方式</x-ui::accordion.trigger>
+        <x-ui::accordion.content>支持按月与按年订阅。</x-ui::accordion.content>
+    </x-ui::accordion.item>
+    <x-ui::accordion.item value="refund">
+        <x-ui::accordion.trigger>退款政策</x-ui::accordion.trigger>
+        <x-ui::accordion.content>14 天内支持全额退款。</x-ui::accordion.content>
+    </x-ui::accordion.item>
+</x-ui::accordion>
 
 <x-ui::collapsible>
     <x-ui::collapsible.trigger><x-ui::button variant="ghost" size="sm">展开高级选项</x-ui::button></x-ui::collapsible.trigger>
@@ -419,7 +437,7 @@
     </x-ui::sidebar>
     <x-ui::sidebar.inset>
         <x-ui::sidebar.trigger />
-        <main>页面主体</main>
+        <div>页面主体</div>
     </x-ui::sidebar.inset>
 </x-ui::sidebar.provider>
 
@@ -479,7 +497,7 @@
     </x-ui::drawer.content>
 </x-ui::drawer>
 
-{{-- Popover / HoverCard / Tooltip / DropdownMenu / Tour --}}
+{{-- Popover / HoverCard / Tooltip / DropdownMenu / ContextMenu / Menubar / Command / Tour --}}
 <x-ui::popover>
     <x-ui::popover.trigger><x-ui::button variant="outline">快速设置</x-ui::button></x-ui::popover.trigger>
     <x-ui::popover.content side="bottom" align="start">
@@ -487,6 +505,7 @@
             <x-ui::popover.title>显示密度</x-ui::popover.title>
             <x-ui::popover.description>调整表格行高。</x-ui::popover.description>
         </x-ui::popover.header>
+        <x-ui::popover.close><x-ui::button size="xs" variant="outline">完成</x-ui::button></x-ui::popover.close>
     </x-ui::popover.content>
 </x-ui::popover>
 
@@ -509,6 +528,37 @@
     </x-ui::dropdown-menu.content>
 </x-ui::dropdown-menu>
 
+<x-ui::context-menu>
+    <x-ui::context-menu.trigger><div>在此区域右键打开上下文菜单</div></x-ui::context-menu.trigger>
+    <x-ui::context-menu.content>
+        <x-ui::context-menu.item wire:click="rename">重命名</x-ui::context-menu.item>
+        <x-ui::context-menu.separator />
+        <x-ui::context-menu.item status="danger" wire:click="delete">删除</x-ui::context-menu.item>
+    </x-ui::context-menu.content>
+</x-ui::context-menu>
+
+<x-ui::menubar>
+    <x-ui::menubar.menu>
+        <x-ui::menubar.trigger>文件</x-ui::menubar.trigger>
+        <x-ui::menubar.content>
+            <x-ui::menubar.item wire:click="create">新建<x-ui::menubar.shortcut>⌘N</x-ui::menubar.shortcut></x-ui::menubar.item>
+            <x-ui::menubar.separator />
+            <x-ui::menubar.checkbox-item :checked="$autoSave" wire:click="toggleAutoSave">自动保存</x-ui::menubar.checkbox-item>
+        </x-ui::menubar.content>
+    </x-ui::menubar.menu>
+</x-ui::menubar>
+
+<x-ui::command>
+    <x-ui::command.input placeholder="搜索命令或页面..." />
+    <x-ui::command.list>
+        <x-ui::command.empty>未找到匹配项</x-ui::command.empty>
+        <x-ui::command.group heading="快捷跳转">
+            <x-ui::command.item value="dashboard" href="/dashboard" wire:navigate>仪表盘</x-ui::command.item>
+            <x-ui::command.item value="settings" href="/settings" wire:navigate>系统设置</x-ui::command.item>
+        </x-ui::command.group>
+    </x-ui::command.list>
+</x-ui::command>
+
 <x-ui::tour>
     <x-slot:trigger><x-ui::button variant="outline" size="sm">功能引导</x-ui::button></x-slot:trigger>
     <x-ui::tour.step target="#search-bar" title="全局检索" description="使用快捷键快速跳转任意页面。" />
@@ -519,8 +569,18 @@
 ## 8. Toast 通知（Livewire 4 与 Session Flash）
 
 ```blade
-{{-- 布局中放置一次 --}}
+{{-- 布局中放置一次动态容器 --}}
 <x-ui::toaster position="bottom-right" />
+
+{{-- 静态声明式 Toast 卡片 --}}
+<x-ui::toast status="success" variant="outline">
+    <x-ui::toast.icon><x-ui::icon name="circle-check" size="md" /></x-ui::toast.icon>
+    <x-ui::toast.content>
+        <x-ui::toast.title>同步完成</x-ui::toast.title>
+        <x-ui::toast.description>已更新 12 条记录。</x-ui::toast.description>
+    </x-ui::toast.content>
+    <x-ui::toast.close><x-ui::button variant="ghost" size="icon-xs" aria-label="关闭"><x-ui::icon name="x" size="xs" /></x-ui::button></x-ui::toast.close>
+</x-ui::toast>
 ```
 
 ```php
@@ -555,13 +615,28 @@ return redirect()->route('settings');
     {!! $sanitizedHtml !!}
 </x-ui::rich-text>
 
-{{-- CodeBlock / QrCode / Attachment / Image / Cropper / Signature --}}
+{{-- CodeBlock / QrCode / Attachment / Image --}}
 <x-ui::code-block language="php" title="routes/web.php">{{ $snippet }}</x-ui::code-block>
 <x-ui::qr-code :value="$inviteUrl" level="M" size="lg" caption="扫码加入" />
 <x-ui::attachment name="report.pdf" file-size="2.4 MB" type="application/pdf" href="/downloads/report.pdf" />
 <x-ui::image src="/banner.jpg" alt="宣传图" fit="cover" radius="lg" ratio="16 / 9" />
-<x-ui::cropper :src="$photoUrl" aspect-ratio="1:1" shape="circle" wire:model="avatarData" />
-<x-ui::signature trim wire:model="signatureData" />
+
+{{-- Cropper / Signature（通过 DOM 实例方法导出，支持 toFile / toBlob / toDataURL / toCanvas） --}}
+<div x-data="{ async saveAvatar() { const file = await $refs.cropper.toFile('avatar.png'); if (file) $wire.upload('avatar', file) } }">
+    <x-ui::cropper x-ref="cropper" :src="$photoUrl" aspect-ratio="1:1" shape="circle">
+        <x-slot:actions>
+            <x-ui::button size="xs" x-on:click="saveAvatar()">确认裁剪</x-ui::button>
+        </x-slot:actions>
+    </x-ui::cropper>
+</div>
+
+<div x-data="{ saveSign() { const url = $refs.signature.toDataURL(); if (url) $wire.set('signatureData', url) } }">
+    <x-ui::signature x-ref="signature" trim>
+        <x-slot:actions>
+            <x-ui::button size="xs" x-on:click="saveSign()">保存签名</x-ui::button>
+        </x-slot:actions>
+    </x-ui::signature>
+</div>
 
 {{-- Message / MessageScroller / Bubble / Marker --}}
 <x-ui::message-scroller>

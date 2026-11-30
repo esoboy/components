@@ -6,19 +6,63 @@ namespace Esoboy\Ui\Support;
 
 use Illuminate\Support\HtmlString;
 
-final readonly class FieldContext
+final class FieldContext
 {
+    /** @var list<array{id: int, context: ?self}> */
+    private static array $stack = [];
+
+    private static int $nextScopeId = 1;
+
     public function __construct(
-        public ?string $id,
-        public ?string $name,
-        public ?string $errorKey,
-        public string $errorBag,
-        public bool $invalid,
-        public bool $disabled,
-        public bool $required,
-        public ?string $descriptionId,
-        public ?string $errorId,
+        public readonly ?string $id,
+        public readonly ?string $name,
+        public readonly ?string $errorKey,
+        public readonly string $errorBag,
+        public readonly bool $invalid,
+        public readonly bool $disabled,
+        public readonly bool $required,
+        public readonly ?string $descriptionId,
+        public readonly ?string $errorId,
     ) {}
+
+    public static function push(?self $context): int
+    {
+        $scopeId = self::$nextScopeId++;
+        self::$stack[] = ['id' => $scopeId, 'context' => $context];
+
+        return $scopeId;
+    }
+
+    public static function pop(?int $scopeId = null): void
+    {
+        if ($scopeId === null) {
+            array_pop(self::$stack);
+
+            return;
+        }
+
+        for ($i = count(self::$stack) - 1; $i >= 0; $i--) {
+            if (self::$stack[$i]['id'] === $scopeId) {
+                array_splice(self::$stack, $i, 1);
+
+                return;
+            }
+        }
+    }
+
+    public static function current(): ?self
+    {
+        if (self::$stack === []) {
+            return null;
+        }
+
+        return self::$stack[count(self::$stack) - 1]['context'];
+    }
+
+    public static function flush(): void
+    {
+        self::$stack = [];
+    }
 
     /**
      * Deterministically resolve field metadata from @aware parent `<x-ui::field>` props.
@@ -78,7 +122,7 @@ final readonly class FieldContext
             return null;
         }
 
-        return $this->invalid && $this->errorId !== null
+        return $this->errorId !== null
             ? $this->descriptionId.' '.$this->errorId
             : $this->descriptionId;
     }

@@ -17,18 +17,8 @@
     'allowUpload' => true,
     'showToolbar' => true,
 ])
-@aware([
-    'id' => null,
-    'name' => null,
-    'errorKey' => null,
-    'errorBag' => 'default',
-    'invalid' => null,
-    'disabled' => false,
-    'required' => false,
-])
 @php
     $resolvedShape = $shape === 'circle' ? 'circle' : 'rect';
-    $resolvedRatio = 0.0;
     if (is_string($aspectRatio) && preg_match('/^\s*(\d+(?:\.\d+)?)\s*[\/:]\s*(\d+(?:\.\d+)?)\s*$/', $aspectRatio, $matches) === 1) {
         $den = (float) $matches[2];
         $resolvedRatio = $den > 0 ? (float) $matches[1] / $den : 0.0;
@@ -36,25 +26,16 @@
         $resolvedRatio = max(0.0, (float) $aspectRatio);
     }
 
-    $field = \Esoboy\Ui\Support\FieldContext::resolve(
-        id: $id,
-        name: $name,
-        errorKey: $errorKey,
-        errorBag: $errorBag,
-        invalid: $invalid !== null ? (bool) $invalid : null,
-        disabled: (bool) $disabled,
-        required: (bool) $required,
-    );
     $meta = \Esoboy\Ui\Support\UiAttributes::control(
         attributes: $attributes,
         slot: 'cropper',
         size: 'md',
-        field: $field,
         extra: [
             'data-shape' => $resolvedShape,
         ],
     );
     $isDisabled = ! empty($meta['data-disabled']);
+    $isRequired = ! empty($meta['required']) || (bool) $attributes->get('required', false);
     $config = \Illuminate\Support\Js::from([
         'src' => (string) $src,
         'aspectRatio' => $resolvedRatio,
@@ -71,8 +52,12 @@
         'constrain' => (bool) $constrain,
         'showGrid' => (bool) $showGrid,
         'disabled' => $isDisabled,
+        'required' => $isRequired,
     ]);
     unset($meta['name'], $meta['required'], $meta['disabled']);
+    if ($isRequired) {
+        $meta['data-required'] = true;
+    }
 @endphp
 <div
     x-data="uiCropper({{ $config }})"

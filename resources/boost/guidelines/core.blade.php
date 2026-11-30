@@ -1,0 +1,11 @@
+@verbatim
+## Esoboy UI (`esoboy/ui`)
+
+This project uses `esoboy/ui`, a composable, zero-class Blade UI component library for Laravel 13, Livewire 4, Alpine.js, and Tailwind CSS v4 (no `config/ui.php`, no internal Livewire components).
+
+### Usage & Conventions
+- Render components with `<x-ui::name>` and sub-parts with `<x-ui::name.part>`.
+- Keep `variant`, `status`, and `size` orthogonal: `variant` never carries status colors (`destructive`/`danger`/`error` are forbidden); use `status` (`neutral`, `info`, `success`, `warning`, `danger`) for semantic color (`toggle`, `toggle-group`, and `item` do not accept `status`) and `size` (`xs`, `sm`, `md`, `lg`, etc. — default `md`, with `alert-dialog.content`/`sheet.content` defaulting to `sm`; never `default`/`base`/`normal`).
+- Override styling directly with Tailwind utility classes on component tags (no `tailwind-merge` needed); package styles and Alpine plugin are consumed from `vendor/esoboy/ui/dist/ui.css` and `vendor/esoboy/ui/dist/ui.js`.
+- Use native Livewire 4 `wire:model*` bindings inside `<x-ui::field>` for form controls and validation (all composite controls dispatch a unified `change` event); activate the `esoboy-ui-development` skill when building or modifying `<x-ui::*>` views, forms, DataTables, Toasts, overlays, or `<x-ui::editor>`.
+@endverbatim

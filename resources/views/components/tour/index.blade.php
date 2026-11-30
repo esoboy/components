@@ -5,7 +5,12 @@
 @php
     $config = \Illuminate\Support\Js::from(['open' => (bool) $open]);
 @endphp
-<div x-data="uiTour({{ $config }})" {{ $attributes->merge(['data-slot' => 'tour']) }}>
+<div
+    x-data="uiTour({{ $config }})"
+    x-modelable="open"
+    x-id="['ui-tour-title', 'ui-tour-desc']"
+    {{ $attributes->merge(['data-slot' => 'tour']) }}
+>
     @isset($trigger)
         <div data-slot="tour-trigger" x-on:click="start(0)">{{ $trigger }}</div>
     @endisset
@@ -27,8 +32,11 @@
     ></div>
     <div
         x-ref="card"
+        x-trap="open"
         role="dialog"
         aria-modal="true"
+        x-bind:aria-labelledby="$id('ui-tour-title')"
+        x-bind:aria-describedby="$id('ui-tour-desc')"
         data-slot="tour-card"
         x-show="open"
         x-bind:data-open="open ? '' : null"
@@ -36,8 +44,8 @@
         x-cloak
         x-bind:style="cardStyle"
     >
-        <div data-slot="tour-title" x-text="current?.title ?? ''"></div>
-        <div data-slot="tour-description" x-text="current?.description ?? ''"></div>
+        <div data-slot="tour-title" x-bind:id="$id('ui-tour-title')" x-text="current?.title ?? ''"></div>
+        <div data-slot="tour-description" x-bind:id="$id('ui-tour-desc')" x-text="current?.description ?? ''"></div>
         <div data-slot="tour-footer">
             <span data-slot="tour-progress" x-text="steps.length ? `${index + 1} / ${steps.length}` : ''"></span>
             <div data-slot="tour-actions">

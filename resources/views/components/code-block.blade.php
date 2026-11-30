@@ -28,11 +28,13 @@
     $copiedLabel = __('ui::ui.copied');
     $copyLabelJs = \Illuminate\Support\Js::from($copyLabel);
     $copiedLabelJs = \Illuminate\Support\Js::from($copiedLabel);
-    $meta = array_filter([
-        'data-slot' => 'code-block',
-        'data-wrap' => $wrap ? '' : null,
-        'data-numbered' => $showNumbers ? '' : null,
-    ], static fn (mixed $v): bool => $v !== null);
+    $meta = \Esoboy\Ui\Support\UiAttributes::slot(
+        slot: 'code-block',
+        extra: [
+            'data-wrap' => $wrap ? '' : null,
+            'data-numbered' => $showNumbers ? '' : null,
+        ],
+    );
 @endphp
 <div x-data="uiCodeBlock()" {{ $attributes->merge($meta) }}>
     @if ($hasHeader)
@@ -51,19 +53,12 @@
                         {{ $actions }}
                     @endisset
                     @if ($copyable)
-                        <button
-                            type="button"
-                            data-slot="code-block-copy"
-                            x-on:click="copy()"
-                            x-bind:data-copied="copied ? '' : null"
-                            x-bind:aria-label="copied ? {{ $copiedLabelJs }} : {{ $copyLabelJs }}"
-                            aria-label="{{ $copyLabel }}"
-                        >
-                            <x-ui::icon name="copy" size="xs" x-show="!copied" />
-                            <x-ui::icon name="check" size="xs" x-show="copied" x-cloak />
-                            <span x-show="!copied">{{ $copyLabel }}</span>
-                            <span x-show="copied" x-cloak>{{ $copiedLabel }}</span>
-                        </button>
+                        @include('ui::partials.code-copy-button', [
+                            'copyLabel' => $copyLabel,
+                            'copiedLabel' => $copiedLabel,
+                            'copyLabelJs' => $copyLabelJs,
+                            'copiedLabelJs' => $copiedLabelJs,
+                        ])
                     @endif
                 </div>
             @endif
@@ -72,19 +67,12 @@
     <div data-slot="code-block-body">
         @if (! $hasHeader && $copyable)
             <div data-slot="code-block-floating-actions" x-bind:data-copied="copied ? '' : null">
-                <button
-                    type="button"
-                    data-slot="code-block-copy"
-                    x-on:click="copy()"
-                    x-bind:data-copied="copied ? '' : null"
-                    x-bind:aria-label="copied ? {{ $copiedLabelJs }} : {{ $copyLabelJs }}"
-                    aria-label="{{ $copyLabel }}"
-                >
-                    <x-ui::icon name="copy" size="xs" x-show="!copied" />
-                    <x-ui::icon name="check" size="xs" x-show="copied" x-cloak />
-                    <span x-show="!copied">{{ $copyLabel }}</span>
-                    <span x-show="copied" x-cloak>{{ $copiedLabel }}</span>
-                </button>
+                @include('ui::partials.code-copy-button', [
+                    'copyLabel' => $copyLabel,
+                    'copiedLabel' => $copiedLabel,
+                    'copyLabelJs' => $copyLabelJs,
+                    'copiedLabelJs' => $copiedLabelJs,
+                ])
             </div>
         @endif
         <pre data-slot="code-block-pre" tabindex="0" dir="ltr"><code x-ref="code" data-slot="code-block-code">@if ($showNumbers){!! $numberedHtml !!}@else{{ $normalizedCode }}@endif</code></pre>

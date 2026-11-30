@@ -25,6 +25,7 @@
         spellcheck="false"
         enterkeyhint="search"
         x-model="{{ $modelExpr }}"
+        x-on:change.stop
         @if (is_string($keydownExpr) && $keydownExpr !== '') x-on:keydown="{{ $keydownExpr }}" @endif
         placeholder="{{ $placeholderText }}"
         @if (is_string($labelText) && $labelText !== '') aria-label="{{ $labelText }}" @endif

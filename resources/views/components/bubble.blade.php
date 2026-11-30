@@ -7,14 +7,14 @@
 ])
 @php
     $place = $placement === 'end' ? 'end' : 'start';
-    $variantValue = \Esoboy\Ui\Support\ComponentVariant::resolve($variant, 'default', ['default', 'secondary', 'outline', 'ghost']);
-    $statusValue = \Esoboy\Ui\Support\ComponentStatus::resolve($status);
-    $meta = array_filter([
-        'data-slot' => 'bubble',
-        'data-placement' => $place,
-        'data-variant' => $variantValue,
-        'data-status' => $statusValue,
-    ], static fn (mixed $v): bool => $v !== null);
+    $meta = \Esoboy\Ui\Support\UiAttributes::slot(
+        slot: 'bubble',
+        variant: $variant,
+        status: $status,
+        defaultVariant: 'default',
+        allowedVariants: ['default', 'secondary', 'outline', 'ghost'],
+        extra: ['data-placement' => $place],
+    );
 @endphp
 <div {{ $attributes->merge($meta) }}>
     @isset($avatar)

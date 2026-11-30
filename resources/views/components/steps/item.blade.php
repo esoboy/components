@@ -25,64 +25,37 @@
         'error' => __('ui::ui.step_error'),
         default => __('ui::ui.step_upcoming'),
     };
-    $isInteractive = $href !== null || $attributes->hasAny(['wire:click', 'x-on:click', '@click']);
+    $hasClick = $attributes->whereStartsWith('wire:click')->isNotEmpty()
+        || $attributes->whereStartsWith('x-on:click')->isNotEmpty()
+        || $attributes->whereStartsWith('@click')->isNotEmpty();
+    $tag = $href !== null ? 'a' : 'div';
+    $triggerExtra = ['data-slot' => 'steps-trigger'];
+    if ($href !== null) {
+        $triggerExtra['href'] = $href;
+    } elseif ($hasClick) {
+        $triggerExtra['role'] = 'button';
+        $triggerExtra['tabindex'] = '0';
+        $triggerExtra['x-on:keydown.enter.prevent'] = 'if ($event.target === $el) $el.click()';
+        $triggerExtra['x-on:keydown.space.prevent'] = 'if ($event.target === $el) $el.click()';
+    }
 @endphp
 <li
     data-slot="steps-item"
     data-state="{{ $resolvedState }}"
     @if ($resolvedState === 'current') aria-current="step" @endif
 >
-    @if ($href !== null)
-        <a href="{{ $href }}" data-slot="steps-trigger" {{ $attributes }}>
-            <span data-slot="steps-indicator" aria-label="{{ $stateLabel }}">
-                @if ($icon)
-                    <x-ui::icon :name="$icon" size="xs" />
-                @elseif ($resolvedState === 'complete')
-                    <x-ui::icon name="check" size="xs" />
-                @elseif ($resolvedState === 'error')
-                    <x-ui::icon name="x" size="xs" />
-                @else
-                    {{ $stepNum }}
-                @endif
-            </span>
-            <span data-slot="steps-body">{{ $slot }}</span>
-        </a>
-    @elseif ($isInteractive)
-        <div
-            role="button"
-            tabindex="0"
-            data-slot="steps-trigger"
-            x-on:keydown.enter.prevent="if ($event.target === $el) $el.click()"
-            x-on:keydown.space.prevent="if ($event.target === $el) $el.click()"
-            {{ $attributes }}
-        >
-            <span data-slot="steps-indicator" aria-label="{{ $stateLabel }}">
-                @if ($icon)
-                    <x-ui::icon :name="$icon" size="xs" />
-                @elseif ($resolvedState === 'complete')
-                    <x-ui::icon name="check" size="xs" />
-                @elseif ($resolvedState === 'error')
-                    <x-ui::icon name="x" size="xs" />
-                @else
-                    {{ $stepNum }}
-                @endif
-            </span>
-            <span data-slot="steps-body">{{ $slot }}</span>
-        </div>
-    @else
-        <div data-slot="steps-trigger" {{ $attributes }}>
-            <span data-slot="steps-indicator" aria-label="{{ $stateLabel }}">
-                @if ($icon)
-                    <x-ui::icon :name="$icon" size="xs" />
-                @elseif ($resolvedState === 'complete')
-                    <x-ui::icon name="check" size="xs" />
-                @elseif ($resolvedState === 'error')
-                    <x-ui::icon name="x" size="xs" />
-                @else
-                    {{ $stepNum }}
-                @endif
-            </span>
-            <span data-slot="steps-body">{{ $slot }}</span>
-        </div>
-    @endif
+    <{{ $tag }} {{ $attributes->merge($triggerExtra) }}>
+        <span data-slot="steps-indicator" aria-label="{{ $stateLabel }}">
+            @if ($icon)
+                <x-ui::icon :name="$icon" size="xs" />
+            @elseif ($resolvedState === 'complete')
+                <x-ui::icon name="check" size="xs" />
+            @elseif ($resolvedState === 'error')
+                <x-ui::icon name="x" size="xs" />
+            @else
+                {{ $stepNum }}
+            @endif
+        </span>
+        <span data-slot="steps-body">{{ $slot }}</span>
+    </{{ $tag }}>
 </li>

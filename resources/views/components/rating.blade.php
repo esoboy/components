@@ -7,19 +7,15 @@
     'clearable' => false,
     'readonly' => false,
 ])
-@aware([
-    'id' => null,
-    'name' => null,
-    'errorKey' => null,
-    'errorBag' => 'default',
-    'invalid' => null,
-    'disabled' => false,
-    'required' => false,
-])
 @php
     $max = max(1, min(10, (int) $max));
-    $field = \Esoboy\Ui\Support\FieldContext::resolve(id: $id, name: $name, errorKey: $errorKey, errorBag: $errorBag, invalid: $invalid !== null ? (bool) $invalid : null, disabled: (bool) $disabled, required: (bool) $required);
-    $meta = \Esoboy\Ui\Support\UiAttributes::control(attributes: $attributes, slot: 'rating', size: $size, allowedSizes: \Esoboy\Ui\Support\ComponentSize::MEDIA, status: $status, field: $field);
+    $meta = \Esoboy\Ui\Support\UiAttributes::control(
+        attributes: $attributes,
+        slot: 'rating',
+        size: $size,
+        allowedSizes: \Esoboy\Ui\Support\ComponentSize::MEDIA,
+        status: $status,
+    );
     $isDisabled = ! empty($meta['data-disabled']);
     $isRequired = ! empty($meta['required']) || (bool) $attributes->get('required', false);
     $config = \Illuminate\Support\Js::from([
@@ -30,10 +26,13 @@
         'disabled' => $isDisabled,
         'required' => $isRequired,
     ]);
-    unset($meta['name'], $meta['id'], $meta['required'], $meta['disabled']);
+    unset($meta['name'], $meta['required'], $meta['disabled']);
     if ($isRequired) {
         $meta['data-required'] = true;
         $meta['aria-required'] = 'true';
+    }
+    if ($isDisabled) {
+        $meta['aria-disabled'] = 'true';
     }
 @endphp
 <div
@@ -46,7 +45,7 @@
     x-bind:aria-valuenow="value"
     x-on:keydown="onKeydown($event)"
     x-on:pointerleave="hovered = 0"
-    {{ $attributes->except([...(\Esoboy\Ui\Support\UiAttributes::INTERNAL_CONTROL_ATTRS), 'name', 'id', 'required', 'disabled'])->merge($meta) }}
+    {{ $attributes->except([...(\Esoboy\Ui\Support\UiAttributes::INTERNAL_CONTROL_ATTRS), 'name', 'required', 'disabled'])->merge($meta) }}
 >
     @for ($i = 1; $i <= $max; $i++)
         <button

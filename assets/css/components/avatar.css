@@ -1,0 +1,201 @@
+@layer components {
+    [data-slot='avatar'] {
+        --avatar-ring-blend: darken;
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        width: var(--size-avatar-md);
+        height: var(--size-avatar-md);
+        border-radius: var(--radius-full);
+        background-color: var(--color-fill);
+        color: var(--color-foreground-secondary);
+        font-size: var(--text-control);
+        font-weight: 500;
+        user-select: none;
+
+        @variant dark {
+            --avatar-ring-blend: lighten;
+        }
+    }
+
+    [data-slot='avatar']::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        z-index: 2;
+        border-radius: var(--radius-full);
+        border: 1px solid var(--color-border);
+        mix-blend-mode: var(--avatar-ring-blend);
+        pointer-events: none;
+    }
+
+    [data-slot='avatar'][data-size='xs'] {
+        width: var(--size-avatar-xs);
+        height: var(--size-avatar-xs);
+        font-size: 0.625rem;
+    }
+    [data-slot='avatar'][data-size='sm'] {
+        width: var(--size-avatar-sm);
+        height: var(--size-avatar-sm);
+        font-size: var(--text-control-xs);
+    }
+    [data-slot='avatar'][data-size='lg'] {
+        width: var(--size-avatar-lg);
+        height: var(--size-avatar-lg);
+        font-size: var(--text-control);
+    }
+    [data-slot='avatar'][data-size='xl'] {
+        width: var(--size-avatar-xl);
+        height: var(--size-avatar-xl);
+        font-size: var(--text-title);
+    }
+    [data-slot='avatar'][data-size='2xl'] {
+        width: var(--size-avatar-2xl);
+        height: var(--size-avatar-2xl);
+        font-size: 1.25rem;
+    }
+
+    [data-slot='avatar-image'] {
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+        width: 100%;
+        height: 100%;
+        aspect-ratio: 1 / 1;
+        object-fit: cover;
+        border-radius: inherit;
+        opacity: 0;
+        pointer-events: none;
+    }
+
+    [data-slot='avatar-image'][data-loaded] {
+        opacity: 1;
+        pointer-events: auto;
+    }
+
+    [data-slot='avatar-image'][data-failed] {
+        display: none;
+    }
+
+    [data-slot='avatar-fallback'] {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        height: 100%;
+        border-radius: inherit;
+        background-color: var(--color-fill);
+        color: var(--color-foreground-secondary);
+    }
+
+    [data-slot='avatar']:has([data-slot='avatar-image'][data-loaded])
+        [data-slot='avatar-fallback'] {
+        display: none;
+    }
+
+    [data-slot='avatar-badge'] {
+        position: absolute;
+        inset-inline-end: 0;
+        inset-block-end: 0;
+        z-index: 3;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 0.625rem;
+        height: 0.625rem;
+        border-radius: var(--radius-full);
+        background-color: var(--ui-status-solid, var(--color-primary));
+        color: var(--ui-status-fg, var(--color-primary-foreground));
+        box-shadow: 0 0 0 2px var(--color-background);
+        user-select: none;
+    }
+
+    [data-slot='avatar-badge'] svg {
+        width: 0.5rem;
+        height: 0.5rem;
+    }
+
+    [data-slot='avatar'][data-size='xs'] [data-slot='avatar-badge'],
+    [data-slot='avatar'][data-size='sm'] [data-slot='avatar-badge'] {
+        width: 0.5rem;
+        height: 0.5rem;
+    }
+
+    [data-slot='avatar'][data-size='xs'] [data-slot='avatar-badge'] svg,
+    [data-slot='avatar'][data-size='sm'] [data-slot='avatar-badge'] svg {
+        display: none;
+    }
+
+    [data-slot='avatar'][data-size='lg'] [data-slot='avatar-badge'],
+    [data-slot='avatar'][data-size='xl'] [data-slot='avatar-badge'],
+    [data-slot='avatar'][data-size='2xl'] [data-slot='avatar-badge'] {
+        width: 0.75rem;
+        height: 0.75rem;
+    }
+
+    [data-slot='avatar-group'] {
+        display: inline-flex;
+        align-items: center;
+    }
+
+    [data-slot='avatar-group'] > [data-slot='avatar'],
+    [data-slot='avatar-group'] > [data-slot='avatar-group-count'] {
+        box-shadow: 0 0 0 2px var(--color-background);
+    }
+
+    [data-slot='avatar-group'] > :not(:first-child) {
+        margin-inline-start: -0.5rem;
+    }
+
+    [data-slot='avatar-group-count'] {
+        position: relative;
+        display: inline-flex;
+        flex-shrink: 0;
+        align-items: center;
+        justify-content: center;
+        width: var(--size-avatar-md);
+        height: var(--size-avatar-md);
+        border-radius: var(--radius-full);
+        background-color: var(--color-fill);
+        color: var(--color-foreground-secondary);
+        font-size: var(--text-control);
+        font-weight: 500;
+    }
+
+    [data-slot='avatar-group']:has([data-slot='avatar'][data-size='xs'])
+        [data-slot='avatar-group-count'] {
+        width: var(--size-avatar-xs);
+        height: var(--size-avatar-xs);
+        font-size: 0.625rem;
+    }
+
+    [data-slot='avatar-group']:has([data-slot='avatar'][data-size='sm'])
+        [data-slot='avatar-group-count'] {
+        width: var(--size-avatar-sm);
+        height: var(--size-avatar-sm);
+        font-size: var(--text-control-xs);
+    }
+
+    [data-slot='avatar-group']:has([data-slot='avatar'][data-size='lg'])
+        [data-slot='avatar-group-count'] {
+        width: var(--size-avatar-lg);
+        height: var(--size-avatar-lg);
+        font-size: var(--text-control);
+    }
+
+    [data-slot='avatar-group']:has([data-slot='avatar'][data-size='xl'])
+        [data-slot='avatar-group-count'] {
+        width: var(--size-avatar-xl);
+        height: var(--size-avatar-xl);
+        font-size: var(--text-title);
+    }
+
+    [data-slot='avatar-group']:has([data-slot='avatar'][data-size='2xl'])
+        [data-slot='avatar-group-count'] {
+        width: var(--size-avatar-2xl);
+        height: var(--size-avatar-2xl);
+        font-size: 1.25rem;
+    }
+}

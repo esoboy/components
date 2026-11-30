@@ -1,12 +1,8 @@
-@blaze
+@blaze(fold: true)
 @props([
     'status' => null,
 ])
 @php
-    $statusValue = \Esoboy\Ui\Support\ComponentStatus::resolve($status);
-    $meta = array_filter([
-        'data-slot' => 'timeline-item',
-        'data-status' => $statusValue,
-    ], static fn (mixed $v): bool => $v !== null);
+    $meta = \Esoboy\Ui\Support\UiAttributes::slot(slot: 'timeline-item', status: $status);
 @endphp
 <li {{ $attributes->merge($meta) }}>{{ $slot }}</li>

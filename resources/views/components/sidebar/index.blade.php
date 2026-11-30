@@ -2,12 +2,17 @@
 @props([
     'side' => 'left',
     'variant' => 'sidebar',
-    'collapsible' => 'offcanvas',
+    'collapsible' => null,
 ])
 @php
     $resolvedSide = $side === 'right' ? 'right' : 'left';
     $resolvedVariant = \Esoboy\Ui\Support\ComponentVariant::resolve($variant, 'sidebar', ['sidebar', 'floating', 'inset']);
-    $resolvedCollapsible = in_array($collapsible, ['offcanvas', 'icon', 'none'], true) ? $collapsible : 'offcanvas';
+    $resolvedCollapsible = is_string($collapsible) && in_array($collapsible, ['offcanvas', 'icon', 'none'], true)
+        ? $collapsible
+        : null;
+    $collapsibleExpr = $resolvedCollapsible !== null
+        ? \Illuminate\Support\Js::from($resolvedCollapsible)
+        : 'collapsible';
 @endphp
 <div
     data-slot="sidebar-backdrop"
@@ -18,11 +23,12 @@
     aria-hidden="true"
 ></div>
 <aside
+    x-trap="mobileOpen"
     x-bind:data-open="open ? '' : null"
     x-bind:data-closed="!open ? '' : null"
-    x-bind:data-collapsible="!open ? collapsible : null"
+    x-bind:data-collapsible="!open ? {{ $collapsibleExpr }} : null"
     x-bind:data-mobile-open="mobileOpen ? '' : null"
-    {{ $attributes->merge(['data-slot' => 'sidebar', 'data-side' => $resolvedSide, 'data-variant' => $resolvedVariant, 'data-collapsible-mode' => $resolvedCollapsible]) }}
+    {{ $attributes->merge(['data-slot' => 'sidebar', 'data-side' => $resolvedSide, 'data-variant' => $resolvedVariant, 'data-collapsible-mode' => $resolvedCollapsible ?? 'offcanvas']) }}
 >
     {{ $slot }}
 </aside>

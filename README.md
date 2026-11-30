@@ -8,9 +8,9 @@ Composable, zero-class Blade UI components for **Laravel 13**, **Livewire 4**, *
 - **Zero-class CSS architecture** — All component styles live in `@layer components` with zero class selectors, zero hardcoded colors outside `theme.css`, and `[data-slot]` / `data-*` state attributes, so host Tailwind utilities override cleanly without `tailwind-merge`.
 - **Tailwind CSS v4 `@theme default` tokens** — Customize surfaces, overlays, status colors, radii, shadows, and control heights directly in your host `@theme`, with pure `@variant dark` dark mode (no `.dark` class assumption).
 - **Zero-dependency Alpine plugin (`dist/ui.js`)** — Native `<dialog>`, Popover API, Livewire 4 `x-anchor` / `x-collapse`, and lightweight step validation for `<x-ui::questionnaire>`.
-- **Livewire 4 first-class form controls** — Direct `wire:model*` / `x-modelable` binding across all controls (including `Toggle`, `ToggleGroup`, `FileUpload`, and `Editor`) with `<x-ui::field>` `@aware` context inheritance and automatic Laravel `$errors` invalid state.
+- **Livewire 4 first-class form controls** — Direct `wire:model*` / `x-modelable` binding across all controls (including `Toggle`, `ToggleGroup`, `FileUpload`, and `Editor`) with unified `change` events, scoped `<x-ui::field>` `FieldContext` inheritance, and automatic Laravel `$errors` invalid state.
 - **First-class Laravel integrations** — Direct `paginate()` / `simplePaginate()` / `cursorPaginate()` support in `Pagination` and `DataTable`, Livewire `WithFileUploads` `FileUpload`, Blade-rendered `MediaPreview`, PHP-side `Toast` (Livewire & Session flash), `bacon/bacon-qr-code` SVG `QrCode`, and on-demand standalone Tiptap `Editor` (`@assets` `data-navigate-once`).
-- **Laravel Boost skills included** — Ships with `resources/boost/skills/esoboy-ui-development/` for AI-assisted development.
+- **Laravel Boost ready** — Ships with `resources/boost/guidelines/core.blade.php` and `resources/boost/skills/esoboy-ui-development/` for AI-assisted development.
 
 ## Requirements
 
@@ -34,11 +34,14 @@ composer require esoboy/ui
 @custom-variant dark (&:where(.dark, .dark *));
 ```
 
-Customize theme tokens directly in your host `@theme`:
+Customize theme tokens directly in your host `@theme`. All 6 palettes (`primary`, `neutral`, `info`, `success`, `warning`, `danger`) use the same 8-role base → derived model: overriding the base seed (and optionally `-foreground`) automatically generates `-hover`, `-active`, `-subtle`, `-subtle-hover`, `-border`, and `-text` across both light and dark modes, while any derived token can still be overridden individually:
 
 ```css
 @theme {
     --color-primary: oklch(0.55 0.22 262);
+    --color-primary-foreground: #ffffff;
+    /* Optional: override a single derived role while keeping the rest auto-derived */
+    /* --color-primary-text: oklch(0.45 0.22 262); */
     --radius-control: 0.5rem;
 }
 ```
@@ -135,9 +138,9 @@ return redirect()->route('settings');
 
 ## Design Contract
 
-- **Orthogonal `variant`, `status`, and `state`**: `variant` is semantically named per component function with consistent naming across peer components (surface controls share `default`/`secondary`/`outline`/`ghost`/`link`, tabs use `default`/`line`, sidebar uses `sidebar`/`floating`/`inset`, etc.) and never encodes status colors; `status` (`neutral`, `info`, `success`, `warning`, `danger`) controls semantic color; workflow progression (`Steps.Item`, `Trace`) uses `state` (`data-state`).
-- **Unified `size` scale**: Always uses ordered tokens (`xs`, `sm`, `md`, `lg`, etc. — default `md`, never `default`/`base`/`normal`). File sizes on `<x-ui::attachment>` use `file-size`.
-- **Div-based triggers & close wrappers**: All component triggers and overlay close/action wrappers render a `<div>` layout container so the host application controls the inner interactive elements freely without nested `<button>` conflicts.
+- **Orthogonal `variant`, `status`, and `state`**: `variant` is semantically named per component function with consistent naming across peer components (surface controls share `default`/`secondary`/`outline`/`ghost`/`link`, tabs use `default`/`line`, sidebar uses `sidebar`/`floating`/`inset`, etc.) and never encodes status colors; `status` (`neutral`, `info`, `success`, `warning`, `danger`) controls semantic color (`Toggle`, `ToggleGroup`, and `Item` do not accept `status`); workflow progression (`Steps.Item`, `Trace`) uses `state` (`data-state`).
+- **Unified `size` scale**: Always uses ordered tokens (`xs`, `sm`, `md`, `lg`, etc. — default `md`, with `AlertDialog` and `Sheet` defaulting to `sm`; `ButtonGroup` and `Drawer` do not take `size`; never `default`/`base`/`normal`). File sizes on `<x-ui::attachment>` use `file-size`.
+- **Div-based triggers & close wrappers**: All component triggers and overlay close/action wrappers (including `popover.close`) render a `<div>` layout container so the host application controls the inner interactive elements freely without nested `<button>` conflicts.
 - **Zero content processing**: `<x-ui::rich-text>` provides read-only typography styling only; host applications handle Markdown conversion and HTML sanitization.
 
 ## License

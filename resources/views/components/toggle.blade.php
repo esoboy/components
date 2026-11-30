@@ -4,32 +4,12 @@
     'size' => 'md',
     'pressed' => false,
 ])
-@aware([
-    'id' => null,
-    'name' => null,
-    'errorKey' => null,
-    'errorBag' => 'default',
-    'invalid' => null,
-    'disabled' => false,
-    'required' => false,
-])
 @php
-    $field = \Esoboy\Ui\Support\FieldContext::resolve(
-        id: $id,
-        name: $name,
-        errorKey: $errorKey,
-        errorBag: $errorBag,
-        invalid: $invalid !== null ? (bool) $invalid : null,
-        disabled: (bool) $disabled,
-        required: (bool) $required,
-    );
     $meta = \Esoboy\Ui\Support\UiAttributes::control(
         attributes: $attributes,
         slot: 'toggle',
         size: $size,
         allowedSizes: \Esoboy\Ui\Support\ComponentSize::BUTTON,
-        disabled: (bool) $disabled,
-        field: $field,
         extra: [
             'data-variant' => \Esoboy\Ui\Support\ComponentVariant::resolve($variant, 'default', ['default', 'outline']),
             'type' => 'button',

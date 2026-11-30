@@ -5,31 +5,12 @@
     'resize' => 'vertical',
     'autogrow' => false,
 ])
-@aware([
-    'id' => null,
-    'name' => null,
-    'errorKey' => null,
-    'errorBag' => 'default',
-    'invalid' => null,
-    'disabled' => false,
-    'required' => false,
-])
 @php
     $resize = in_array($resize, ['none', 'vertical', 'horizontal', 'both'], true) ? $resize : 'vertical';
-    $field = \Esoboy\Ui\Support\FieldContext::resolve(
-        id: $id,
-        name: $name,
-        errorKey: $errorKey,
-        errorBag: $errorBag,
-        invalid: $invalid !== null ? (bool) $invalid : null,
-        disabled: (bool) $disabled,
-        required: (bool) $required,
-    );
     $meta = \Esoboy\Ui\Support\UiAttributes::control(
         attributes: $attributes,
         slot: 'textarea',
         size: $size,
-        field: $field,
         extra: [
             'data-resize' => $resize,
             'data-autogrow' => $autogrow ? true : null,

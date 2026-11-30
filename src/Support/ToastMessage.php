@@ -52,6 +52,40 @@ final class ToastMessage
         $this->description = $description;
     }
 
+    public static function fromOptions(
+        string $title,
+        string $description = '',
+        ?string $status = null,
+        ?string $id = null,
+        ?int $duration = null,
+        ?string $variant = null,
+        ?string $toaster = null,
+        ?string $position = null,
+        bool $loading = false,
+    ): self {
+        $toast = new self($title, $description, $id);
+        if ($status !== null) {
+            $toast->status($status);
+        }
+        if ($duration !== null) {
+            $toast->duration($duration);
+        }
+        if ($variant !== null) {
+            $toast->variant($variant);
+        }
+        if ($toaster !== null) {
+            $toast->toaster($toaster);
+        }
+        if ($position !== null) {
+            $toast->position($position);
+        }
+        if ($loading) {
+            $toast->loading();
+        }
+
+        return $toast;
+    }
+
     public function id(string $id): self
     {
         if ($id !== '') {

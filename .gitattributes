@@ -11,9 +11,8 @@
 /GLOSSARY.md export-ignore
 /vendor export-ignore
 /node_modules export-ignore
+/assets export-ignore
 /editor export-ignore
-/resources/css export-ignore
-/resources/js export-ignore
 /scripts export-ignore
 /tests export-ignore
 /.dist-* export-ignore

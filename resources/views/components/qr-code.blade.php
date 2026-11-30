@@ -1,4 +1,4 @@
-@blaze
+@blaze(fold: true)
 @props([
     'value' => '',
     'level' => 'M',
@@ -8,10 +8,15 @@
     'label' => null,
 ])
 @php
-    $sizeValue = \Esoboy\Ui\Support\ComponentSize::resolve($size, 'md', \Esoboy\Ui\Support\ComponentSize::MEDIA);
+    $meta = \Esoboy\Ui\Support\UiAttributes::slot(
+        slot: 'qr-code',
+        size: $size,
+        defaultSize: 'md',
+        allowedSizes: \Esoboy\Ui\Support\ComponentSize::MEDIA,
+    );
     $svg = \Esoboy\Ui\Support\QrCode::svgData((string) $value, (string) $level, (int) $margin);
 @endphp
-<figure {{ $attributes->merge(['data-slot' => 'qr-code', 'data-size' => $sizeValue]) }}>
+<figure {{ $attributes->merge($meta) }}>
     <svg
         data-slot="qr-code-svg"
         viewBox="0 0 {{ $svg['size'] }} {{ $svg['size'] }}"

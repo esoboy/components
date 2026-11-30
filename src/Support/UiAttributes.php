@@ -11,6 +11,43 @@ final class UiAttributes
     /** @var list<string> Internal control attributes stripped before rendering HTML */
     public const array INTERNAL_CONTROL_ATTRS = ['invalid', 'error-key', 'error-bag'];
 
+    /** @var list<string> Attributes moved from composite root containers to the inner focusable control */
+    public const array COMPOSITE_ROOT_EXCEPT = [
+        'invalid',
+        'error-key',
+        'error-bag',
+        'name',
+        'id',
+        'required',
+        'disabled',
+        'aria-describedby',
+        'aria-invalid',
+    ];
+
+    /**
+     * Build Popover x-anchor.*.fixed and data-side attributes.
+     *
+     * @return array<string, string>
+     */
+    public static function anchor(
+        string $side = 'bottom',
+        string $align = 'center',
+        int $offset = 6,
+        string $target = '$refs.trigger',
+    ): array {
+        $resolvedSide = in_array($side, ['top', 'right', 'bottom', 'left'], true) ? $side : 'bottom';
+        $placement = match ($align) {
+            'start' => $resolvedSide.'-start',
+            'end' => $resolvedSide.'-end',
+            default => $resolvedSide,
+        };
+
+        return [
+            'data-side' => $resolvedSide,
+            'x-anchor.'.$placement.'.offset.'.max(0, $offset).'.fixed' => $target,
+        ];
+    }
+
     /**
      * Build canonical data-* attributes for a component slot without emitting any `class`.
      *
@@ -94,15 +131,20 @@ final class UiAttributes
         bool $fieldRequired = false,
         array $extra = [],
     ): array {
-        if ($field !== null) {
-            $echoedOwnId = $attributes->has('id') && $field->id === (string) $attributes->get('id');
-            $echoedOwnName = $attributes->has('name') && $field->name === (string) $attributes->get('name');
-            $inheritedFromField = ! $echoedOwnId && ! $echoedOwnName;
+        if ($field === null
+            && $fieldId === null
+            && $fieldName === null
+            && $fieldInvalid === null
+            && $fieldDescribedBy === null
+            && $fieldErrorBag === null
+            && ! $fieldDisabled
+            && ! $fieldRequired) {
+            $field = FieldContext::current();
+        }
 
-            if ($inheritedFromField) {
-                $fieldId ??= $field->id;
-                $fieldDescribedBy ??= $field->describedBy();
-            }
+        if ($field !== null) {
+            $fieldId ??= $field->id;
+            $fieldDescribedBy ??= $field->describedBy();
             $fieldName ??= $field->name;
             $fieldInvalid ??= $field->invalid;
             $fieldErrorBag ??= $field->errorBag;
@@ -113,7 +155,11 @@ final class UiAttributes
         $attrInvalid = $attributes->has('invalid') ? filter_var($attributes->get('invalid'), FILTER_VALIDATE_BOOLEAN) : null;
         $attrErrorKey = $attributes->get('error-key');
         $attrErrorBag = $attributes->get('error-bag');
-        $attrDisabled = $attributes->has('disabled') ? (bool) $attributes->get('disabled') : false;
+        $rawDisabled = $attributes->get('disabled');
+        $attrDisabled = $attributes->has('disabled')
+            && $rawDisabled !== false
+            && $rawDisabled !== null
+            && ! (is_string($rawDisabled) && strtolower(trim($rawDisabled)) === 'false');
 
         $explicitInvalid = $invalid ?? $attrInvalid;
         $resolvedBag = $errorBag ?? (is_string($attrErrorBag) && $attrErrorBag !== '' ? $attrErrorBag : null) ?? $fieldErrorBag ?? 'default';
@@ -160,5 +206,116 @@ final class UiAttributes
             allowedSizes: $allowedSizes,
             extra: [...$inherited, ...$extra],
         );
+    }
+
+    /**
+     * Resolve and cleanly split attributes for composite form controls into:
+     * - `root`: non-widget wrapper attributes (data-slot/size/status/disabled/invalid/required, no ARIA control attrs)
+     * - `control`: inner focusable trigger/input attributes (id, aria-describedby, aria-invalid, aria-required)
+     *
+     * @param  list<string>  $allowedSizes
+     * @param  array<string, string|bool|null>  $extra
+     * @return array{
+     *     root: array<string, string|bool>,
+     *     control: array<string, string|bool>,
+     *     id: ?string,
+     *     describedBy: ?string,
+     *     disabled: bool,
+     *     invalid: bool,
+     *     required: bool,
+     *     rootExcept: list<string>,
+     * }
+     */
+    public static function splitControl(
+        ComponentAttributeBag $attributes,
+        string $slot,
+        ?string $size = null,
+        string $defaultSize = 'md',
+        array $allowedSizes = ComponentSize::CONTROL,
+        ?string $status = null,
+        ?bool $invalid = null,
+        ?string $errorKey = null,
+        ?string $errorBag = null,
+        bool $disabled = false,
+        ?FieldContext $field = null,
+        array $extra = [],
+    ): array {
+        $meta = self::control(
+            attributes: $attributes,
+            slot: $slot,
+            size: $size,
+            defaultSize: $defaultSize,
+            allowedSizes: $allowedSizes,
+            status: $status,
+            invalid: $invalid,
+            errorKey: $errorKey,
+            errorBag: $errorBag,
+            disabled: $disabled,
+            field: $field,
+            extra: $extra,
+        );
+
+        $explicitId = $attributes->get('id');
+        $id = is_string($explicitId) && $explicitId !== ''
+            ? $explicitId
+            : (is_string($meta['id'] ?? null) ? $meta['id'] : null);
+
+        $explicitDescribedBy = $attributes->get('aria-describedby');
+        $describedBy = is_string($meta['aria-describedby'] ?? null)
+            ? $meta['aria-describedby']
+            : (is_string($explicitDescribedBy) && $explicitDescribedBy !== '' ? $explicitDescribedBy : null);
+
+        $isDisabled = ! empty($meta['data-disabled']);
+        $isInvalid = ! empty($meta['data-invalid']);
+
+        $rawRequired = $attributes->get('required');
+        $attrRequired = $attributes->has('required')
+            && $rawRequired !== false
+            && $rawRequired !== null
+            && ! (is_string($rawRequired) && strtolower(trim($rawRequired)) === 'false');
+        $isRequired = ! empty($meta['required']) || $attrRequired;
+
+        $root = $meta;
+        unset(
+            $root['name'],
+            $root['id'],
+            $root['required'],
+            $root['disabled'],
+            $root['aria-describedby'],
+            $root['aria-invalid'],
+        );
+
+        if ($isRequired) {
+            $root['data-required'] = true;
+        }
+
+        $control = [];
+        if ($id !== null) {
+            $control['id'] = $id;
+        }
+        if ($isDisabled) {
+            $control['data-disabled'] = true;
+            $control['aria-disabled'] = 'true';
+        }
+        if ($isRequired) {
+            $control['aria-required'] = 'true';
+        }
+        if ($isInvalid) {
+            $control['aria-invalid'] = 'true';
+        }
+        if ($describedBy !== null) {
+            $control['aria-describedby'] = $describedBy;
+        }
+
+        return [
+            'root' => $root,
+            'control' => $control,
+            'id' => $id,
+            'describedBy' => $describedBy,
+            'disabled' => $isDisabled,
+            'invalid' => $isInvalid,
+            'required' => $isRequired,
+            'rootExcept' => self::COMPOSITE_ROOT_EXCEPT,
+        ];
     }
 }

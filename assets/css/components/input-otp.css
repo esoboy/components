@@ -1,0 +1,89 @@
+@layer components {
+    [data-slot='input-otp'] {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    [data-slot='input-otp'][data-disabled] {
+        opacity: 0.5;
+        pointer-events: none;
+    }
+
+    [data-slot='input-otp-group'] {
+        display: inline-flex;
+        align-items: center;
+        border-radius: var(--radius-control);
+    }
+
+    [data-slot='input-otp-slot'] {
+        position: relative;
+        width: var(--height-control-md);
+        height: var(--height-control-md);
+        border: 1px solid var(--color-border-strong);
+        background-color: var(--color-control);
+        color: var(--color-foreground);
+        font-size: var(--text-control);
+        font-weight: 500;
+        font-variant-numeric: tabular-nums;
+        text-align: center;
+        outline: none;
+        transition:
+            border-color var(--duration-fast) var(--ease-ui),
+            box-shadow var(--duration-fast) var(--ease-ui),
+            background-color var(--duration-fast) var(--ease-ui);
+    }
+
+    [data-slot='input-otp'][data-size='xs'] [data-slot='input-otp-slot'] {
+        width: var(--height-control-xs);
+        height: var(--height-control-xs);
+        font-size: var(--text-control-xs);
+    }
+
+    [data-slot='input-otp'][data-size='sm'] [data-slot='input-otp-slot'] {
+        width: var(--height-control-sm);
+        height: var(--height-control-sm);
+        font-size: var(--text-control-sm);
+    }
+
+    [data-slot='input-otp'][data-size='lg'] [data-slot='input-otp-slot'] {
+        width: var(--height-control-lg);
+        height: var(--height-control-lg);
+    }
+
+    [data-slot='input-otp-group'] > [data-slot='input-otp-slot']:not(:first-child) {
+        border-inline-start-width: 0;
+    }
+
+    [data-slot='input-otp-group'] > [data-slot='input-otp-slot']:first-child {
+        border-start-start-radius: var(--radius-control);
+        border-end-start-radius: var(--radius-control);
+    }
+
+    [data-slot='input-otp-group'] > [data-slot='input-otp-slot']:last-child {
+        border-start-end-radius: var(--radius-control);
+        border-end-end-radius: var(--radius-control);
+    }
+
+    [data-slot='input-otp-slot']:focus-visible {
+        z-index: 1;
+        border-color: var(--color-ring);
+        box-shadow: var(--ui-focus-ring);
+    }
+
+    [data-slot='input-otp'][data-invalid] [data-slot='input-otp-slot'] {
+        border-color: var(--color-danger);
+        box-shadow: var(--ui-invalid-ring);
+    }
+
+    [data-slot='input-otp-separator'] {
+        display: inline-flex;
+        align-items: center;
+        color: var(--color-muted-foreground);
+    }
+
+    [data-slot='input-otp-separator'] svg {
+        width: var(--size-icon-md);
+        height: var(--size-icon-md);
+    }
+}

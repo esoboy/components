@@ -9,6 +9,8 @@
 <div
     role="tab"
     @if ($disabled) data-disabled aria-disabled="true" @endif
+    x-bind:id="$id('ui-tabs') + '-tab-' + {{ $valJs }}"
+    x-bind:aria-controls="$id('ui-tabs') + '-panel-' + {{ $valJs }}"
     x-on:click="if (!$el.hasAttribute('data-disabled')) select({{ $valJs }})"
     x-on:keydown.enter.prevent="if ($event.target === $el && !$el.hasAttribute('data-disabled')) select({{ $valJs }})"
     x-on:keydown.space.prevent="if ($event.target === $el && !$el.hasAttribute('data-disabled')) select({{ $valJs }})"

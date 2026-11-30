@@ -1,2 +1,2 @@
-@blaze(fold: true)
+@blaze
 <x-ui::dropdown-menu.separator {{ $attributes }} />

@@ -22,17 +22,20 @@
         --ed-paper: var(--editor-paper, var(--color-surface, var(--color-background, #ffffff)));
         --ed-panel: var(--editor-panel, var(--color-popover, #ffffff));
         --ed-line: var(--editor-line, var(--color-border, #e5e6eb));
-        --ed-muted: var(--editor-muted, var(--color-muted-foreground, #6b7785));
+        --ed-muted: var(--editor-muted, var(--color-muted-foreground, #636e7b));
         --ed-wash: var(--editor-wash, var(--color-fill, #f2f3f5));
-        --ed-toolbar-bg: color-mix(in srgb, var(--ed-wash) 44%, var(--ed-paper));
+        --ed-toolbar-bg: var(
+            --color-surface-subtle,
+            color-mix(in srgb, var(--ed-wash) 44%, var(--ed-paper))
+        );
         --ed-accent: var(--editor-accent, var(--color-primary, #1d2129));
         --ed-accent-fg: var(--editor-accent-fg, var(--color-primary-foreground, #ffffff));
-        --ed-ring: var(--editor-ring, var(--color-ring, #86909c));
+        --ed-ring: var(--editor-ring, var(--color-ring, #7d7f82));
         --ed-warning: var(--editor-warning, var(--color-warning, #ff7d00));
         --ed-danger: var(--editor-danger, var(--color-danger, #f53f3f));
         --ed-radius-panel: var(--editor-radius, var(--radius-panel, 0.75rem));
         --ed-radius-control: var(--radius-control-sm, 0.375rem);
-        --ed-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236b7785' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+        --ed-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23636e7b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
         --ed-shadow-popover: var(
             --shadow-popover,
             0 4px 12px -2px rgb(29 33 41 / 0.1),
@@ -43,26 +46,36 @@
             0 12px 32px -4px rgb(29 33 41 / 0.14),
             0 4px 10px -4px rgb(29 33 41 / 0.08)
         );
-        --ed-active-bg: color-mix(in srgb, var(--ed-accent) 10%, var(--ed-panel));
-        --ed-active-fg: var(--ed-accent);
+        --ed-active-bg: var(
+            --color-primary-subtle,
+            color-mix(in srgb, var(--ed-accent) 10%, var(--ed-panel))
+        );
+        --ed-active-fg: var(--color-primary-text, var(--ed-accent));
     }
 
-    :where(.dark, .dark *) esoboy-editor,
-    esoboy-editor:where(.dark, .dark *) {
+    :where(.dark, .dark *, [data-theme='dark'], [data-theme='dark'] *) esoboy-editor,
+    esoboy-editor:where(.dark, .dark *, [data-theme='dark'], [data-theme='dark'] *) {
         --ed-fg: var(--editor-fg, var(--color-foreground, rgb(255 255 255 / 0.92)));
         --ed-paper: var(--editor-paper, var(--color-surface, #232324));
         --ed-panel: var(--editor-panel, var(--color-popover, #373739));
         --ed-line: var(--editor-line, var(--color-border, rgb(255 255 255 / 0.11)));
         --ed-muted: var(--editor-muted, var(--color-muted-foreground, rgb(255 255 255 / 0.6)));
         --ed-wash: var(--editor-wash, var(--color-fill, rgb(255 255 255 / 0.08)));
-        --ed-toolbar-bg: color-mix(in srgb, var(--ed-wash) 52%, var(--ed-paper));
+        --ed-toolbar-bg: var(
+            --color-surface-subtle,
+            color-mix(in srgb, var(--ed-wash) 52%, var(--ed-paper))
+        );
         --ed-accent: var(--editor-accent, var(--color-primary, #f2f3f5));
         --ed-accent-fg: var(--editor-accent-fg, var(--color-primary-foreground, #17171a));
         --ed-ring: var(--editor-ring, var(--color-ring, rgb(255 255 255 / 0.36)));
         --ed-warning: var(--editor-warning, var(--color-warning, #ff9626));
         --ed-danger: var(--editor-danger, var(--color-danger, #f76965));
         --ed-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23929293' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
-        --ed-active-bg: color-mix(in srgb, var(--ed-accent) 16%, var(--ed-panel));
+        --ed-active-bg: var(
+            --color-primary-subtle,
+            color-mix(in srgb, var(--ed-accent) 16%, var(--ed-panel))
+        );
+        --ed-active-fg: var(--color-primary-text, var(--ed-accent));
     }
 
     esoboy-editor *,
@@ -524,16 +537,11 @@
         display: flex;
         align-items: center;
         justify-content: center;
-        background: color-mix(in srgb, var(--ed-accent) 7%, rgb(255 255 255 / 0.55));
+        background: color-mix(in srgb, var(--ed-active-bg) 82%, transparent);
         backdrop-filter: blur(1px);
         opacity: 0;
         pointer-events: none;
         transition: opacity 140ms ease;
-    }
-
-    :where(.dark, .dark *) esoboy-editor .editor-drop-overlay,
-    esoboy-editor:where(.dark, .dark *) .editor-drop-overlay {
-        background: color-mix(in srgb, var(--ed-accent) 12%, rgb(24 24 27 / 0.55));
     }
 
     esoboy-editor .editor-shell[data-drag-over='true'] .editor-drop-overlay {
