@@ -1,9 +1,4 @@
 @layer components {
-    [data-slot='drawer-trigger'],
-    [data-slot='drawer-close'] {
-        display: inline-flex;
-    }
-
     [data-slot='drawer-content'] {
         position: fixed;
         margin: 0;

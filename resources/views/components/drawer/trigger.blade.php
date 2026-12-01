@@ -1,2 +1,2 @@
 @blaze(fold: true)
-<div {{ $attributes->merge(['data-slot' => 'drawer-trigger', 'x-on:click' => 'show($el.firstElementChild ?? $el)']) }}>{{ $slot }}</div>
+<div {{ $attributes->merge(['data-slot' => 'drawer-trigger', 'x-on:click' => 'show($el, $event)']) }}>{{ $slot }}</div>

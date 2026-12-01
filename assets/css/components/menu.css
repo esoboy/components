@@ -5,10 +5,6 @@
         display: inline-block;
     }
 
-    [data-slot='dropdown-menu-trigger'] {
-        display: inline-flex;
-    }
-
     [data-slot='menubar-menu'] {
         display: inline-flex;
         align-items: center;

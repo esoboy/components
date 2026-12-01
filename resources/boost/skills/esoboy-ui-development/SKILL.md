@@ -102,17 +102,18 @@ Alpine.plugin(ui)
 - **纯 Livewire 4 表单模型与统一 `change` 事件**：`<x-ui::field>` 与全部表单控件（含 `toggle`、`toggle-group`、`file-upload`、`editor` 与全部复合控件）专为 Livewire 4 表单设计，统一通过 `wire:model` / `wire:model.live` / `wire:model.blur`（复合控件内部经 Alpine `x-modelable`）双向绑定，值变更时统一向外派发 `change` 事件（使用 `x-on:change` 监听，内部子输入框已隔离不冒泡泄露）；表单提交、校验与重置完全交由 Livewire `$this->validate()`、`$errors` 与 `$this->reset()` 驱动，不渲染原生 HTTP 提交隐藏域 `<input type="hidden">`，也不使用 `old()` 回显或拦截原生表单 `submit`/`reset`。
 - **Field 作用域上下文（`FieldContext` 栈）**：`<x-ui::field name="..." required disabled>` 通过作用域栈自动向内部 `field.label`、`field.description`、`field.error` 及所有表单控件透传 `id`、`name`、`errorKey`、`errorBag`、`invalid`、`disabled`、`required` 与 `aria-describedby`（不会因外层非 Field 组件属性发生泄露），按 `error-key` → `name` → `wire:model` → `fieldName` 自动检测 Laravel `$errors` 输出 `data-invalid` 与 `aria-invalid="true"`。未指定 `id`/`name`/`errorKey` 的匿名 Field 不会生成重复 DOM ID，未渲染的描述/错误槽自动从 `aria-describedby` 中剥离。
 - **问卷步进必填校验**：`<x-ui::questionnaire>` 分步向导在切换下一步前通过轻量 `bindStepValidation()` 检查当前步骤的必填控件并聚焦缺失项。
-- **统一 `<div>` Trigger 与关闭包装布局**：所有组件 trigger 与弹层关闭/动作包装器（`dialog.close`、`drawer.close`、`sheet.close`、`popover.close`、`alert-dialog.action/cancel`、`toast.close`）统一使用 `<div>` 容器，实际内部交互元素由宿主决定；选择器/日期时间类控件支持可选 `<x-slot:trigger>`，清除按钮为独立可键盘聚焦 `<button type="button" data-slot="select-clear">`。
+- **统一 `<div>` Trigger 与关闭包装布局**：所有组件 trigger 与弹层关闭/动作包装器（`dialog.close`、`drawer.close`、`sheet.close`、`popover.close`、`alert-dialog.action/cancel`、`toast.close`）统一使用 `<div>` 容器，实际内部交互元素与数量由宿主决定；纯容器型 trigger/关闭包装器默认不附加样式，且不向包装器内部的子组件穿透样式；选择器/日期时间类控件支持可选 `<x-slot:trigger>`，清除按钮为独立可键盘聚焦 `<button type="button" data-slot="select-clear">`。
 
 ## 组合式插槽 vs 结构化数据组件
 
-- **组合式组件优先**：`select`、`combobox`、`icon-select`、`radio-group`、`toggle-group`、`tabs`、`accordion`、`steps`、`timeline`、`trace`、`dropdown-menu`、`context-menu`、`menubar`、`navigation-menu`、`command`、`table` 等全部通过子组件插槽与 `@foreach` 声明内容（不传数组 `:options`）。其中 `combobox` 候选项由 Blade 渲染、仅多选芯片由 Alpine 动态维护。
-- **结构化数据组件（仅 6 类）**：
+- **组合式组件优先**：`select`、`combobox`、`icon-select`、`radio-group`、`toggle-group`、`tabs`、`accordion`、`steps`、`timeline`、`trace`、`dropdown-menu`、`context-menu`、`menubar`、`navigation-menu`、`command`、`table`、`data-table` 等全部通过子组件插槽与 `@foreach`/`@forelse` 声明内容（不传数组 `:options` / `:columns` / `:rows`）。其中 `combobox` 候选项由 Blade 渲染、仅多选芯片由 Alpine 动态维护。
+- **DataTable（纯 Livewire 4 组合式数据表）**：
+  - 彻底放弃客户端排序/过滤，排序、搜索与分页由 Livewire 4 原生指令驱动，并可选引入 `Esoboy\Ui\Concerns\WithDataTable` Trait 管理 `$sortBy`/`$sortDirection`/`$perPage`/`$selected`、`resetFilters()` 与 `activeFilterCount`。
+  - 使用 `<x-ui::data-table.filters>` 承载单行融合头与可折叠高级筛选（`primary`、`collapsed` 与右侧 `<x-slot:toolbar>` 插槽，支持 `collapsible`、`default-collapsed`、`clearable`、`active-count`、`collapsed-active-count`、`variant="default|surface"`）；无筛选表格可单独使用 `<x-ui::data-table.toolbar>` + 纯客户端 `<x-ui::data-table.column-toggle>` 管理操作与列显隐（表头标记 `name="..." hideable`，支持 `persist` 本地持久化）。
+  - 使用独立选择列 `<x-ui::data-table.column-select>`（点击表头全选本页）与 `<x-ui::data-table.cell-select :value="..." />`（支持 Shift 连选），搭配表格下方 sticky 悬浮胶囊操作栏 `<x-ui::data-table.selection-bar variant="default|inverted">`（内置当前选择项、全选所有与清除选择三项，其余批量操作由默认插槽提供，无插槽时不显示分隔线）。
+  - 使用 `<x-ui::data-table.footer :paginator="$rows" livewire>` 组合 `<x-ui::data-table.count />`、`<x-ui::data-table.page-rows wire:model.live="perPage" />` 与 `<x-ui::data-table.pagination />`。
+- **结构化数据组件（仅 5 类）**：
   - **`tree`、`tree-select`、`cascader`、`transfer`**：统一使用 `:options` 传入数组数据，并用统一的 `option-value`、`option-label`、`option-children`、`option-disabled` 映射字段名（`cascader` 逐列选项由 Blade 渲染、扁平搜索结果由 Alpine 派生）。
-  - **`data-table`**：混合结构化列定义与组合式自定义行插槽：
-    - 传入 `:columns`（列定义支持 `key`、`label`、`sortable`、`align`、`hidden`、`hideable`、`width`、`format`）与 `:rows`（支持数组、Collection，以及 Laravel `paginate()` / `simplePaginate()` / `cursorPaginate()` 返回的分页器对象）。
-    - 需要自定义单元格时，在默认插槽中使用 `<x-ui::data-table.row :key="$row->id">` 与 `<x-ui::data-table.cell column="...">`，自动联动行勾选、列显隐与搜索高亮；配合 `<x-slot:toolbar>`、`<x-slot:actions>`、`<x-slot:bulkActions>`、`<x-slot:empty>` 与 `<x-slot:footer>` 扩展区域。
-    - 服务端分页/排序/检索传入 `remote` + `livewire`，监听 `x-on:sort` / `x-on:search` 事件。
   - **`media-preview`**：接受结构化 `:items`（数组元素支持 URL 字符串或 `['src' => ..., 'alt' => ..., 'type' => 'image|video|audio|MIME']`）或单文件 `src`，由 Blade 服务端按显式类型或文件扩展名直接渲染 `<img>` / `<video>` / `<audio>`，不向 Alpine 传递 PHP 数据数组；在默认插槽放置触发元素调用 `x-on:click="openAt(0)"` 打开全屏原生 `<dialog>` 预览。
 
 ## 核心专项组件要点

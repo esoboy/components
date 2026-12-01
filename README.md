@@ -104,23 +104,61 @@ return redirect()->route('settings');
 ### DataTable & Laravel Pagination
 
 ```blade
-<x-ui::data-table :columns="$columns" :rows="$users" selectable searchable column-toggle livewire>
-    <x-slot:bulkActions>
-        <x-ui::button size="xs" variant="outline" status="danger" x-on:click="$wire.deleteSelected(selected)">
-            Delete Selected
-        </x-ui::button>
-    </x-slot:bulkActions>
+<x-ui::data-table wire:model="selected" persist="users-table">
+    <x-ui::data-table.filters
+        collapsible
+        default-collapsed
+        clearable
+        :active-count="$this->activeFilterCount"
+        :collapsed-active-count="$this->collapsedFilterCount"
+    >
+        <x-slot:primary>
+            <x-ui::input wire:model.live.debounce.300ms="search" size="sm" placeholder="Search users..." clearable />
+        </x-slot:primary>
+        <x-slot:toolbar>
+            <x-ui::data-table.column-toggle />
+        </x-slot:toolbar>
+        <x-slot:collapsed>
+            <x-ui::select wire:model.live="status" size="sm" placeholder="Status" clearable>
+                <x-ui::select.option value="active">Active</x-ui::select.option>
+                <x-ui::select.option value="inactive">Inactive</x-ui::select.option>
+            </x-ui::select>
+        </x-slot:collapsed>
+    </x-ui::data-table.filters>
 
-    @foreach ($users as $user)
-        <x-ui::data-table.row :key="$user->id" :search-text="$user->name">
-            <x-ui::data-table.cell column="name">{{ $user->name }}</x-ui::data-table.cell>
-            <x-ui::data-table.cell column="status">
-                <x-ui::badge :status="$user->active ? 'success' : 'neutral'">
-                    {{ $user->active ? 'Active' : 'Inactive' }}
-                </x-ui::badge>
-            </x-ui::data-table.cell>
-        </x-ui::data-table.row>
-    @endforeach
+    <x-ui::data-table.table>
+        <x-ui::data-table.columns>
+            <x-ui::data-table.column-select pin="start" />
+            <x-ui::data-table.column name="name" sortable :sorted="$sortBy === 'name'" :direction="$sortDirection" wire:click="sort('name')">Name</x-ui::data-table.column>
+            <x-ui::data-table.column name="status" hideable>Status</x-ui::data-table.column>
+        </x-ui::data-table.columns>
+
+        <x-ui::data-table.rows>
+            @forelse ($this->users as $user)
+                <x-ui::data-table.row :key="$user->id" wire:key="user-{{ $user->id }}">
+                    <x-ui::data-table.cell-select :value="$user->id" pin="start" />
+                    <x-ui::data-table.cell name="name">{{ $user->name }}</x-ui::data-table.cell>
+                    <x-ui::data-table.cell name="status">
+                        <x-ui::badge :status="$user->active ? 'success' : 'neutral'">
+                            {{ $user->active ? 'Active' : 'Inactive' }}
+                        </x-ui::badge>
+                    </x-ui::data-table.cell>
+                </x-ui::data-table.row>
+            @empty
+                <x-ui::data-table.empty>No users found.</x-ui::data-table.empty>
+            @endforelse
+        </x-ui::data-table.rows>
+    </x-ui::data-table.table>
+
+    <x-ui::data-table.selection-bar select-all-action="selectAllMatching" :total="$this->users->total()">
+        <x-ui::button size="xs" status="danger" wire:click="deleteSelected">Delete Selected</x-ui::button>
+    </x-ui::data-table.selection-bar>
+
+    <x-ui::data-table.footer :paginator="$this->users" livewire>
+        <x-ui::data-table.count />
+        <x-ui::data-table.page-rows wire:model.live="perPage" :options="$this->perPageOptions()" />
+        <x-ui::data-table.pagination jumpable />
+    </x-ui::data-table.footer>
 </x-ui::data-table>
 
 <x-ui::pagination :paginator="$posts" livewire />

@@ -591,3 +591,66 @@ test('production package assembler bundles only Laravel runtime assets and exclu
         )
     }
 })
+
+test('pure-container trigger and close wrappers stay unstyled and never target nested components', () => {
+    const cssDir = resolve(root, 'assets/css')
+    const cssFiles = [
+        resolve(cssDir, 'base.css'),
+        ...readdirSync(resolve(cssDir, 'components'))
+            .filter((name) => name.endsWith('.css'))
+            .map((name) => resolve(cssDir, 'components', name)),
+    ]
+
+    const unstyledWrapperSlots = [
+        'dialog-trigger',
+        'alert-dialog-trigger',
+        'dialog-close',
+        'alert-dialog-action',
+        'alert-dialog-cancel',
+        'drawer-trigger',
+        'drawer-close',
+        'sheet-trigger',
+        'sheet-close',
+        'popover-trigger',
+        'popover-close',
+        'tooltip-trigger',
+        'hover-card-trigger',
+        'dropdown-menu-trigger',
+        'context-menu-trigger',
+        'collapsible-trigger',
+        'tour-trigger',
+        'sidebar-trigger',
+    ]
+
+    for (const file of cssFiles) {
+        const css = readFileSync(file, 'utf8')
+        for (const slot of unstyledWrapperSlots) {
+            assert.equal(
+                css.includes(`[data-slot='${slot}']`),
+                false,
+                `${file} must not style pure-container wrapper [data-slot='${slot}']`,
+            )
+        }
+    }
+
+    const dialogCss = readFileSync(resolve(cssDir, 'components/dialog.css'), 'utf8')
+    assert.equal(
+        /\[data-slot='alert-dialog-footer'\][\s\S]*?\[data-slot='button'\]/.test(dialogCss),
+        false,
+        'dialog.css must not target nested [data-slot="button"] inside alert-dialog-footer wrappers',
+    )
+
+    const baseCss = readFileSync(resolve(cssDir, 'base.css'), 'utf8')
+    assert.equal(
+        /\)\[data-custom-trigger\]\s*\{[^}]*display\s*:/.test(baseCss),
+        false,
+        'base.css must not force layout display styles on [data-custom-trigger] containers',
+    )
+
+    const selectCss = readFileSync(resolve(cssDir, 'components/select.css'), 'utf8')
+    assert.equal(
+        /\[data-slot='(?:select|icon-select)-trigger'\]\s+svg/.test(selectCss),
+        false,
+        'select.css must exclude [data-custom-trigger] when styling trigger SVGs',
+    )
+})

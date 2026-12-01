@@ -2,14 +2,17 @@
 
 declare(strict_types=1);
 
+use Esoboy\Ui\Concerns\WithDataTable;
 use Esoboy\Ui\Support\DataMapper;
 use Illuminate\Pagination\Cursor;
 use Illuminate\Pagination\CursorPaginator;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Blade;
+use Livewire\Attributes\Computed;
 use Livewire\Component;
 use Livewire\Livewire;
 use Livewire\WithFileUploads;
+use Livewire\WithPagination;
 
 it('renders Sidebar, Resizable, Carousel, Steps, Timeline, and Mentions without default class attributes', function (): void {
     $html = Blade::render(<<<'BLADE'
@@ -104,7 +107,7 @@ it('renders Sidebar, Resizable, Carousel, Steps, Timeline, and Mentions without 
         ->not->toMatch('/\bclass\s*=/');
 });
 
-it('renders Tree, TreeSelect, Cascader, Transfer, and DataTable with unified DataMapper keys', function (): void {
+it('renders Tree, TreeSelect, Cascader, Transfer, and composable DataTable with zero class attributes', function (): void {
     $treeNodes = [
         [
             'code' => 'cn',
@@ -120,10 +123,6 @@ it('renders Tree, TreeSelect, Cascader, Transfer, and DataTable with unified Dat
         ['uid' => 'w1', 'title' => 'Write'],
         ['uid' => 'a1', 'title' => 'Admin', 'locked' => true],
     ];
-    $columns = [
-        ['key' => 'name', 'label' => 'Name', 'sortable' => true],
-        ['key' => 'role', 'label' => 'Role'],
-    ];
     $rows = [
         ['id' => 1, 'name' => 'Alice', 'role' => 'Admin'],
         ['id' => 2, 'name' => 'Bob', 'role' => 'Editor'],
@@ -138,8 +137,30 @@ it('renders Tree, TreeSelect, Cascader, Transfer, and DataTable with unified Dat
         <x-ui::tree-select :options="$treeNodes" option-value="code" option-label="title" option-children="items" name="region" clearable searchable />
         <x-ui::cascader :options="$treeNodes" option-value="code" option-label="title" option-children="items" name="location" searchable clearable />
         <x-ui::transfer :options="$transferOptions" option-value="uid" option-label="title" option-disabled="locked" name="perms" searchable />
-        <x-ui::data-table :columns="$columns" :rows="$rows" searchable selectable column-toggle />
-    BLADE, compact('treeNodes', 'transferOptions', 'columns', 'rows'));
+        <x-ui::data-table>
+            <x-ui::data-table.toolbar>
+                <x-slot:end>
+                    <x-ui::data-table.column-toggle />
+                </x-slot:end>
+            </x-ui::data-table.toolbar>
+            <x-ui::data-table.table>
+                <x-ui::data-table.columns>
+                    <x-ui::data-table.column-select />
+                    <x-ui::data-table.column name="name" sortable>Name</x-ui::data-table.column>
+                    <x-ui::data-table.column name="role" hideable>Role</x-ui::data-table.column>
+                </x-ui::data-table.columns>
+                <x-ui::data-table.rows>
+                    @foreach ($rows as $row)
+                        <x-ui::data-table.row :key="$row['id']">
+                            <x-ui::data-table.cell-select :value="$row['id']" />
+                            <x-ui::data-table.cell name="name">{{ $row['name'] }}</x-ui::data-table.cell>
+                            <x-ui::data-table.cell name="role">{{ $row['role'] }}</x-ui::data-table.cell>
+                        </x-ui::data-table.row>
+                    @endforeach
+                </x-ui::data-table.rows>
+            </x-ui::data-table.table>
+        </x-ui::data-table>
+    BLADE, compact('treeNodes', 'transferOptions', 'rows'));
 
     expect($html)
         ->toContain('data-slot="tree"')
@@ -149,6 +170,8 @@ it('renders Tree, TreeSelect, Cascader, Transfer, and DataTable with unified Dat
         ->toContain('data-slot="cascader-results"')
         ->toContain('data-slot="transfer"')
         ->toContain('data-slot="data-table"')
+        ->toContain('data-slot="data-table-column-toggle"')
+        ->toContain('data-column-select')
         ->toContain('data-slot="search-box"')
         ->toContain('data-slot="search-clear"')
         ->toContain('data-slot="search-empty"')
@@ -200,7 +223,20 @@ it('binds Batch 4 controls natively with Livewire 4 wire:model and Field validat
                         <x-ui::field.error />
                     </x-ui::field>
                     <x-ui::transfer wire:model="perms" :options="[['value' => 'r1', 'label' => 'Read'], ['value' => 'w1', 'label' => 'Write']]" />
-                    <x-ui::data-table wire:model="selectedRows" selectable :columns="[['key' => 'name', 'label' => 'Name']]" :rows="[['id' => '1', 'name' => 'Alice']]" />
+                    <x-ui::data-table wire:model="selectedRows">
+                        <x-ui::data-table.table>
+                            <x-ui::data-table.columns>
+                                <x-ui::data-table.column-select />
+                                <x-ui::data-table.column name="name">Name</x-ui::data-table.column>
+                            </x-ui::data-table.columns>
+                            <x-ui::data-table.rows>
+                                <x-ui::data-table.row key="1">
+                                    <x-ui::data-table.cell-select value="1" />
+                                    <x-ui::data-table.cell name="name">Alice</x-ui::data-table.cell>
+                                </x-ui::data-table.row>
+                            </x-ui::data-table.rows>
+                        </x-ui::data-table.table>
+                    </x-ui::data-table>
                 </div>
             BLADE;
         }
@@ -215,14 +251,8 @@ it('binds Batch 4 controls natively with Livewire 4 wire:model and Field validat
         ->assertSeeHtml('data-slot="field-error"');
 });
 
-it('renders redesigned DataTable with Laravel paginators, composable rows/cells, bulkActions, and formatting', function (): void {
+it('renders redesigned Livewire-first DataTable with collapsible filters, floating selection-bar, footer trio, skeleton, and paginators', function (): void {
     app()->setLocale('en');
-
-    $columns = [
-        ['key' => 'name', 'label' => 'Name', 'sortable' => true],
-        ['key' => 'amount', 'label' => 'Amount', 'align' => 'right', 'format' => static fn (mixed $v): string => '$'.number_format((float) $v, 2)],
-        ['key' => 'status', 'label' => 'Status', 'hideable' => false],
-    ];
 
     $paginator = new LengthAwarePaginator(
         items: [
@@ -230,66 +260,247 @@ it('renders redesigned DataTable with Laravel paginators, composable rows/cells,
             ['id' => 2, 'name' => 'Bob', 'amount' => 100, 'status' => 'paused'],
         ],
         total: 40,
-        perPage: 2,
+        perPage: 15,
         currentPage: 1,
         options: ['path' => '/orders'],
     );
 
-    $auto = Blade::render(
-        '<x-ui::data-table :columns="$columns" :rows="$paginator" selectable searchable column-toggle striped loading sort-by="name" sort-direction="desc" />',
-        compact('columns', 'paginator'),
-    );
+    $html = Blade::render(<<<'BLADE'
+        <x-ui::data-table wire:model="selected" persist="orders-table" striped sticky-header loading>
+            <x-ui::data-table.filters
+                :collapsible="true"
+                :default-collapsed="true"
+                :clearable="true"
+                :active-count="0"
+                :collapsed-active-count="2"
+            >
+                <x-slot:primary>
+                    <x-ui::input wire:model.live="search" size="sm" placeholder="Search orders" />
+                </x-slot:primary>
+                <x-slot:toolbar>
+                    <x-ui::data-table.column-toggle />
+                    <x-ui::button size="sm">Create</x-ui::button>
+                </x-slot:toolbar>
+                <x-slot:collapsed>
+                    <x-ui::select wire:model.live="status" size="sm" placeholder="Status">
+                        <x-ui::select.option value="active">Active</x-ui::select.option>
+                    </x-ui::select>
+                </x-slot:collapsed>
+            </x-ui::data-table.filters>
 
-    expect($auto)
+            <x-ui::data-table.table>
+                <x-ui::data-table.columns>
+                    <x-ui::data-table.column-select pin="start" />
+                    <x-ui::data-table.column name="name" sortable :sorted="true" direction="desc" wire:click="sort('name')" pin="start">Name</x-ui::data-table.column>
+                    <x-ui::data-table.column name="amount" align="right" hideable width="140px">Amount</x-ui::data-table.column>
+                    <x-ui::data-table.column name="status" hideable hidden>Status</x-ui::data-table.column>
+                </x-ui::data-table.columns>
+                <x-ui::data-table.rows>
+                    @foreach ($paginator as $item)
+                        <x-ui::data-table.row :key="$item['id']" href="/orders/{{ $item['id'] }}" wire:navigate>
+                            <x-ui::data-table.cell-select :value="$item['id']" pin="start" />
+                            <x-ui::data-table.cell name="name" pin="start">{{ $item['name'] }}</x-ui::data-table.cell>
+                            <x-ui::data-table.cell name="amount" align="right" numeric>${{ number_format((float) $item['amount'], 2) }}</x-ui::data-table.cell>
+                            <x-ui::data-table.cell name="status">
+                                <x-ui::badge>{{ $item['status'] }}</x-ui::badge>
+                            </x-ui::data-table.cell>
+                        </x-ui::data-table.row>
+                    @endforeach
+                </x-ui::data-table.rows>
+            </x-ui::data-table.table>
+
+            <x-ui::data-table.selection-bar variant="default" select-all-action="selectAll" :total="40">
+                <x-ui::button size="xs" status="danger" wire:click="deleteSelected">Delete Selected</x-ui::button>
+            </x-ui::data-table.selection-bar>
+
+            <x-ui::data-table.footer :paginator="$paginator" :livewire="true">
+                <x-ui::data-table.count />
+                <x-ui::data-table.page-rows wire:model.live="perPage" :options="[15, 25, 50]" />
+                <x-ui::data-table.pagination jumpable />
+            </x-ui::data-table.footer>
+        </x-ui::data-table>
+    BLADE, compact('paginator'));
+
+    expect($html)
+        ->toContain('data-slot="data-table"')
         ->toContain('data-striped')
+        ->toContain('data-sticky-header')
         ->toContain('data-loading')
         ->toContain('aria-busy="true"')
+        ->toContain('data-slot="data-table-filters"')
+        ->toContain('data-slot="data-table-filters-toolbar"')
+        ->toContain('x-collapse')
+        ->toContain('data-filter-clear')
+        ->toContain('disabled')
+        ->toContain('data-filter-toggle')
+        ->toContain('data-slot="data-table-filters-badge"')
         ->toContain('aria-sort="descending"')
+        ->toContain('wire:click="sort(\'name\')"')
+        ->toContain('data-column-select')
+        ->toContain('data-pin="start"')
+        ->toContain('data-hideable')
+        ->toContain('data-default-hidden')
+        ->toContain('data-column-hidden')
+        ->toContain('data-numeric')
         ->toContain('$42.50')
-        ->toContain('data-slot="pagination"')
-        ->toContain('40 records')
-        ->not->toContain('shouldNavigate')
-        ->not->toMatch('/\bclass\s*=/');
-
-    $composable = Blade::render(<<<'BLADE'
-        <x-ui::data-table :columns="$columns" :rows="$paginator" selectable>
-            <x-slot:toolbar>
-                <x-ui::button size="sm">Create</x-ui::button>
-            </x-slot:toolbar>
-            <x-slot:bulkActions>
-                <x-ui::button size="xs" status="danger">Delete Selected</x-ui::button>
-            </x-slot:bulkActions>
-            @foreach ($paginator as $item)
-                <x-ui::data-table.row :key="$item['id']" :search-text="$item['name']">
-                    <x-ui::data-table.cell column="name">{{ $item['name'] }}</x-ui::data-table.cell>
-                    <x-ui::data-table.cell column="amount" align="right">${{ $item['amount'] }}</x-ui::data-table.cell>
-                    <x-ui::data-table.cell column="status">
-                        <x-ui::badge>{{ $item['status'] }}</x-ui::badge>
-                    </x-ui::data-table.cell>
-                </x-ui::data-table.row>
-            @endforeach
-        </x-ui::data-table>
-    BLADE, compact('columns', 'paginator'));
-
-    expect($composable)
-        ->toContain('data-slot="data-table-bulk-actions"')
+        ->toContain('data-slot="data-table-selection-anchor"')
+        ->toContain('data-slot="data-table-selection-bar"')
+        ->toContain('data-selection-all')
+        ->toContain('data-selection-clear')
+        ->toContain('data-slot="data-table-selection-divider"')
         ->toContain('Delete Selected')
-        ->toContain('data-slot="data-table-row"')
-        ->toContain('data-row-key="1"')
-        ->toContain('data-slot="badge"')
+        ->toContain('data-slot="data-table-footer"')
+        ->toContain('data-slot="data-table-count"')
+        ->toContain('Showing 1 to 2 of 40 results')
+        ->toContain('data-slot="data-table-page-rows"')
+        ->toContain('Rows per page')
+        ->toContain('data-slot="data-table-pagination"')
+        ->toContain('data-slot="pagination"')
+        ->not->toContain('data-slot="data-table-progress"')
+        ->not->toContain('data-position="fixed"')
         ->not->toMatch('/\bclass\s*=/');
 
+    // Non-collapsible filters, empty-slot selection bar (no divider rendered), skeleton, empty, and cursor paginator
     $cursor = new CursorPaginator(
-        items: [['id' => 1, 'name' => 'Alice', 'amount' => 10, 'status' => 'ok'], ['id' => 2, 'name' => 'Bob', 'amount' => 20, 'status' => 'ok'], ['id' => 3, 'name' => 'Cara', 'amount' => 30, 'status' => 'ok']],
+        items: [['id' => 1, 'name' => 'Alice'], ['id' => 2, 'name' => 'Bob'], ['id' => 3, 'name' => 'Cara']],
         perPage: 2,
         cursor: new Cursor(['id' => 0], true),
         options: ['path' => '/cursor-orders', 'parameters' => ['id']],
     );
-    $cursorHtml = Blade::render('<x-ui::data-table :columns="$columns" :rows="$cursor" livewire />', compact('columns', 'cursor'));
-    expect($cursorHtml)
-        ->toContain('data-slot="pagination"')
+
+    $variantsHtml = Blade::render(<<<'BLADE'
+        <x-ui::data-table>
+            <x-ui::data-table.filters variant="surface" :collapsible="false" :clearable="true" :active-count="1">
+                <x-slot:primary><x-ui::input size="sm" /></x-slot:primary>
+                <x-slot:collapsed><x-ui::input size="sm" /></x-slot:collapsed>
+            </x-ui::data-table.filters>
+            <x-ui::data-table.table>
+                <x-ui::data-table.rows>
+                    <x-ui::data-table.skeleton :rows="2" :columns="3" selectable />
+                    <x-ui::data-table.empty>Nothing found</x-ui::data-table.empty>
+                </x-ui::data-table.rows>
+            </x-ui::data-table.table>
+            <x-ui::data-table.selection-bar variant="inverted" />
+            <x-ui::data-table.footer :paginator="$cursor" :livewire="true">
+                <x-ui::data-table.count format="total" />
+                <x-ui::data-table.pagination />
+            </x-ui::data-table.footer>
+        </x-ui::data-table>
+    BLADE, compact('cursor'));
+
+    expect($variantsHtml)
+        ->not->toContain('data-filter-toggle')
+        ->toContain('data-variant="surface"')
+        ->toContain('data-slot="data-table-filters-collapsed" data-open')
+        ->toContain('data-slot="skeleton"')
+        ->toContain('data-table-skeleton="box"')
+        ->toContain('data-slot="data-table-empty"')
+        ->toContain('Nothing found')
+        ->toContain('data-variant="inverted"')
+        ->toContain('data-selection-all')
+        ->toContain('data-selection-clear')
+        ->not->toContain('data-slot="data-table-selection-divider"')
+        ->not->toContain('data-slot="data-table-selection-actions"')
         ->toContain('setPage(')
         ->not->toMatch('/\bclass\s*=/');
+});
+
+it('integrates WithDataTable trait with Livewire 4 sorting allowlist, active filter counts, resetFilters, perPage validation, and selection', function (): void {
+    $component = new class extends Component
+    {
+        use WithDataTable;
+        use WithPagination;
+
+        public string $search = '';
+
+        public ?string $status = null;
+
+        public ?string $role = null;
+
+        /** @return list<string> */
+        protected function filterProperties(): array
+        {
+            return ['search', 'status', 'role'];
+        }
+
+        /** @return list<string> */
+        protected function collapsedFilterProperties(): array
+        {
+            return ['role'];
+        }
+
+        /** @return list<string> */
+        protected function sortableColumns(): array
+        {
+            return ['name', 'amount'];
+        }
+
+        /** @return array{0: string, 1: 'asc'|'desc'} */
+        #[Computed]
+        public function currentSort(): array
+        {
+            return $this->resolveSort(default: 'name', defaultDirection: 'asc');
+        }
+
+        public function render(): string
+        {
+            return <<<'BLADE'
+                <x-ui::data-table wire:model="selected">
+                    <x-ui::data-table.filters
+                        collapsible
+                        default-collapsed
+                        clearable
+                        :active-count="$this->activeFilterCount"
+                        :collapsed-active-count="$this->collapsedFilterCount"
+                    >
+                        <x-slot:primary>
+                            <x-ui::input wire:model.live="search" size="sm" />
+                        </x-slot:primary>
+                        <x-slot:collapsed>
+                            <x-ui::input wire:model.live="role" size="sm" />
+                        </x-slot:collapsed>
+                    </x-ui::data-table.filters>
+                    <span data-test-sort="{{ $this->currentSort[0] }}:{{ $this->currentSort[1] }}"></span>
+                    <span data-test-counts="{{ $this->activeFilterCount }}/{{ $this->collapsedFilterCount }}"></span>
+                </x-ui::data-table>
+            BLADE;
+        }
+    };
+
+    Livewire::test($component::class)
+        ->assertSeeHtml('data-test-sort="name:asc"')
+        ->assertSeeHtml('data-test-counts="0/0"')
+        ->call('sort', 'amount')
+        ->assertSet('sortBy', 'amount')
+        ->assertSet('sortDirection', 'asc')
+        ->assertSeeHtml('data-test-sort="amount:asc"')
+        ->call('sort', 'amount')
+        ->assertSet('sortDirection', 'desc')
+        ->assertSeeHtml('data-test-sort="amount:desc"')
+        // Third click cycles back to unsorted (restoring default sort)
+        ->call('sort', 'amount')
+        ->assertSet('sortBy', '')
+        ->assertSet('sortDirection', 'asc')
+        ->assertSeeHtml('data-test-sort="name:asc"')
+        // Disallowed column is safely ignored
+        ->call('sort', 'malicious_sql_column')
+        ->assertSet('sortBy', '')
+        // Active & collapsed filter counts update accurately
+        ->set('search', 'alice')
+        ->set('role', 'admin')
+        ->assertSeeHtml('data-test-counts="2/1"')
+        ->set('selected', ['1', '2'])
+        ->set('perPage', 50)
+        ->assertSet('perPage', 50)
+        // Out-of-whitelist perPage resets to first allowed option
+        ->set('perPage', 9999)
+        ->assertSet('perPage', 15)
+        // resetFilters clears filter properties and selection
+        ->call('resetFilters')
+        ->assertSet('search', '')
+        ->assertSet('role', null)
+        ->assertSet('selected', [])
+        ->assertSeeHtml('data-test-counts="0/0"');
 });
 
 it('renders FileUpload for Livewire 4 WithFileUploads with progress-track and zero class attributes', function (): void {

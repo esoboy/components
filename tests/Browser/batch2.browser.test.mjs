@@ -1037,3 +1037,76 @@ test('Div trigger wrappers support ArrowDown/ArrowUp open, Escape focus restorat
         await session.close()
     }
 })
+
+test('Pure-container trigger/close wrappers apply no default display and support multiple child controls', async () => {
+    const session = await harness.open({
+        body: `
+            <div style="padding: 24px;">
+                <div data-slot="dropdown-menu">
+                    <div id="dd-trigger" data-slot="dropdown-menu-trigger">
+                        <button type="button" data-slot="button">Menu</button>
+                    </div>
+                </div>
+
+                <div x-data="uiDialog({ open: false, dismissible: true })" data-slot="dialog">
+                    <div id="dlg-trigger" data-slot="dialog-trigger" x-on:click="show($el, $event)">
+                        <button id="dlg-btn-1" type="button" data-slot="button">First</button>
+                        <button id="dlg-btn-2" type="button" data-slot="button">Second</button>
+                    </div>
+                    <dialog id="dlg-panel" x-ref="panel" x-on:close="onNativeClose()" data-slot="dialog-content">
+                        <div data-slot="dialog-footer">
+                            <div id="dlg-close" data-slot="dialog-close" x-on:click="hide()">
+                                <button id="dlg-close-1" type="button" data-slot="button" data-variant="outline">Close A</button>
+                                <button id="dlg-close-2" type="button" data-slot="button" data-variant="ghost">Close B</button>
+                            </div>
+                        </div>
+                    </dialog>
+                </div>
+
+                <dialog id="ad-multi" open data-slot="alert-dialog-content" data-size="sm" data-align="center">
+                    <div data-slot="alert-dialog-footer">
+                        <div id="ad-cancel-wrap" data-slot="alert-dialog-cancel">
+                            <button id="ad-cancel-a" type="button" data-slot="button" data-variant="outline">A</button>
+                            <button id="ad-cancel-b" type="button" data-slot="button" data-variant="ghost">B</button>
+                        </div>
+                    </div>
+                </dialog>
+            </div>
+        `,
+    })
+
+    try {
+        const { page } = session
+
+        const layout = await page.evaluate(() => {
+            const wrapRect = document.getElementById('ad-cancel-wrap').getBoundingClientRect()
+            const btnARect = document.getElementById('ad-cancel-a').getBoundingClientRect()
+            return {
+                ddDisplay: getComputedStyle(document.getElementById('dd-trigger')).display,
+                dlgTriggerDisplay: getComputedStyle(document.getElementById('dlg-trigger')).display,
+                dlgCloseDisplay: getComputedStyle(document.getElementById('dlg-close')).display,
+                wrapWidth: wrapRect.width,
+                btnAWidth: btnARect.width,
+            }
+        })
+
+        assert.equal(layout.ddDisplay, 'block')
+        assert.equal(layout.dlgTriggerDisplay, 'block')
+        assert.equal(layout.dlgCloseDisplay, 'block')
+        assert.ok(
+            layout.btnAWidth < layout.wrapWidth,
+            `Inner button (${layout.btnAWidth}) must not be forced to wrapper width (${layout.wrapWidth})`,
+        )
+
+        // Clicking the 2nd button inside a multi-button dialog trigger restores focus to the 2nd button
+        await page.locator('#dlg-btn-2').click()
+        await page.waitForFunction(() => document.getElementById('dlg-panel').open)
+        await page.locator('#dlg-close-2').click()
+        await page.waitForFunction(() => !document.getElementById('dlg-panel').open)
+        assert.equal(await page.evaluate(() => document.activeElement?.id), 'dlg-btn-2')
+
+        assert.deepEqual(session.errors, [])
+    } finally {
+        await session.close()
+    }
+})

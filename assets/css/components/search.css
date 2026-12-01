@@ -28,10 +28,6 @@
         padding-inline: 0.5rem 0.375rem;
     }
 
-    [data-slot='search-box'][data-variant='embedded']:focus-within {
-        border-block-end-color: var(--color-border-emphasis);
-    }
-
     /* Standalone toolbar field search (DataTable) */
     [data-slot='search-box'][data-variant='field'] {
         height: var(--height-control-md);

@@ -43,7 +43,7 @@ _Avoid_: `error`、`destructive`、`color`、`intent`
 _Avoid_: `default` 尺寸、`base` 尺寸、`normal` 尺寸
 
 **Trigger Layout（触发器与关闭包装容器）**:
-所有交互组件触发区及弹层关闭/动作包装槽（`dialog.close`、`drawer.close`、`sheet.close`、`popover.close`、`alert-dialog.action/cancel`、`toast.close`）统一采用 `<div>` 容器承载（不使用 `<button>` 作为外层触发壳，不使用内联 `<span>` 包裹块级按钮），实际内部放置何种交互元素完全由 **Host Application** 决定，避免嵌套 `<button>` 冲突并保证跨组件布局一致。
+所有交互组件触发区及弹层关闭/动作包装槽（`dialog.close`、`drawer.close`、`sheet.close`、`popover.close`、`alert-dialog.action/cancel`、`toast.close`）统一采用 `<div>` 容器承载（不使用 `<button>` 作为外层触发壳，不使用内联 `<span>` 包裹块级按钮），实际内部放置何种交互元素及数量完全由 **Host Application** 决定，避免嵌套 `<button>` 冲突并保证跨组件布局一致。纯容器型 trigger/关闭包装器默认不附加任何样式（仅作为组件内部结构定位槽如 `toast-close` 时作用于容器自身），且严禁向包装器内部的子组件穿透写入样式。
 _Avoid_: 按钮壳触发器、内联 `<span>` 触发器/包装器
 
 **State Attribute（状态属性）**:
@@ -57,7 +57,7 @@ _Avoid_: 状态类名、`.is-open`、`.is-active`
 _Avoid_: 数组驱动列表、`:options` 快捷模式
 
 **Structured Data Component（结构化数据组件）**:
-因任意深度树拓扑、跨栏移动、列配置联动或多文件媒体切换而适合接收结构化数据的组件，仅限 `Cascader`、`Tree`、`TreeSelect`、`Transfer`、`DataTable`、`MediaPreview` 六类。前四类统一使用 `:options` 与 `option-value`、`option-label`、`option-children`、`option-disabled` 字段映射；`DataTable` 采用结构化 `:columns` + Laravel 分页器 `:rows` 与组合式 `<x-ui::data-table.row>` / `<x-ui::data-table.cell>` 混合模式；`MediaPreview` 接收 `:items`（或 `src`）并在 Blade 服务端按文件类型直接渲染 `<img>`/`<video>`/`<audio>` 节点，不向 Alpine 传递 PHP 数据数组。
+因任意深度树拓扑、跨栏移动或多文件媒体切换而适合接收结构化数据的组件，仅限 `Cascader`、`Tree`、`TreeSelect`、`Transfer`、`MediaPreview` 五类。前四类统一使用 `:options` 与 `option-value`、`option-label`、`option-children`、`option-disabled` 字段映射；`MediaPreview` 接收 `:items`（或 `src`）并在 Blade 服务端按文件类型直接渲染 `<img>`/`<video>`/`<audio>` 节点，不向 Alpine 传递 PHP 数据数组。`DataTable` 归属面向 Livewire 4 的 **Composable Component**（通过 `data-table.filters`、`data-table.toolbar`、`data-table.table`、`data-table.columns`/`column`/`column-select`、`data-table.rows`/`row`/`cell`/`cell-select`、`data-table.selection-bar` 与 `data-table.footer`/`count`/`page-rows`/`pagination` 组合，可选搭配 `Esoboy\Ui\Concerns\WithDataTable` Trait）。
 _Avoid_: 通用数据控件、自动选项列表、`:nodes` 别名
 
 **Livewire Form Control（Livewire 表单控件）**:

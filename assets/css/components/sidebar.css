@@ -88,8 +88,7 @@
         display: none;
     }
 
-    [data-slot='sidebar-menu-item'] > [data-slot='tooltip'],
-    [data-slot='sidebar-menu-item'] > [data-slot='tooltip'] > [data-slot='tooltip-trigger'] {
+    [data-slot='sidebar-menu-item'] > [data-slot='tooltip'] {
         display: block;
         width: 100%;
     }
@@ -291,10 +290,6 @@
     [data-slot='sidebar'][data-side='right'] > [data-slot='sidebar-rail'] {
         inset-inline-start: -0.25rem;
         inset-inline-end: auto;
-    }
-
-    [data-slot='sidebar-trigger'] {
-        display: inline-flex;
     }
 
     [data-slot='sidebar-backdrop'] {

@@ -9,3 +9,4 @@ parameters:
     paths:
         - src
         - routes
+        - tests/Fixtures

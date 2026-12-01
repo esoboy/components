@@ -221,69 +221,196 @@ test('Tree cascades checkboxes, Cascader selects multi-column paths, and Transfe
     }
 })
 
-test('DataTable filters rows, sorts columns, selects rows, and toggles column visibility', async () => {
+test('DataTable supports dedicated selection column, Shift+Click range selection, floating selection-bar, Escape clear, client-side column toggle persistence, and collapsible filters', async () => {
     const session = await harness.open({
         body: `
-            <div x-data="uiDataTable({ columns: [{ key: 'name' }, { key: 'score' }], rowCount: 3 })" data-slot="data-table">
-                <input id="dt-search" x-model="query" x-on:input="onSearchInput()" />
-                <button id="dt-sort-score" type="button" x-on:click="toggleSort('score')">Sort Score</button>
-                <button id="dt-hide-score" type="button" x-on:click="toggleColumn('score')">Toggle Score</button>
-                <span id="dt-sel-count" x-text="selected.length"></span>
-                <table>
-                    <thead>
-                        <tr>
-                            <th><input id="dt-all" type="checkbox" x-bind:checked="allVisibleSelected" x-on:change="toggleAllVisible()" /></th>
-                            <th data-column-key="name" x-bind:data-column-hidden="!isColumnVisible('name') ? '' : null">Name</th>
-                            <th id="th-score" data-column-key="score" x-bind:data-column-hidden="!isColumnVisible('score') ? '' : null">Score</th>
-                        </tr>
-                    </thead>
-                    <tbody x-ref="tbody">
-                        <tr data-slot="data-table-row" data-row-key="1" data-search-text="Charlie 20">
-                            <td><input type="checkbox" x-bind:checked="isRowSelected('1')" x-on:change="toggleRow('1')" /></td>
-                            <td data-column-key="name" data-sort-value="Charlie">Charlie</td>
-                            <td data-column-key="score" data-sort-value="20" x-bind:data-column-hidden="!isColumnVisible('score') ? '' : null">20</td>
-                        </tr>
-                        <tr data-slot="data-table-row" data-row-key="2" data-search-text="Alice 95">
-                            <td><input type="checkbox" x-bind:checked="isRowSelected('2')" x-on:change="toggleRow('2')" /></td>
-                            <td data-column-key="name" data-sort-value="Alice">Alice</td>
-                            <td data-column-key="score" data-sort-value="95" x-bind:data-column-hidden="!isColumnVisible('score') ? '' : null">95</td>
-                        </tr>
-                        <tr data-slot="data-table-row" data-row-key="3" data-search-text="Bob 50">
-                            <td><input type="checkbox" x-bind:checked="isRowSelected('3')" x-on:change="toggleRow('3')" /></td>
-                            <td data-column-key="name" data-sort-value="Bob">Bob</td>
-                            <td data-column-key="score" data-sort-value="50" x-bind:data-column-hidden="!isColumnVisible('score') ? '' : null">50</td>
-                        </tr>
-                    </tbody>
-                </table>
+            <div x-data="uiDataTable({ persist: 'test-users-cols', minVisibleColumns: 1, selectedTemplate: ':count selected' })" x-on:keydown.escape.window="onWindowEscape($event)" data-slot="data-table">
+                <div id="dt-filters" x-data="uiDisclosure({ open: false })" x-bind:data-open="open ? '' : null" x-bind:data-closed="!open ? '' : null" data-slot="data-table-filters" data-variant="surface">
+                    <div data-slot="data-table-filters-primary">
+                        <div data-slot="data-table-filters-fields">
+                            <input id="dt-filter-input" type="text" placeholder="Search" />
+                        </div>
+                        <div data-slot="data-table-filters-actions">
+                            <button id="dt-filter-clear" type="button" disabled data-filter-clear>Clear</button>
+                            <button id="dt-filter-toggle" type="button" data-filter-toggle x-on:click="toggle()" x-bind:aria-expanded="String(open)">More</button>
+                        </div>
+                    </div>
+                    <div id="dt-filters-collapsed" data-slot="data-table-filters-collapsed" x-show="open" x-cloak>
+                        <div data-slot="data-table-filters-grid"><input id="dt-extra-filter" type="text" /></div>
+                    </div>
+                </div>
+
+                <div data-slot="data-table-toolbar">
+                    <button id="dt-hide-score" type="button" x-on:click="toggleColumn('score')">Toggle Score</button>
+                    <button id="dt-hide-name" type="button" x-bind:disabled="isColumnToggleDisabled('name')" x-on:click="toggleColumn('name')">Toggle Name</button>
+                    <button id="dt-move-score-up" type="button" x-on:click="reorderColumn('score', 'name', 'before')">Move Score Before Name</button>
+                    <button id="dt-reset-cols" type="button" x-on:click="resetColumns()">Reset Cols</button>
+                    <span id="dt-discovered-cols" x-text="hideableColumns.map((c) => c.key + ':' + c.label).join(',')"></span>
+                </div>
+
+                <div data-slot="data-table-container">
+                    <div x-ref="scroll" data-slot="data-table-scroll" x-on:scroll.passive="onScroll()">
+                        <table>
+                            <thead x-ref="thead">
+                                <tr>
+                                    <th id="th-select" data-column-select x-on:click="if ($event.target.tagName !== 'INPUT') togglePageSelection()">
+                                        <input id="dt-all" type="checkbox" x-bind:checked="allPageSelected" x-effect="$el.indeterminate = somePageSelected" x-on:change.stop="togglePageSelection()" />
+                                    </th>
+                                    <th id="th-name" data-column="name" data-hideable>Name</th>
+                                    <th id="th-score" data-column="score" data-hideable data-column-label="Total Score">Score</th>
+                                </tr>
+                            </thead>
+                            <tbody x-ref="tbody">
+                                <tr data-slot="data-table-row" data-row-key="1" x-bind:data-selected="isRowSelected('1') ? '' : null">
+                                    <td data-column-select data-selectable-key="1"><input id="dt-r1" type="checkbox" x-bind:checked="isRowSelected('1')" x-on:click="captureShift($event)" x-on:change.stop="toggleRow('1', consumeShift())" /></td>
+                                    <td data-column="name">Charlie</td>
+                                    <td id="td-score-1" data-column="score">20</td>
+                                </tr>
+                                <tr data-slot="data-table-row" data-row-key="2" x-bind:data-selected="isRowSelected('2') ? '' : null">
+                                    <td data-column-select data-selectable-key="2"><input id="dt-r2" type="checkbox" x-bind:checked="isRowSelected('2')" x-on:click="captureShift($event)" x-on:change.stop="toggleRow('2', consumeShift())" /></td>
+                                    <td data-column="name">Alice</td>
+                                    <td data-column="score">95</td>
+                                </tr>
+                                <tr data-slot="data-table-row" data-row-key="3" x-bind:data-selected="isRowSelected('3') ? '' : null">
+                                    <td data-column-select data-selectable-key="3"><input id="dt-r3" type="checkbox" x-bind:checked="isRowSelected('3')" x-on:click="captureShift($event)" x-on:change.stop="toggleRow('3', consumeShift())" /></td>
+                                    <td data-column="name">Bob</td>
+                                    <td data-column="score">50</td>
+                                </tr>
+                                <tr data-slot="data-table-row" data-row-key="4" data-disabled>
+                                    <td data-column-select data-disabled><input id="dt-r4" type="checkbox" disabled /></td>
+                                    <td data-column="name">Locked</td>
+                                    <td data-column="score">0</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div id="dt-anchor" data-slot="data-table-selection-anchor" x-show="selected.length > 0" x-cloak>
+                    <div id="dt-bar" data-slot="data-table-selection-bar">
+                        <div data-slot="data-table-selection-group">
+                            <div data-slot="data-table-selection-count">
+                                <span id="dt-sel-count" data-slot="data-table-selection-badge" x-text="selected.length"></span>
+                                <span>selected</span>
+                            </div>
+                            <button id="dt-select-all-btn" type="button" data-slot="data-table-selection-btn" data-selection-all x-on:click="selectPageSelection()" x-bind:disabled="allPageSelected || pageRowKeys.length === 0">Select all</button>
+                            <button id="dt-clear" type="button" data-slot="data-table-selection-btn" data-selection-clear x-on:click="clearSelection()">Clear selection</button>
+                        </div>
+                    </div>
+                </div>
             </div>
         `,
     })
 
     try {
         const { page } = session
-        await page.locator('#dt-sort-score').click()
-        let firstKey = await page
-            .locator('tbody tr[data-slot="data-table-row"]')
-            .first()
-            .getAttribute('data-row-key')
-        assert.equal(firstKey, '1')
+        await page.evaluate(() => localStorage.clear())
 
-        await page.locator('#dt-sort-score').click()
-        firstKey = await page
-            .locator('tbody tr[data-slot="data-table-row"]')
-            .first()
-            .getAttribute('data-row-key')
-        assert.equal(firstKey, '2')
+        // 1. Filters collapse/expand and disabled clear button
+        assert.equal(await page.locator('#dt-filter-clear').isDisabled(), true)
+        assert.equal(await page.locator('#dt-filters-collapsed').isVisible(), false)
+        await page.locator('#dt-filter-toggle').click()
+        await page.locator('#dt-filters-collapsed').waitFor({ state: 'visible' })
+        assert.equal(await page.locator('#dt-filters').getAttribute('data-open'), '')
+        assert.equal(await page.locator('#dt-filter-toggle').getAttribute('aria-expanded'), 'true')
 
-        await page.locator('#dt-search').fill('Bob')
-        assert.equal(await page.locator('tr[data-row-key="1"]').getAttribute('data-hidden'), '')
-        assert.equal(await page.locator('tr[data-row-key="3"]').getAttribute('data-hidden'), null)
-
-        await page.locator('#dt-all').click()
-        assert.equal(await page.locator('#dt-sel-count').textContent(), '1')
-
+        // 2. Column discovery + client-side toggle + minVisibleColumns guard + drag/reorder + reset
+        assert.equal(
+            await page.locator('#dt-discovered-cols').textContent(),
+            'name:Name,score:Total Score',
+        )
         await page.locator('#dt-hide-score').click()
         assert.equal(await page.locator('#th-score').isVisible(), false)
+        assert.equal(await page.locator('#td-score-1').isVisible(), false)
+        assert.equal(await page.locator('#dt-hide-name').isDisabled(), true)
+        assert.equal(
+            await page.evaluate(() =>
+                localStorage.getItem('esoboy-ui:data-table:columns:test-users-cols'),
+            ),
+            '{"hidden":["score"],"order":["name","score"]}',
+        )
+
+        // Reorder score before name -> both thead & tbody cells reorder and persist
+        await page.locator('#dt-hide-score').click()
+        await page.locator('#dt-move-score-up').click()
+        assert.deepEqual(
+            await page.evaluate(() =>
+                Array.from(document.querySelectorAll('thead th[data-column]')).map(
+                    (el) => el.dataset.column,
+                ),
+            ),
+            ['score', 'name'],
+        )
+        assert.deepEqual(
+            await page.evaluate(() =>
+                Array.from(
+                    document.querySelectorAll('tbody tr[data-row-key="1"] td[data-column]'),
+                ).map((el) => el.dataset.column),
+            ),
+            ['score', 'name'],
+        )
+        assert.equal(
+            await page.evaluate(() =>
+                localStorage.getItem('esoboy-ui:data-table:columns:test-users-cols'),
+            ),
+            '{"hidden":[],"order":["score","name"]}',
+        )
+
+        await page.locator('#dt-reset-cols').click()
+        assert.equal(await page.locator('#th-score').isVisible(), true)
+        assert.equal(await page.locator('#td-score-1').isVisible(), true)
+        assert.deepEqual(
+            await page.evaluate(() =>
+                Array.from(document.querySelectorAll('thead th[data-column]')).map(
+                    (el) => el.dataset.column,
+                ),
+            ),
+            ['name', 'score'],
+        )
+
+        // 3. Dedicated selection column + Shift+Click range selection + indeterminate + sticky pill bar
+        assert.equal(await page.locator('#dt-bar').isVisible(), false)
+        await page.locator('#dt-r1').click()
+        await page.locator('#dt-bar').waitFor({ state: 'visible' })
+        assert.equal(await page.locator('#dt-sel-count').textContent(), '1')
+        assert.equal(await page.locator('#dt-select-all-btn').isDisabled(), false)
+        assert.equal(
+            await page.evaluate(() => document.getElementById('dt-all').indeterminate),
+            true,
+        )
+
+        // Built-in Select All button selects all selectable rows on page and disables itself
+        await page.locator('#dt-select-all-btn').click()
+        assert.equal(await page.locator('#dt-sel-count').textContent(), '3')
+        assert.equal(await page.locator('#dt-all').isChecked(), true)
+        assert.equal(await page.locator('#dt-select-all-btn').isDisabled(), true)
+
+        // Clear button right next to Select All clears selection
+        await page.locator('#dt-clear').click()
+        await page.locator('#dt-bar').waitFor({ state: 'hidden' })
+
+        // Shift+Click row 1 -> row 3 selects range 1..3 (skipping disabled row 4)
+        await page.locator('#dt-r1').click()
+        await page.locator('#dt-r3').click({ modifiers: ['Shift'] })
+        assert.equal(await page.locator('#dt-sel-count').textContent(), '3')
+        assert.equal(await page.locator('#dt-all').isChecked(), true)
+
+        // Escape inside an input does NOT clear selection
+        await page.locator('#dt-filter-input').focus()
+        await page.keyboard.press('Escape')
+        assert.equal(await page.locator('#dt-sel-count').textContent(), '3')
+
+        // Clicking header selection cell (in its left padding, outside the checkbox) toggles page selection off
+        await page.locator('#th-select').click({ position: { x: 4, y: 20 } })
+        await page.locator('#dt-bar').waitFor({ state: 'hidden' })
+        assert.equal(await page.locator('#dt-sel-count').textContent(), '0')
+
+        // Select again and press Escape outside editable element -> clears selection
+        await page.locator('#dt-r2').click()
+        await page.locator('#dt-bar').waitFor({ state: 'visible' })
+        await page.locator('#dt-bar').click()
+        await page.keyboard.press('Escape')
+        await page.locator('#dt-bar').waitFor({ state: 'hidden' })
 
         assert.deepEqual(session.errors, [])
     } finally {
@@ -451,28 +578,24 @@ test('Sidebar opens off-canvas mobile drawer on narrow viewport and closes on ba
     }
 })
 
-test('DataTable tracks indeterminate select-all state, bulk actions visibility, and sort indicators', async () => {
+test('DataTable preserves hidden columns and updates select-all when morphing page rows', async () => {
     const session = await harness.open({
         body: `
-            <div x-data="uiDataTable({ columns: [{ key: 'name' }], rowCount: 2 })" data-slot="data-table">
-                <div id="dt-bulk" data-slot="data-table-selection" x-show="selected.length > 0" x-cloak>
-                    <span id="dt-bulk-count" x-text="selected.length"></span>
-                    <button id="dt-clear" type="button" x-on:click="clearSelection()">Clear</button>
-                </div>
+            <div x-data="uiDataTable()" data-slot="data-table">
+                <button id="dt-toggle-email" type="button" x-on:click="toggleColumn('email')">Hide Email</button>
                 <table>
-                    <thead>
+                    <thead x-ref="thead">
                         <tr>
                             <th>
-                                <input id="dt-sel-all" type="checkbox" x-bind:checked="allVisibleSelected" x-effect="$el.indeterminate = someVisibleSelected" x-on:change="toggleAllVisible()" />
+                                <input id="dt-sel-all" type="checkbox" x-bind:checked="allPageSelected" x-effect="$el.indeterminate = somePageSelected" x-on:change.stop="togglePageSelection()" />
                             </th>
-                            <th>
-                                <button id="dt-sort-btn" type="button" x-bind:data-sort-state="sortState('name')" x-on:click="toggleSort('name')">Name</button>
-                            </th>
+                            <th data-column="name">Name</th>
+                            <th id="th-email" data-column="email" data-hideable>Email</th>
                         </tr>
                     </thead>
-                    <tbody x-ref="tbody">
-                        <tr data-slot="data-table-row" data-row-key="1"><td data-column-select><input id="dt-r1" type="checkbox" x-bind:checked="isRowSelected('1')" x-on:change="toggleRow('1')" /></td><td data-column-key="name" data-sort-value="B">B</td></tr>
-                        <tr data-slot="data-table-row" data-row-key="2"><td data-column-select><input id="dt-r2" type="checkbox" x-bind:checked="isRowSelected('2')" x-on:change="toggleRow('2')" /></td><td data-column-key="name" data-sort-value="A">A</td></tr>
+                    <tbody id="dt-morph-body" x-ref="tbody">
+                        <tr data-slot="data-table-row" data-row-key="1"><td data-column-select data-selectable-key="1"><input id="dt-m1" type="checkbox" x-bind:checked="isRowSelected('1')" x-on:change.stop="toggleRow('1')" /></td><td data-column="name">Alice</td><td data-column="email">a@example.com</td></tr>
+                        <tr data-slot="data-table-row" data-row-key="2"><td data-column-select data-selectable-key="2"><input id="dt-m2" type="checkbox" x-bind:checked="isRowSelected('2')" x-on:change.stop="toggleRow('2')" /></td><td data-column="name">Bob</td><td data-column="email">b@example.com</td></tr>
                     </tbody>
                 </table>
             </div>
@@ -481,29 +604,33 @@ test('DataTable tracks indeterminate select-all state, bulk actions visibility, 
 
     try {
         const { page } = session
-        assert.equal(await page.locator('#dt-bulk').isVisible(), false)
-        assert.equal(await page.locator('#dt-sort-btn').getAttribute('data-sort-state'), 'none')
+        await page.locator('#dt-toggle-email').click()
+        assert.equal(await page.locator('#th-email').isVisible(), false)
 
-        await page.locator('#dt-r1').click()
-        await page.locator('#dt-bulk').waitFor({ state: 'visible' })
-        assert.equal(await page.locator('#dt-bulk').isVisible(), true)
-        assert.equal(await page.locator('#dt-bulk-count').textContent(), '1')
-        assert.equal(
-            await page.evaluate(() => document.getElementById('dt-sel-all').indeterminate),
-            true,
-        )
+        await page.locator('#dt-sel-all').click()
+        assert.equal(await page.locator('#dt-sel-all').isChecked(), true)
 
-        await page.locator('#dt-sort-btn').click()
-        assert.equal(await page.locator('#dt-sort-btn').getAttribute('data-sort-state'), 'asc')
-        await page.locator('#dt-sort-btn').click()
-        assert.equal(await page.locator('#dt-sort-btn').getAttribute('data-sort-state'), 'desc')
-
-        await page.locator('#dt-clear').click()
-        await page.locator('#dt-bulk').waitFor({ state: 'hidden' })
-        assert.equal(await page.locator('#dt-bulk').isVisible(), false)
-        assert.equal(
-            await page.evaluate(() => document.getElementById('dt-sel-all').indeterminate),
-            false,
+        // Simulate Livewire page 2 morph with 2 new rows while email is reordered before name
+        await page.evaluate(() => {
+            const root = document.querySelector('[data-slot="data-table"]')
+            window.Alpine.$data(root).reorderColumn('email', 'name', 'before')
+        })
+        await page.evaluate(() => {
+            document.getElementById('dt-morph-body').innerHTML =
+                '<tr data-slot="data-table-row" data-row-key="3"><td data-column-select data-selectable-key="3"><input type="checkbox" /></td><td data-column="name">Cara</td><td id="td-email-3" data-column="email">c@example.com</td></tr>' +
+                '<tr data-slot="data-table-row" data-row-key="4"><td data-column-select data-selectable-key="4"><input type="checkbox" /></td><td data-column="name">Dan</td><td data-column="email">d@example.com</td></tr>'
+        })
+        await page.waitForFunction(() => !document.getElementById('dt-sel-all').checked)
+        assert.equal(await page.locator('#td-email-3').isVisible(), false)
+        assert.deepEqual(
+            await page.evaluate(() =>
+                Array.from(
+                    document.querySelectorAll(
+                        '#dt-morph-body tr[data-row-key="3"] td[data-column]',
+                    ),
+                ).map((el) => el.dataset.column),
+            ),
+            ['email', 'name'],
         )
         assert.deepEqual(session.errors, [])
     } finally {
@@ -664,8 +791,8 @@ test('P0 regressions: Sidebar mobile inset/RTL/header tooltip, Cascader ArrowRig
                 </div>
             </div>
 
-            <div id="dt-page" x-data="uiDataTable({ columns: [{ key: 'name' }], rowCount: 2 })" data-slot="data-table">
-                <input id="dt-page-all" type="checkbox" x-bind:checked="allVisibleSelected" x-on:change.stop="toggleAllVisible()" />
+            <div id="dt-page" x-data="uiDataTable()" data-slot="data-table">
+                <input id="dt-page-all" type="checkbox" x-bind:checked="allPageSelected" x-on:change.stop="togglePageSelection()" />
                 <table>
                     <tbody id="dt-page-body" x-ref="tbody">
                         <tr data-slot="data-table-row" data-row-key="1"><td>Row 1</td></tr>

@@ -5,13 +5,6 @@
         display: inline-block;
     }
 
-    [data-slot='popover-trigger'],
-    [data-slot='popover-close'],
-    [data-slot='tooltip-trigger'],
-    [data-slot='hover-card-trigger'] {
-        display: inline-flex;
-    }
-
     [data-slot='popover-content'] {
         display: flex;
         flex-direction: column;

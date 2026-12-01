@@ -87,9 +87,10 @@ export function uiDialog({ open = false, modal = true, dismissible = true } = {}
             })
         },
 
-        show(trigger = null) {
+        show(trigger = null, event = null) {
             if (isDisabled(this.$root)) return
-            returnFocusEl = trigger ?? document.activeElement
+            returnFocusEl =
+                resolveFocusableTarget(trigger, event?.target ?? null) ?? document.activeElement
             this.open = true
         },
 

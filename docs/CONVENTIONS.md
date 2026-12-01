@@ -1,4 +1,4 @@
-# Esoboy UI 2.1.0 开发与组件规范
+# Esoboy UI 2.2.0 开发与组件规范
 
 所有新增或修改的组件必须同时满足本规范与 [GLOSSARY.md](../GLOSSARY.md)、[docs/adr/](adr/) 中的全部架构决策。
 
@@ -9,6 +9,7 @@
 | `src/UiServiceProvider.php` | 注册 `ui` 视图、`ui::field` 类组件、`lang` 语言包、`routes/assets.php` 编辑器成品路由与 `ui-assets` 发布项；禁止添加 Blade 编译正则注入或内部 Livewire 组件注册 |
 | `src/View/Components/Field.php` | `<x-ui::field>` 作用域上下文类组件，维护线程内 `FieldContext` 渲染栈并在异常时自动回退 |
 | `routes/assets.php` | 仅对外提供带内容哈希与 `immutable` 缓存头的 `dist/editor.css` 与 `dist/editor.js` 独立成品访问路由 |
+| `src/Concerns/` | 可选的轻量 Livewire 4 业务无关辅助 Trait（如 `WithDataTable`，仅封装排序/每页条数/筛选计数与选择状态，不涉及 Eloquent 查询与内部组件注册） |
 | `src/Support/` | 无状态值对象、属性构建器、`FieldContext` 作用域栈、校验错误解析、统一数据映射与图标检索 |
 | `resources/views/components/` | 原子组件使用单文件（`badge.blade.php`），含子部件的组件使用目录（`card/index.blade.php` + `card/header.blade.php`）；严禁同一组件同时存在同名文件与同名目录 |
 | `resources/views/partials/` | 组件间复用的内部 Blade 局部片段（如选择器触发器、时间滚轮列、树体、穿梭框面板、代码复制按钮与日历网格） |
@@ -64,11 +65,11 @@
 ### 3.3 通用行为属性
 
 - **链接跳转**：统一使用原生 `href`，Blade 切换渲染 `<a>`，自动透传 `wire:navigate`、`target`、`rel`。
-- **统一 Trigger 与关闭包装布局**：全库所有组件 trigger 与弹层关闭/动作包装器（`dialog.close`、`drawer.close`、`sheet.close`、`popover.close`、`alert-dialog.action/cancel`、`toast.close`）统一采用 `<div>` 容器布局（不使用 `<button>` 或 `<span>`），实际内部交互元素由宿主应用决定；选择器与日期时间控件支持可选 `<x-slot:trigger>`，内置清除动作使用独立可键盘聚焦 `<button type="button" data-slot="select-clear">`（禁止附加 `tabindex="-1"`）。
+- **统一 Trigger 与关闭包装布局**：全库所有组件 trigger 与弹层关闭/动作包装器（`dialog.close`、`drawer.close`、`sheet.close`、`popover.close`、`alert-dialog.action/cancel`、`toast.close`）统一采用 `<div>` 容器布局（不使用 `<button>` 或 `<span>`），实际内部交互元素与数量由宿主应用决定；纯容器型 trigger/关闭包装器不附加默认样式（仅作为组件内部结构部位需要自身定位或外观时才为容器本身声明样式，严禁将样式穿透作用到包装器内部的宿主子组件）；选择器与日期时间控件支持可选 `<x-slot:trigger>`，内置清除动作使用独立可键盘聚焦 `<button type="button" data-slot="select-clear">`（禁止附加 `tabindex="-1"`）。
 - **按钮 Loading**：显式传入 `loading` 开启；支持静态 `:loading="true"`、Livewire 动作（`wire:click` 自动联动 `wire:loading.attr="disabled"` / `wire:target`，`<form wire:submit>` 通过 `uiButtonLoading` 监听表单 `data-loading`）以及表单提交防重复点击。
 - **纯 Livewire 4 表单与 Field 上下文**：本库表单与 `<x-ui::field>` 面向 Livewire 4 表单设计，不再维护传统原生 HTML `<form>` 提交所需的隐藏 `<input type="hidden">`、`old()` 回显或表单 `submit`/`reset` 拦截。全部表单控件（含 `Toggle`、`ToggleGroup`、`FileUpload`、`Editor` 与各类复合控件）统一通过原生 `wire:model*` 或 Alpine `x-modelable` 同步值，并在值变更时统一向外派发 `change` 事件（内部子输入隔离 `x-on:change.stop` 防止误冒泡，不额外定义 `ui-change`）；表单校验与重置交由 Livewire `$this->validate()`、`$errors` 与 `$this->reset()` 驱动；仅通过轻量 `bindStepValidation()` 为 `<x-ui::questionnaire>` 分步向导提供步进必填校验。`<x-ui::field>` 由类组件 `Field` 维护作用域 `FieldContext` 渲染栈，所有表单控件通过 `UiAttributes::control()` 自动从 `FieldContext::current()` 继承 `id`、`name`、`invalid`、`describedBy`、`errorBag`、`disabled`、`required`（彻底杜绝外层非 Field 组件 `@aware` 泄露），并按 `error-key` → `name` → `wire:model` → `fieldName` 检测 Laravel `$errors`，自动输出 `data-invalid` 与 `aria-invalid="true"`（可被显式 `:invalid` 覆盖）。匿名 `<x-ui::field>` 不生成重复 `id="ui-field"`，`FieldContext::finalizeSlot()` 自动剥离未渲染的悬空 `aria-describedby` 引用。
 - **Laravel 原生能力与 Prop 统一**：
-  - `Pagination` 与 `DataTable` 直接接收 `paginate()` / `simplePaginate()` / `cursorPaginate()` 返回的分页器对象。
+  - `Pagination` 与 `DataTable` 底栏（`<x-ui::data-table.footer>` 及其子组件 `count`、`page-rows`、`pagination`）直接接收 `paginate()` / `simplePaginate()` / `cursorPaginate()` 返回的分页器对象；`DataTable` 采用纯 Livewire 4 服务端排序与筛选、纯客户端列显隐以及独立选择列 + 悬浮批量操作栏，并可选配合 `Esoboy\Ui\Concerns\WithDataTable` Trait 减少样板代码。
   - `Toast` 提供 PHP 侧 `Toast::to($this)`（Livewire 4 事件）与 `Toast::success/dismiss/clear`（Session Flash）双通道唤醒与关闭。
   - `QrCode` 基于 `bacon/bacon-qr-code` 服务端生成 SVG；`RichText` 与 `Editor` 坚持零服务端内容处理职责。
   - `MediaPreview` 接受结构化 `:items`（或 `src`），并在 Blade 服务端按文件类型直接渲染 `<img>`/`<video>`/`<audio>` 节点，不将 PHP 文件列表传给 Alpine 判断。

@@ -1,12 +1,4 @@
 @layer components {
-    [data-slot='dialog-trigger'],
-    [data-slot='alert-dialog-trigger'],
-    [data-slot='dialog-close'],
-    [data-slot='alert-dialog-action'],
-    [data-slot='alert-dialog-cancel'] {
-        display: inline-flex;
-    }
-
     [data-slot='dialog-content'],
     [data-slot='alert-dialog-content'] {
         position: fixed;
@@ -182,10 +174,7 @@
         grid-auto-columns: minmax(0, 1fr);
     }
 
-    [data-slot='alert-dialog-content'][data-align='center'] [data-slot='alert-dialog-footer'] > *,
-    [data-slot='alert-dialog-content'][data-align='center']
-        [data-slot='alert-dialog-footer']
-        [data-slot='button'] {
+    [data-slot='alert-dialog-content'][data-align='center'] [data-slot='alert-dialog-footer'] > * {
         width: 100%;
     }
 

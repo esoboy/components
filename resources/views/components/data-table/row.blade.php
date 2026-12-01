@@ -1,39 +1,33 @@
 @blaze
 @props([
-    'key',
-    'searchText' => null,
+    'key' => null,
     'disabled' => false,
-])
-@aware([
-    'selectable' => false,
+    'href' => null,
 ])
 @php
-    $rowKey = (string) $key;
-    $rowKeyJs = \Illuminate\Support\Js::from($rowKey);
-    $isDisabled = (bool) $disabled;
-    $meta = array_filter([
-        'data-slot' => 'data-table-row',
-        'data-row-key' => $rowKey,
-        'data-search-text' => is_string($searchText) && $searchText !== '' ? $searchText : null,
-        'data-disabled' => $isDisabled ? true : null,
-    ], static fn (mixed $v): bool => $v !== null);
+    $rowKey = $key !== null && (string) $key !== '' ? (string) $key : null;
+    $rowKeyJs = $rowKey !== null ? \Illuminate\Support\Js::from($rowKey) : null;
+    $isDisabled = \Esoboy\Ui\Support\UiAttributes::resolveBool($disabled);
+    $resolvedHref = is_string($href) && trim($href) !== '' ? trim($href) : null;
+    $shouldNavigate = $attributes->has('wire:navigate');
+
+    $meta = \Esoboy\Ui\Support\UiAttributes::slot(
+        slot: 'data-table-row',
+        disabled: $isDisabled,
+        extra: [
+            'data-row-key' => $rowKey,
+            'data-clickable' => $resolvedHref !== null && ! $isDisabled ? true : null,
+            'tabindex' => $resolvedHref !== null && ! $isDisabled ? '0' : null,
+        ],
+    );
 @endphp
 <tr
-    x-bind:data-selected="isRowSelected({{ $rowKeyJs }}) ? '' : null"
-    {{ $attributes->merge($meta) }}
->
-    @if ($selectable)
-        <td data-slot="table-cell" data-column-select>
-            <input
-                type="checkbox"
-                data-slot="checkbox"
-                data-size="sm"
-                @if ($isDisabled) disabled @endif
-                x-bind:checked="isRowSelected({{ $rowKeyJs }})"
-                x-on:change.stop="toggleRow({{ $rowKeyJs }})"
-                aria-label="{{ __('ui::ui.table_select_row', ['id' => $rowKey]) }}"
-            />
-        </td>
+    @if ($rowKeyJs !== null)
+        x-bind:data-selected="isRowSelected({{ $rowKeyJs }}) ? '' : null"
     @endif
-    {{ $slot }}
-</tr>
+    @if ($resolvedHref !== null && ! $isDisabled)
+        x-on:click="onRowClick($event, {{ \Illuminate\Support\Js::from($resolvedHref) }}, {{ $shouldNavigate ? 'true' : 'false' }})"
+        x-on:keydown.enter="onRowClick($event, {{ \Illuminate\Support\Js::from($resolvedHref) }}, {{ $shouldNavigate ? 'true' : 'false' }})"
+    @endif
+    {{ $attributes->except(['wire:navigate'])->merge($meta) }}
+>{{ $slot }}</tr>

@@ -44,9 +44,9 @@
         <span data-slot="search-icon" aria-hidden="true">
             <x-ui::icon name="search" size="sm" />
         </span>
-        <div data-slot="combobox-chips">
+        <div x-ref="chips" data-slot="combobox-chips">
             @if ($multiple)
-                <template x-for="val in selectedValues()" :key="String(val)">
+                <template x-for="val in visibleSelectedValues()" :key="String(val)">
                     <span data-slot="combobox-chip">
                         <span x-text="labelFor(val)"></span>
                         <button
@@ -58,6 +58,13 @@
                         ><x-ui::icon name="x" size="xs" /></button>
                     </span>
                 </template>
+                <span
+                    data-slot="combobox-chip-overflow"
+                    x-show="hiddenSelectedCount > 0"
+                    x-cloak
+                    x-bind:title="overflowSummary({{ \Illuminate\Support\Js::from(__('ui::ui.list_separator')) }})"
+                    x-text="'+' + hiddenSelectedCount"
+                ></span>
             @endif
             <input
                 x-ref="search"

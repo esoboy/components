@@ -640,7 +640,8 @@ test('Unified Search keeps focus in input, hides empty groups & separators, supp
                         <span id="us-val" data-slot="select-value" x-text="summary('Select')"></span>
                     </button>
                     <div id="us-panel" x-ref="panel" popover="auto" role="listbox" x-anchor.bottom-start.offset.6.fixed="$refs.trigger" x-on:toggle="onToggle($event)" x-on:keydown="onPanelKeydown($event)" data-slot="select-content">
-                        <div data-slot="search-box" data-variant="embedded" data-size="sm">
+                        <div id="us-search-box" data-slot="search-box" data-variant="embedded" data-size="sm">
+                            <span id="us-search-icon" data-slot="search-icon" aria-hidden="true"><svg data-slot="icon" data-size="sm" viewBox="0 0 24 24"></svg></span>
                             <input id="us-search" x-ref="search" type="text" role="combobox" x-model="query" x-on:keydown="onSearchKeydown($event)" data-slot="search-input" />
                             <button id="us-clear" type="button" tabindex="-1" data-slot="search-clear" x-show="Boolean(query)" x-cloak x-on:mousedown.prevent x-on:click.stop="clearQuery()">×</button>
                         </div>
@@ -681,11 +682,54 @@ test('Unified Search keeps focus in input, hides empty groups & separators, supp
     try {
         const { page } = session
 
-        // 1. Select search: multi-token match, hide empty group & dangling separator, virtual focus, Enter pick
-        await page.click('#us-trigger')
+        // 1. Select search: opening does not vertically shift search icon or darken embedded search border
+        const openCheck = await page.evaluate(async () => {
+            const trigger = document.getElementById('us-trigger')
+            const panel = document.getElementById('us-panel')
+            const box = document.getElementById('us-search-box')
+            const icon = document.getElementById('us-search-icon')
+            const probe = document.createElement('div')
+            probe.style.borderBottom = '1px solid var(--color-border)'
+            document.body.appendChild(probe)
+            const expectedBorder = getComputedStyle(probe).borderBottomColor
+            probe.remove()
+
+            trigger.click()
+            const start = performance.now()
+            const iconTops = []
+            const transforms = []
+            await new Promise((resolve) => {
+                function step() {
+                    if (panel.matches(':popover-open')) {
+                        iconTops.push(Math.round(icon.getBoundingClientRect().top * 100) / 100)
+                        transforms.push(getComputedStyle(panel).transform)
+                    }
+                    if (performance.now() - start < 200) {
+                        requestAnimationFrame(step)
+                    } else {
+                        resolve()
+                    }
+                }
+                requestAnimationFrame(step)
+            })
+            return {
+                expectedBorder,
+                focusedBorder: getComputedStyle(box).borderBottomColor,
+                iconTopMin: Math.min(...iconTops),
+                iconTopMax: Math.max(...iconTops),
+                hasScaleTransform: transforms.some(
+                    (t) => t !== 'none' && t !== 'matrix(1, 0, 0, 1, 0, 0)',
+                ),
+            }
+        })
         await page.waitForFunction(() =>
             document.getElementById('us-panel').matches(':popover-open'),
         )
+        assert.equal(openCheck.focusedBorder, openCheck.expectedBorder)
+        assert.equal(openCheck.iconTopMax - openCheck.iconTopMin, 0)
+        assert.equal(openCheck.hasScaleTransform, false)
+
+        // Multi-token match, hide empty group & dangling separator, virtual focus, Enter pick
         await page.fill('#us-search', 'tail v4')
         assert.equal(
             await page.evaluate(() => document.getElementById('us-g1').hasAttribute('data-hidden')),
@@ -1146,6 +1190,218 @@ test('P1 regressions: Calendar grid ARIA rows & keyboard nav, Slider status focu
         assert.equal(dynamicCheck.blockedInitially, false)
         assert.equal(dynamicCheck.allowedAfterMorph, true)
         assert.equal(dynamicCheck.searchCount, 0)
+
+        assert.deepEqual(session.errors, [])
+    } finally {
+        await session.close()
+    }
+})
+
+test('Combobox collapses overflowing multiple chips on a single line with +N count even for hundreds of selections', async () => {
+    const manyValues = Array.from({ length: 250 }, (_, idx) => `item-${idx + 1}`)
+    const manyOptions = manyValues
+        .slice(0, 30)
+        .map(
+            (val, idx) =>
+                `<button type="button" role="option" data-slot="combobox-option" data-value="${val}" x-bind:aria-selected="String(isSelected('${val}'))" x-on:click="choose('${val}', 'Tag ${idx + 1}')"><span>Tag ${idx + 1}</span></button>`,
+        )
+        .join('')
+
+    const session = await harness.open({
+        body: `
+            <div style="padding: 24px; display: flex; flex-direction: column; gap: 24px;">
+                <div id="cb-many-host" style="width: 280px;">
+                    <div id="cb-many" data-slot="combobox" x-data="uiSelect({ value: ${JSON.stringify(manyValues).replaceAll('"', "'")}, multiple: true, searchable: true })">
+                        <div id="cb-many-trigger" x-ref="trigger" data-slot="combobox-control" x-on:click="if (!open) openPanel(); $refs.search?.focus()">
+                            <div x-ref="chips" data-slot="combobox-chips">
+                                <template x-for="val in visibleSelectedValues()" :key="String(val)">
+                                    <span data-slot="combobox-chip">
+                                        <span x-text="labelFor(val)"></span>
+                                        <button type="button" data-slot="combobox-chip-remove" x-on:click.stop="removeSelected(val)"><svg viewBox="0 0 16 16"></svg></button>
+                                    </span>
+                                </template>
+                                <span id="cb-many-overflow" data-slot="combobox-chip-overflow" x-show="hiddenSelectedCount > 0" x-cloak x-bind:title="overflowSummary(', ')" x-text="'+' + hiddenSelectedCount"></span>
+                                <input id="cb-many-search" x-ref="search" type="text" role="combobox" x-model="query" x-on:focus="onSearchFocus()" x-on:input="if (!open) openPanel()" data-slot="combobox-input" />
+                            </div>
+                            <span data-slot="select-actions">
+                                <button type="button" data-slot="select-clear" x-show="!query && selectedValues().length > 0" x-cloak x-on:click.stop="clear()"><svg viewBox="0 0 16 16"></svg></button>
+                            </span>
+                        </div>
+                        <div id="cb-many-panel" x-ref="panel" popover="auto" role="listbox" x-anchor.bottom-start.offset.6.fixed="$refs.trigger" x-on:toggle="onToggle($event)" data-slot="combobox-content">
+                            <div x-ref="list" data-slot="combobox-list">${manyOptions}</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="cb-dyn-host" style="width: 260px;">
+                    <div id="cb-dyn" data-slot="combobox" x-data="uiSelect({ value: [], multiple: true, searchable: true })">
+                        <div id="cb-dyn-trigger" x-ref="trigger" data-slot="combobox-control" x-on:click="if (!open) openPanel(); $refs.search?.focus()">
+                            <div x-ref="chips" data-slot="combobox-chips">
+                                <template x-for="val in visibleSelectedValues()" :key="String(val)">
+                                    <span data-slot="combobox-chip">
+                                        <span x-text="labelFor(val)"></span>
+                                        <button type="button" data-slot="combobox-chip-remove" x-on:click.stop="removeSelected(val)"><svg viewBox="0 0 16 16"></svg></button>
+                                    </span>
+                                </template>
+                                <span id="cb-dyn-overflow" data-slot="combobox-chip-overflow" x-show="hiddenSelectedCount > 0" x-cloak x-bind:title="overflowSummary(', ')" x-text="'+' + hiddenSelectedCount"></span>
+                                <input id="cb-dyn-search" x-ref="search" type="text" role="combobox" x-model="query" x-on:focus="onSearchFocus()" x-on:input="if (!open) openPanel()" data-slot="combobox-input" />
+                            </div>
+                        </div>
+                        <div id="cb-dyn-panel" x-ref="panel" popover="auto" role="listbox" x-anchor.bottom-start.offset.6.fixed="$refs.trigger" x-on:toggle="onToggle($event)" data-slot="combobox-content">
+                            <div x-ref="list" data-slot="combobox-list">
+                                <button id="dyn-opt-1" type="button" role="option" data-slot="combobox-option" data-value="alpha" x-on:click="choose('alpha', 'Alpha')"><span>Alpha</span></button>
+                                <button id="dyn-opt-2" type="button" role="option" data-slot="combobox-option" data-value="beta" x-on:click="choose('beta', 'Beta')"><span>Beta</span></button>
+                                <button id="dyn-opt-3" type="button" role="option" data-slot="combobox-option" data-value="gamma" x-on:click="choose('gamma', 'Gamma')"><span>Gamma</span></button>
+                                <button id="dyn-opt-4" type="button" role="option" data-slot="combobox-option" data-value="delta" x-on:click="choose('delta', 'Delta')"><span>Delta</span></button>
+                                <button id="dyn-opt-5" type="button" role="option" data-slot="combobox-option" data-value="epsilon" x-on:click="choose('epsilon', 'Epsilon')"><span>Epsilon</span></button>
+                                <button id="dyn-opt-long" type="button" role="option" data-slot="combobox-option" data-value="long" x-on:click="choose('long', 'Extremely Long Tag Name Exceeding Single Line Container Width')"><span>Extremely Long Tag Name Exceeding Single Line Container Width</span></button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `,
+    })
+
+    try {
+        const { page } = session
+
+        // 1. 250 pre-selected items must stay single-line and mount only visible chips + +N badge
+        await page.waitForFunction(() => {
+            const overflow = document.getElementById('cb-many-overflow')
+            return overflow && getComputedStyle(overflow).display !== 'none'
+        })
+
+        const baselineHeight = await page.evaluate(() =>
+            Math.round(document.getElementById('cb-dyn-trigger').getBoundingClientRect().height),
+        )
+        const manyMetrics = await page.evaluate(() => {
+            const trigger = document.getElementById('cb-many-trigger')
+            const chips = trigger.querySelectorAll('[data-slot="combobox-chip"]')
+            const overflow = document.getElementById('cb-many-overflow')
+            const input = document.getElementById('cb-many-search')
+            return {
+                height: Math.round(trigger.getBoundingClientRect().height),
+                scrollWidth: trigger.scrollWidth,
+                clientWidth: trigger.clientWidth,
+                visibleCount: chips.length,
+                overflowText: overflow.textContent.trim(),
+                overflowTitle: overflow.getAttribute('title') ?? '',
+                inputWidth: Math.round(input.getBoundingClientRect().width),
+            }
+        })
+
+        assert.equal(
+            manyMetrics.height,
+            baselineHeight,
+            `250 selected tags stretched combobox height: ${JSON.stringify(manyMetrics)}`,
+        )
+        assert.ok(
+            manyMetrics.visibleCount >= 1 && manyMetrics.visibleCount < 10,
+            `Expected only a few mounted chips for 250 selections, got ${manyMetrics.visibleCount}`,
+        )
+        assert.equal(manyMetrics.overflowText, `+${250 - manyMetrics.visibleCount}`)
+        assert.match(manyMetrics.overflowTitle, /…$/)
+        assert.ok(
+            manyMetrics.scrollWidth <= manyMetrics.clientWidth + 1,
+            `Trigger overflowed horizontally: ${JSON.stringify(manyMetrics)}`,
+        )
+        assert.ok(
+            manyMetrics.inputWidth >= 38,
+            `Search input was squished too narrow: ${manyMetrics.inputWidth}`,
+        )
+
+        // 2. Dynamic selection, removal, and responsive container resizing
+        const getDynState = () =>
+            page.evaluate(() => {
+                const trigger = document.getElementById('cb-dyn-trigger')
+                const chips = trigger.querySelectorAll('[data-slot="combobox-chip"]')
+                const overflow = document.getElementById('cb-dyn-overflow')
+                const overflowVisible = getComputedStyle(overflow).display !== 'none'
+                return {
+                    height: Math.round(trigger.getBoundingClientRect().height),
+                    scrollWidth: trigger.scrollWidth,
+                    clientWidth: trigger.clientWidth,
+                    visibleCount: chips.length,
+                    overflowVisible,
+                    overflowText: overflow.textContent.trim(),
+                }
+            })
+
+        await page.click('#cb-dyn-trigger')
+        await page.waitForFunction(() =>
+            document.getElementById('cb-dyn-panel').matches(':popover-open'),
+        )
+        for (const id of ['dyn-opt-1', 'dyn-opt-2', 'dyn-opt-3', 'dyn-opt-4', 'dyn-opt-5']) {
+            await page.click(`#${id}`)
+        }
+        await page.waitForFunction(
+            () => getComputedStyle(document.getElementById('cb-dyn-overflow')).display !== 'none',
+        )
+
+        const narrowState = await getDynState()
+        assert.equal(narrowState.height, baselineHeight)
+        assert.equal(narrowState.overflowVisible, true)
+        assert.equal(narrowState.overflowText, `+${5 - narrowState.visibleCount}`)
+        assert.ok(narrowState.scrollWidth <= narrowState.clientWidth + 1)
+
+        // Widening container reveals all 5 chips and hides +N badge
+        await page.evaluate(() => {
+            document.getElementById('cb-dyn-host').style.width = '560px'
+        })
+        await page.waitForFunction(
+            () => getComputedStyle(document.getElementById('cb-dyn-overflow')).display === 'none',
+        )
+        const wideState = await getDynState()
+        assert.equal(wideState.height, baselineHeight)
+        assert.equal(wideState.visibleCount, 5)
+        assert.equal(wideState.overflowVisible, false)
+
+        // Narrowing container collapses chips back with +N badge
+        await page.evaluate(() => {
+            document.getElementById('cb-dyn-host').style.width = '200px'
+        })
+        await page.waitForFunction(
+            () => getComputedStyle(document.getElementById('cb-dyn-overflow')).display !== 'none',
+        )
+        const collapsedAgain = await getDynState()
+        assert.equal(collapsedAgain.height, baselineHeight)
+        assert.equal(collapsedAgain.overflowText, `+${5 - collapsedAgain.visibleCount}`)
+
+        // Removing a visible chip recalculates overflow count immediately
+        await page.click('#cb-dyn-trigger [data-slot="combobox-chip-remove"]')
+        await page.waitForFunction(
+            (prevText) =>
+                document.getElementById('cb-dyn-overflow').textContent.trim() !== prevText,
+            collapsedAgain.overflowText,
+        )
+        const afterRemove = await getDynState()
+        assert.equal(afterRemove.height, baselineHeight)
+        assert.equal(afterRemove.overflowText, `+${4 - afterRemove.visibleCount}`)
+
+        // 3. Long first label + additional items keeps 1 truncated chip + +N on a single line
+        await page.evaluate(() => {
+            document.getElementById('cb-dyn-host').style.width = '260px'
+            const data = window.Alpine.$data(document.getElementById('cb-dyn'))
+            data.value = ['long', 'alpha', 'beta']
+        })
+        await page.waitForFunction(
+            () => document.getElementById('cb-dyn-overflow').textContent.trim() === '+2',
+        )
+        const longFirstState = await getDynState()
+        assert.equal(longFirstState.height, baselineHeight)
+        assert.equal(longFirstState.visibleCount, 1)
+        assert.equal(longFirstState.overflowText, '+2')
+        assert.ok(longFirstState.scrollWidth <= longFirstState.clientWidth + 1)
+
+        // 4. Size xs keeps exact single-line height (24px) even with overflowing chips
+        await page.evaluate(() => {
+            document.getElementById('cb-many').setAttribute('data-size', 'xs')
+        })
+        const xsHeight = await page.evaluate(() =>
+            Math.round(document.getElementById('cb-many-trigger').getBoundingClientRect().height),
+        )
+        assert.equal(xsHeight, 24)
 
         assert.deepEqual(session.errors, [])
     } finally {

@@ -395,7 +395,23 @@ it('handles wire:click modifiers, ignores passive wire:* directives on button lo
 
     $isolatedHtml = Blade::render(<<<'BLADE'
         <x-ui::tree :options="[['value' => 'a', 'label' => 'A']]" checkable />
-        <x-ui::data-table :columns="[['key' => 'name', 'label' => 'Name']]" :rows="[['id' => 1, 'name' => 'Alpha']]" selectable column-toggle />
+        <x-ui::data-table>
+            <x-ui::data-table.toolbar>
+                <x-ui::data-table.column-toggle />
+            </x-ui::data-table.toolbar>
+            <x-ui::data-table.table>
+                <x-ui::data-table.columns>
+                    <x-ui::data-table.column-select />
+                    <x-ui::data-table.column name="name" hideable>Name</x-ui::data-table.column>
+                </x-ui::data-table.columns>
+                <x-ui::data-table.rows>
+                    <x-ui::data-table.row :key="1">
+                        <x-ui::data-table.cell-select :value="1" />
+                        <x-ui::data-table.cell name="name">Alpha</x-ui::data-table.cell>
+                    </x-ui::data-table.row>
+                </x-ui::data-table.rows>
+            </x-ui::data-table.table>
+        </x-ui::data-table>
         <x-ui::mentions><x-ui::mentions.item value="alice">Alice</x-ui::mentions.item></x-ui::mentions>
         <x-ui::cropper />
     BLADE);
@@ -403,7 +419,7 @@ it('handles wire:click modifiers, ignores passive wire:* directives on button lo
     expect($isolatedHtml)
         ->toContain('x-on:change.stop')
         ->toContain('x-on:change.stop="toggleColumn(')
-        ->toContain('x-on:change.stop="toggleAllVisible()"')
+        ->toContain('x-on:change.stop="togglePageSelection()"')
         ->toContain('x-on:change.stop="toggleRow(')
         ->toContain('x-on:change.stop="onNativeChange()"')
         ->toContain('x-on:change.stop="onFileChange($event)"');

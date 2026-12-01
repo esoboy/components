@@ -1,10 +1,13 @@
-import { focusElement, isDisabled, visibleItems } from '../core/dom.js'
+import { focusElement, isDisabled, observeElementResize, visibleItems } from '../core/dom.js'
 import { isPickerTriggerKey, uiPopover } from '../core/overlay.js'
 import { isComposingEvent } from '../core/search.js'
 import { uiSelection } from '../core/selection.js'
 
 const OPTION_SELECTOR =
     '[data-slot="select-option"], [data-slot="combobox-option"], [data-slot="icon-select-option"]'
+const MIN_CHIP_PROBE_WIDTH = 24
+const MIN_TRUNCATED_CHIP_WIDTH = 48
+const OVERFLOW_SUMMARY_LIMIT = 20
 
 export function uiSelect({
     value = null,
@@ -16,6 +19,8 @@ export function uiSelect({
     displayValue = '',
 } = {}) {
     let destroyed = false
+    let cleanupChipsResize = () => {}
+    let lastChipsWidth = -1
     const popover = uiPopover()
     const selection = uiSelection({
         value,
@@ -27,6 +32,7 @@ export function uiSelect({
         displayValue,
         onOptionsMutated() {
             this.syncIconPreview()
+            this.updateVisibleChips()
         },
     })
 
@@ -35,6 +41,7 @@ export function uiSelect({
         ...selection,
         searchable: Boolean(searchable),
         hasIconPreview: false,
+        visibleChipCount: null,
         _suppressFocusOpen: false,
 
         init() {
@@ -43,8 +50,181 @@ export function uiSelect({
             this.$nextTick(() => {
                 if (destroyed) return
                 this.syncIconPreview()
-                this.$watch('value', () => this.syncIconPreview())
+                this.updateVisibleChips()
+                this.$watch('value', () => {
+                    this.syncIconPreview()
+                    this.$nextTick(() => this.updateVisibleChips())
+                })
+                if (this.multiple && this.$refs.chips) {
+                    cleanupChipsResize = observeElementResize(this.$refs.chips, () => {
+                        if (destroyed) return
+                        const width = Math.round(this.$refs.chips.clientWidth)
+                        if (width === lastChipsWidth) return
+                        lastChipsWidth = width
+                        this.updateVisibleChips()
+                    })
+                    document.fonts?.ready?.then(() => {
+                        if (!destroyed && this.multiple && this.selectedValues().length > 1) {
+                            this.updateVisibleChips()
+                        }
+                    })
+                }
             })
+        },
+
+        visibleSelectedValues() {
+            if (!this.multiple) return []
+            const selected = this.selectedValues()
+            if (selected.length <= 1) return selected
+            if (this.visibleChipCount === null) {
+                return this.$refs.chips ? selected.slice(0, 1) : selected
+            }
+            return selected.slice(0, Math.min(this.visibleChipCount, selected.length))
+        },
+
+        get hiddenSelectedCount() {
+            if (!this.multiple) return 0
+            const total = this.selectedValues().length
+            if (total <= 1) return 0
+            const visible =
+                this.visibleChipCount === null
+                    ? this.$refs.chips
+                        ? 1
+                        : total
+                    : Math.min(this.visibleChipCount, total)
+            return Math.max(0, total - visible)
+        },
+
+        overflowSummary(separator = ', ') {
+            const hiddenCount = this.hiddenSelectedCount
+            if (hiddenCount <= 0) return ''
+            const selected = this.selectedValues()
+            const start = selected.length - hiddenCount
+            const preview = selected
+                .slice(start, start + OVERFLOW_SUMMARY_LIMIT)
+                .map((item) => this.labelFor(item))
+                .join(separator)
+            return hiddenCount > OVERFLOW_SUMMARY_LIMIT ? `${preview}${separator}…` : preview
+        },
+
+        updateVisibleChips() {
+            if (destroyed || !this.multiple) return
+            const chipsEl = this.$refs.chips
+            if (!chipsEl?.isConnected) return
+
+            const selected = this.selectedValues()
+            const total = selected.length
+            if (total <= 1) {
+                this.visibleChipCount = total
+                return
+            }
+
+            const containerWidth = chipsEl.clientWidth
+            lastChipsWidth = Math.round(containerWidth)
+            if (containerWidth <= 0) {
+                this.visibleChipCount = 1
+                return
+            }
+
+            const chipsStyle = getComputedStyle(chipsEl)
+            const gap = Number.parseFloat(chipsStyle.columnGap || chipsStyle.gap) || 4
+            const searchEl = this.$refs.search
+            const minInputWidth = searchEl
+                ? Number.parseFloat(getComputedStyle(searchEl).minWidth) || 40
+                : 0
+            const inputReserve = minInputWidth > 0 ? gap + minInputWidth : 0
+
+            const maxCandidates = Math.min(
+                total,
+                Math.max(2, Math.ceil(containerWidth / MIN_CHIP_PROBE_WIDTH) + 1),
+            )
+
+            const hasRemoveButton = Boolean(
+                chipsEl
+                    .querySelector('template')
+                    ?.content?.querySelector('[data-slot="combobox-chip-remove"]') ??
+                chipsEl.querySelector('[data-slot="combobox-chip-remove"]'),
+            )
+
+            const probe = document.createElement('div')
+            probe.setAttribute('aria-hidden', 'true')
+            probe.style.cssText =
+                'position:absolute;top:0;left:0;visibility:hidden;pointer-events:none;display:flex;flex-wrap:nowrap;width:max-content;max-width:none;'
+
+            const chipNodes = []
+            for (let i = 0; i < maxCandidates; i += 1) {
+                const chip = document.createElement('span')
+                chip.setAttribute('data-slot', 'combobox-chip')
+                chip.style.maxWidth = 'none'
+                chip.style.flexShrink = '0'
+                const text = document.createElement('span')
+                text.textContent = this.labelFor(selected[i])
+                chip.appendChild(text)
+                if (hasRemoveButton) {
+                    const btn = document.createElement('button')
+                    btn.type = 'button'
+                    btn.setAttribute('data-slot', 'combobox-chip-remove')
+                    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+                    btn.appendChild(svg)
+                    chip.appendChild(btn)
+                }
+                probe.appendChild(chip)
+                chipNodes.push(chip)
+            }
+
+            const maxDigits = String(total).length
+            const badgeNodes = []
+            for (let digits = 1; digits <= maxDigits; digits += 1) {
+                const badge = document.createElement('span')
+                badge.setAttribute('data-slot', 'combobox-chip-overflow')
+                badge.textContent = `+${'9'.repeat(digits)}`
+                probe.appendChild(badge)
+                badgeNodes.push(badge)
+            }
+
+            chipsEl.appendChild(probe)
+            const chipWidths = chipNodes.map((node) => node.getBoundingClientRect().width)
+            const badgeWidthsByDigits = badgeNodes.map((node) => node.getBoundingClientRect().width)
+            probe.remove()
+
+            const badgeWidthFor = (hiddenCount) => {
+                const digits = String(hiddenCount).length
+                return badgeWidthsByDigits[Math.min(digits, badgeWidthsByDigits.length) - 1] ?? 0
+            }
+
+            if (maxCandidates === total) {
+                let totalChipsWidth = 0
+                for (let i = 0; i < total; i += 1) {
+                    totalChipsWidth += chipWidths[i] + (i > 0 ? gap : 0)
+                }
+                if (totalChipsWidth + inputReserve <= containerWidth + 0.5) {
+                    this.visibleChipCount = total
+                    return
+                }
+            }
+
+            let best = 0
+            let accumulated = 0
+            const maxWithOverflow = Math.min(maxCandidates, total - 1)
+            for (let i = 0; i < maxWithOverflow; i += 1) {
+                accumulated += chipWidths[i] + (i > 0 ? gap : 0)
+                const count = i + 1
+                const hidden = total - count
+                const needed = accumulated + gap + badgeWidthFor(hidden) + inputReserve
+                if (needed <= containerWidth + 0.5) {
+                    best = count
+                } else {
+                    break
+                }
+            }
+
+            if (best > 0) {
+                this.visibleChipCount = best
+                return
+            }
+
+            const remainingForFirst = containerWidth - badgeWidthFor(total - 1) - gap - inputReserve
+            this.visibleChipCount = remainingForFirst >= MIN_TRUNCATED_CHIP_WIDTH ? 1 : 0
         },
 
         syncIconPreview() {
@@ -219,6 +399,7 @@ export function uiSelect({
 
         destroy() {
             destroyed = true
+            cleanupChipsResize()
             selection.destroy.call(this)
             popover.destroy.call(this)
         },

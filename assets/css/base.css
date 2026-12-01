@@ -36,22 +36,17 @@
         overflow: visible;
         outline: none;
         opacity: 1;
-        transform: none;
-        transition:
-            opacity var(--duration-fast) var(--ease-ui),
-            transform var(--duration-fast) var(--ease-ui);
+        transition: opacity var(--duration-fast) var(--ease-ui);
     }
 
     @starting-style {
         :where([popover][data-slot]):popover-open {
             opacity: 0;
-            transform: scale(0.95);
         }
     }
 
     :where([popover][data-slot])[data-closed] {
         opacity: 0;
-        transform: scale(0.95);
     }
 
     /* Keep closed popovers hidden even when component rules declare display: flex/inline-flex */
@@ -249,23 +244,6 @@
             border-color var(--duration-fast) var(--ease-ui),
             box-shadow var(--duration-fast) var(--ease-ui),
             background-color var(--duration-fast) var(--ease-ui);
-    }
-
-    :where(
-        [data-slot='picker-trigger'],
-        [data-slot='select-trigger'],
-        [data-slot='icon-select-trigger']
-    )[data-custom-trigger] {
-        display: inline-flex;
-        width: fit-content;
-        height: auto;
-        padding: 0;
-        border: 0;
-        border-radius: 0;
-        background-color: transparent;
-        box-shadow: none;
-        cursor: pointer;
-        outline: none;
     }
 
     :where(

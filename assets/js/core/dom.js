@@ -41,7 +41,11 @@ export function isFocusable(element) {
     return attr !== null && Number.parseInt(attr, 10) >= 0
 }
 
-export function resolveFocusableTarget(element) {
+export function resolveFocusableTarget(element, eventTarget = null) {
+    if (eventTarget && element?.contains?.(eventTarget)) {
+        const closest = eventTarget.closest?.(FOCUSABLE_SELECTOR)
+        if (closest && element.contains(closest) && isFocusable(closest)) return closest
+    }
     if (!element) return null
     if (isFocusable(element)) return element
     return element.querySelector(FOCUSABLE_SELECTOR) ?? element

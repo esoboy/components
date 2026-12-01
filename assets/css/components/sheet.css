@@ -1,9 +1,4 @@
 @layer components {
-    [data-slot='sheet-trigger'],
-    [data-slot='sheet-close'] {
-        display: inline-flex;
-    }
-
     [data-slot='sheet-content'] {
         position: fixed;
         margin: 0;
