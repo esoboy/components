@@ -83,7 +83,7 @@ export function uiMediaPreview(config = {}) {
         },
 
         onKeydown(event) {
-            if (!this.open) return
+            if (!this.open || event.ctrlKey || event.metaKey || event.altKey) return
             const activeTag = document.activeElement?.tagName
             const inMediaControl = activeTag === 'VIDEO' || activeTag === 'AUDIO'
 

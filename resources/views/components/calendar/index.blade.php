@@ -8,9 +8,9 @@
 ])
 @php
     $mode = in_array($mode, ['single', 'range', 'multiple'], true) ? $mode : 'single';
-    $meta = \Esoboy\Ui\Support\UiAttributes::control(attributes: $attributes, slot: 'calendar-root');
-    $isDisabled = ! empty($meta['data-disabled']);
-    $isRequired = ! empty($meta['required']) || (bool) $attributes->get('required', false);
+    $split = \Esoboy\Ui\Support\UiAttributes::splitControl(attributes: $attributes, slot: 'calendar-root');
+    $isDisabled = $split['disabled'];
+    $isRequired = $split['required'];
     $config = \Illuminate\Support\Js::from([
         'value' => $value,
         'mode' => $mode,
@@ -21,15 +21,19 @@
         'disabled' => $isDisabled,
         'required' => $isRequired,
     ]);
-    unset($meta['name'], $meta['required'], $meta['disabled']);
-    if ($isRequired) {
-        $meta['data-required'] = true;
-    }
 @endphp
 <div
     x-data="uiCalendar({{ $config }})"
     x-modelable="value"
-    {{ $attributes->except([...(\Esoboy\Ui\Support\UiAttributes::INTERNAL_CONTROL_ATTRS), 'name', 'required', 'disabled'])->merge($meta) }}
+    {{ $attributes->except($split['rootExcept'])->merge($split['root']) }}
 >
-    @include('ui::partials.calendar-grid', ['weekStartsOn' => (int) $weekStartsOn, 'footer' => $slot, 'isDisabled' => $isDisabled])
+    @include('ui::partials.calendar-grid', [
+        'weekStartsOn' => (int) $weekStartsOn,
+        'footer' => $slot,
+        'isDisabled' => $isDisabled,
+        'gridId' => $split['id'],
+        'gridDescribedBy' => $split['describedBy'],
+        'gridInvalid' => $split['invalid'],
+        'gridRequired' => $isRequired,
+    ])
 </div>

@@ -46,7 +46,8 @@
     }
 
     [data-slot='trace-collapsible-trigger']:hover,
-    [data-slot='trace-collapsible-trigger']:hover [data-slot='trace-line'] {
+    [data-slot='trace-collapsible-trigger']:hover
+        [data-slot='trace-line']:not([data-status='danger'], [data-state='error']) {
         color: var(--color-foreground);
     }
 

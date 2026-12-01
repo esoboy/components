@@ -15,13 +15,13 @@
     'showToolbar' => true,
 ])
 @php
-    $meta = \Esoboy\Ui\Support\UiAttributes::control(
+    $split = \Esoboy\Ui\Support\UiAttributes::splitControl(
         attributes: $attributes,
         slot: 'signature',
         size: 'md',
     );
-    $isDisabled = ! empty($meta['data-disabled']);
-    $isRequired = ! empty($meta['required']) || (bool) $attributes->get('required', false);
+    $isDisabled = $split['disabled'];
+    $isRequired = $split['required'];
     $config = \Illuminate\Support\Js::from([
         'strokeColor' => is_string($strokeColor) && trim($strokeColor) !== '' ? trim($strokeColor) : null,
         'backgroundColor' => is_string($backgroundColor) && trim($backgroundColor) !== '' ? trim($backgroundColor) : null,
@@ -37,17 +37,18 @@
         'disabled' => $isDisabled,
         'required' => $isRequired,
     ]);
-    unset($meta['name'], $meta['required'], $meta['disabled']);
-    if ($isRequired) {
-        $meta['data-required'] = true;
-    }
 @endphp
 <div
     x-data="uiSignature({{ $config }})"
-    {{ $attributes->except([...(\Esoboy\Ui\Support\UiAttributes::INTERNAL_CONTROL_ATTRS), 'name', 'required', 'disabled'])->merge($meta) }}
+    {{ $attributes->except($split['rootExcept'])->merge($split['root']) }}
 >
     <div
         data-slot="signature-pad"
+        role="group"
+        aria-label="{{ __('ui::ui.signature') }}"
+        @if ($split['id']) id="{{ $split['id'] }}" @endif
+        @if ($split['describedBy']) aria-describedby="{{ $split['describedBy'] }}" @endif
+        @if ($split['invalid']) aria-invalid="true" @endif
         wire:ignore
         tabindex="{{ $isDisabled ? '-1' : '0' }}"
         x-on:keydown="onKeydown($event)"

@@ -1,4 +1,4 @@
-import { focusElement, isDisabled, visibleItems } from '../core/dom.js'
+import { focusElement, isDisabled } from '../core/dom.js'
 import { attachStepValidation } from '../core/form.js'
 import { isPickerTriggerKey, uiPopover } from '../core/overlay.js'
 import {
@@ -310,7 +310,7 @@ export function uiTree(config = {}) {
                 if (this.$refs.search) {
                     focusElement(this.$refs.search)
                 } else {
-                    const items = visibleItems(this.$refs.tree ?? this.$refs.panel, ITEM_SELECTOR)
+                    const items = this._visibleTreeItems()
                     focusElement(items[0] ?? this.$refs.panel)
                 }
             })

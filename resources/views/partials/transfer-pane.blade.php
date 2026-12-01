@@ -24,7 +24,7 @@
             'keydown' => "onSearchKeydown('{$pane}', \$event)",
         ])
     @endif
-    <div data-slot="transfer-list" role="listbox" aria-multiselectable="true">
+    <div data-slot="transfer-list" role="group" aria-label="{{ $title }}">
         @foreach ($mapped as $item)
             @php
                 $valJs = \Illuminate\Support\Js::from((string) $item['value']);

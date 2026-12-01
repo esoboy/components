@@ -30,7 +30,7 @@
                 data-size="sm"
                 @if ($isDisabled) disabled @endif
                 x-bind:checked="isRowSelected({{ $rowKeyJs }})"
-                x-on:change="toggleRow({{ $rowKeyJs }})"
+                x-on:change.stop="toggleRow({{ $rowKeyJs }})"
                 aria-label="{{ __('ui::ui.table_select_row', ['id' => $rowKey]) }}"
             />
         </td>

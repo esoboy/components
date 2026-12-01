@@ -32,7 +32,14 @@
         <x-ui::button variant="ghost" size="icon-xs" :disabled="$calendarDisabled" x-on:click="nextMonth()" :aria-label="__('ui::ui.next_month')"><x-ui::icon name="chevron-right" size="sm" /></x-ui::button>
     </div>
 
-    <div role="grid">
+    <div
+        role="grid"
+        @if (! empty($gridId)) id="{{ $gridId }}" @endif
+        @if (! empty($gridDescribedBy)) aria-describedby="{{ $gridDescribedBy }}" @endif
+        @if (! empty($gridInvalid)) aria-invalid="true" @endif
+        @if (! empty($gridRequired)) aria-required="true" @endif
+        @if ($calendarDisabled) aria-disabled="true" @endif
+    >
         <div data-slot="calendar-weekdays" role="row">
             @foreach ($weekdays as $wd)
                 <div data-slot="calendar-weekday" role="columnheader">{{ $wd }}</div>
@@ -40,20 +47,27 @@
         </div>
 
         <div data-slot="calendar-grid" role="rowgroup">
-            <template x-for="cell in days" :key="cell.iso">
-                <button
-                    type="button"
-                    role="gridcell"
-                    data-slot="calendar-day"
-                    x-bind:data-outside="cell.outside ? '' : null"
-                    x-bind:data-today="cell.today ? '' : null"
-                    x-bind:data-selected="isSelected(cell.iso) ? '' : null"
-                    x-bind:data-in-range="isInRange(cell.iso) ? '' : null"
-                    x-bind:aria-selected="String(isSelected(cell.iso))"
-                    x-bind:disabled="cell.disabled || {{ $calendarDisabled ? 'true' : 'false' }}"
-                    x-on:click="selectDate(cell.iso)"
-                    x-text="cell.day"
-                ></button>
+            <template x-for="(week, weekIdx) in weeks" :key="weekIdx">
+                <div data-slot="calendar-week" role="row">
+                    <template x-for="cell in week" :key="cell.iso">
+                        <button
+                            type="button"
+                            role="gridcell"
+                            data-slot="calendar-day"
+                            x-bind:data-iso="cell.iso"
+                            x-bind:tabindex="dayTabIndex(cell)"
+                            x-bind:data-outside="cell.outside ? '' : null"
+                            x-bind:data-today="cell.today ? '' : null"
+                            x-bind:data-selected="isSelected(cell.iso) ? '' : null"
+                            x-bind:data-in-range="isInRange(cell.iso) ? '' : null"
+                            x-bind:aria-selected="String(isSelected(cell.iso))"
+                            x-bind:disabled="cell.disabled || {{ $calendarDisabled ? 'true' : 'false' }}"
+                            x-on:click="selectDate(cell.iso)"
+                            x-on:keydown="onGridKeydown($event, cell.iso)"
+                            x-text="cell.day"
+                        ></button>
+                    </template>
+                </div>
             </template>
         </div>
     </div>

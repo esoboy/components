@@ -96,6 +96,72 @@ test('Atomic form controls (input, checkbox, switch, input-group) support native
     }
 })
 
+test('InputGroup addons, static prefix/suffix text, and inline buttons preserve balanced insets and icon sizes', async () => {
+    const session = await harness.open({
+        body: `
+            <div style="display:flex; flex-direction:column; gap:12px; padding:24px; max-width:360px;">
+                <div id="grp-addon" data-slot="input-group" data-size="md" role="group">
+                    <div id="addon-start" data-slot="input-group-addon" data-align="inline-start">
+                        <span data-slot="input-group-text">https://</span>
+                    </div>
+                    <input id="addon-input" data-slot="input-group-control" data-size="md" placeholder="esoboy" />
+                    <div id="addon-end" data-slot="input-group-addon" data-align="inline-end">
+                        <span data-slot="input-group-text">.dev</span>
+                    </div>
+                </div>
+                <div id="grp-direct" data-slot="input-group" data-size="md" role="group">
+                    <span id="direct-start" data-slot="input-group-text">https://</span>
+                    <input id="direct-input" data-slot="input-group-control" data-size="md" placeholder="esoboy" />
+                    <span id="direct-end" data-slot="input-group-text">.dev</span>
+                </div>
+                <div id="grp-btn" data-slot="input-group" data-size="sm" role="group">
+                    <div data-slot="input-group-addon" data-align="inline-start">
+                        <svg id="icon-xs" data-slot="icon" data-size="xs" viewBox="0 0 24 24"></svg>
+                    </div>
+                    <input data-slot="input-group-control" data-size="md" placeholder="Search" />
+                    <div id="addon-btn-end" data-slot="input-group-addon" data-align="inline-end">
+                        <button id="grp-action-btn" data-slot="button" data-variant="ghost" data-size="xs" type="button">Go</button>
+                    </div>
+                </div>
+            </div>
+        `,
+    })
+
+    try {
+        const metrics = await session.page.evaluate(() => {
+            const rect = (id) => document.getElementById(id).getBoundingClientRect()
+            const style = (id) => getComputedStyle(document.getElementById(id))
+
+            return {
+                addonStartPad: parseFloat(style('addon-start').paddingInlineStart),
+                addonEndPad: parseFloat(style('addon-end').paddingInlineEnd),
+                addonInputPadStart: parseFloat(style('addon-input').paddingInlineStart),
+                addonInputPadEnd: parseFloat(style('addon-input').paddingInlineEnd),
+                directStartPad: parseFloat(style('direct-start').paddingInlineStart),
+                directEndPad: parseFloat(style('direct-end').paddingInlineEnd),
+                directInputPadStart: parseFloat(style('direct-input').paddingInlineStart),
+                directInputPadEnd: parseFloat(style('direct-input').paddingInlineEnd),
+                iconXsWidth: Math.round(rect('icon-xs').width),
+                btnInsetRight: Math.round(rect('grp-btn').right - rect('grp-action-btn').right),
+            }
+        })
+
+        assert.equal(metrics.addonStartPad, 10)
+        assert.equal(metrics.addonEndPad, 10)
+        assert.equal(metrics.addonInputPadStart, 6)
+        assert.equal(metrics.addonInputPadEnd, 6)
+        assert.equal(metrics.directStartPad, 10)
+        assert.equal(metrics.directEndPad, 10)
+        assert.equal(metrics.directInputPadStart, 6)
+        assert.equal(metrics.directInputPadEnd, 6)
+        assert.equal(metrics.iconXsWidth, 12)
+        assert.ok(metrics.btnInsetRight >= 2 && metrics.btnInsetRight <= 6)
+        assert.deepEqual(session.errors, [])
+    } finally {
+        await session.close()
+    }
+})
+
 test('Avatar hides fallback when image loads and hides broken image when load fails', async () => {
     const validImg =
         'data:image/svg+xml;utf8,' +
@@ -181,6 +247,73 @@ test('Button uiButtonLoading syncs with Livewire wire:submit form data-loading a
         await page.waitForFunction(() => document.getElementById('lw-btn').disabled === false)
         assert.equal(await page.locator('#lw-btn').getAttribute('data-loading'), null)
         assert.equal(await page.locator('#lw-btn').getAttribute('aria-busy'), null)
+        assert.deepEqual(session.errors, [])
+    } finally {
+        await session.close()
+    }
+})
+
+test('CSS cascade preserves spinner sizes, rating xl/2xl sizes, and outline button focus/invalid border colors', async () => {
+    const session = await harness.open({
+        body: `
+            <div style="display:flex; gap:12px; align-items:center; padding:24px;">
+                <svg id="sp-xs" data-slot="spinner" data-size="xs" viewBox="0 0 24 24"></svg>
+                <svg id="sp-md" data-slot="spinner" data-size="md" viewBox="0 0 24 24"></svg>
+                <svg id="sp-2xl" data-slot="spinner" data-size="2xl" viewBox="0 0 24 24"></svg>
+                <div data-slot="rating" data-size="xl">
+                    <button type="button" data-slot="rating-star"><svg id="rat-xl" data-slot="icon" data-size="xl" viewBox="0 0 24 24"></svg></button>
+                </div>
+                <div data-slot="rating" data-size="2xl">
+                    <button type="button" data-slot="rating-star"><svg id="rat-2xl" data-slot="icon" data-size="2xl" viewBox="0 0 24 24"></svg></button>
+                </div>
+                <button id="btn-outline" type="button" data-slot="button" data-variant="outline" data-size="md">Normal</button>
+                <button id="btn-outline-invalid" type="button" data-slot="button" data-variant="outline" data-size="md" data-invalid aria-invalid="true">Invalid</button>
+            </div>
+        `,
+    })
+
+    try {
+        const { page } = session
+        const idleBorder = await page.evaluate(
+            () => getComputedStyle(document.getElementById('btn-outline')).borderColor,
+        )
+        await page.keyboard.press('Tab')
+        await page.keyboard.press('Tab')
+        await page.keyboard.press('Tab')
+
+        const metrics = await page.evaluate(() => {
+            const cssW = (id) =>
+                Math.round(parseFloat(getComputedStyle(document.getElementById(id)).width))
+            const w = (id) => Math.round(document.getElementById(id).getBoundingClientRect().width)
+            const border = (id) => getComputedStyle(document.getElementById(id)).borderColor
+            return {
+                spXs: cssW('sp-xs'),
+                spMd: cssW('sp-md'),
+                sp2xl: cssW('sp-2xl'),
+                ratXl: w('rat-xl'),
+                rat2xl: w('rat-2xl'),
+                focusedId: document.activeElement?.id ?? '',
+                focusBorder: border('btn-outline'),
+                invalidBorder: border('btn-outline-invalid'),
+            }
+        })
+
+        assert.equal(metrics.spXs, 12)
+        assert.equal(metrics.spMd, 16)
+        assert.equal(metrics.sp2xl, 32)
+        assert.equal(metrics.ratXl, 24)
+        assert.equal(metrics.rat2xl, 32)
+        assert.equal(metrics.focusedId, 'btn-outline')
+        assert.notEqual(
+            metrics.focusBorder,
+            idleBorder,
+            'Outline button :focus-visible must override neutral outline border color',
+        )
+        assert.notEqual(
+            metrics.invalidBorder,
+            idleBorder,
+            'Outline button with data-invalid must override neutral outline border color',
+        )
         assert.deepEqual(session.errors, [])
     } finally {
         await session.close()

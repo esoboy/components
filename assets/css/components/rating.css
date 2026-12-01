@@ -58,6 +58,16 @@
         height: var(--size-icon-lg);
     }
 
+    [data-slot='rating'][data-size='xl'] [data-slot='rating-star'] svg {
+        width: var(--size-icon-xl);
+        height: var(--size-icon-xl);
+    }
+
+    [data-slot='rating'][data-size='2xl'] [data-slot='rating-star'] svg {
+        width: var(--size-icon-2xl);
+        height: var(--size-icon-2xl);
+    }
+
     [data-slot='rating-star']:hover {
         transform: scale(1.1);
     }

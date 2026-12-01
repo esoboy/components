@@ -7,7 +7,7 @@ import {
     parseTimePart,
     scrollTimeColumns,
 } from '../core/datetime.js'
-import { isDisabled } from '../core/dom.js'
+import { focusElement, isDisabled } from '../core/dom.js'
 import { attachStepValidation } from '../core/form.js'
 import { isPickerTriggerKey, uiPopover } from '../core/overlay.js'
 
@@ -56,6 +56,7 @@ export function uiCalendar({
         required: Boolean(required),
         viewYear: seed ? seed.year : now.getFullYear(),
         viewMonth: seed ? seed.month : now.getMonth(),
+        focusedIso: '',
         hour: timeSeed.hour,
         minute: timeSeed.minute,
         second: timeSeed.second,
@@ -143,6 +144,78 @@ export function uiCalendar({
                 })
             }
             return cells
+        },
+
+        get weeks() {
+            const all = this.days
+            const rows = []
+            for (let i = 0; i < all.length; i += 7) {
+                rows.push(all.slice(i, i + 7))
+            }
+            return rows
+        },
+
+        dayTabIndex(cell) {
+            if (!cell || cell.disabled || this._isDisabled()) return -1
+            const all = this.days
+            const active =
+                (this.focusedIso &&
+                    all.find((c) => c.iso === this.focusedIso && !c.disabled)?.iso) ||
+                all.find((c) => this.isSelected(c.iso) && !c.disabled)?.iso ||
+                all.find((c) => c.today && !c.outside && !c.disabled)?.iso ||
+                all.find((c) => !c.outside && !c.disabled)?.iso ||
+                all.find((c) => !c.disabled)?.iso
+            return cell.iso === active ? 0 : -1
+        },
+
+        onGridKeydown(event, iso) {
+            if (this._isDisabled()) return
+            const parsed = parseIsoDate(iso)
+            if (!parsed) return
+            const date = new Date(parsed.year, parsed.month, parsed.day)
+
+            if (event.key === 'ArrowLeft') {
+                date.setDate(date.getDate() - 1)
+            } else if (event.key === 'ArrowRight') {
+                date.setDate(date.getDate() + 1)
+            } else if (event.key === 'ArrowUp') {
+                date.setDate(date.getDate() - 7)
+            } else if (event.key === 'ArrowDown') {
+                date.setDate(date.getDate() + 7)
+            } else if (event.key === 'Home') {
+                const offset = (date.getDay() - this.weekStartsOn + 7) % 7
+                date.setDate(date.getDate() - offset)
+            } else if (event.key === 'End') {
+                const offset = (date.getDay() - this.weekStartsOn + 7) % 7
+                date.setDate(date.getDate() + (6 - offset))
+            } else if (event.key === 'PageUp') {
+                if (event.shiftKey) date.setFullYear(date.getFullYear() - 1)
+                else date.setMonth(date.getMonth() - 1)
+            } else if (event.key === 'PageDown') {
+                if (event.shiftKey) date.setFullYear(date.getFullYear() + 1)
+                else date.setMonth(date.getMonth() + 1)
+            } else {
+                return
+            }
+
+            event.preventDefault()
+            const targetIso = formatIsoDate(date.getFullYear(), date.getMonth(), date.getDate())
+            if (this.isDateDisabled(targetIso)) return
+            const grid = event.currentTarget?.closest?.('[role="grid"]') ?? this.$root
+            const sameMonth =
+                date.getFullYear() === this.viewYear && date.getMonth() === this.viewMonth
+            this.viewYear = date.getFullYear()
+            this.viewMonth = date.getMonth()
+            this.focusedIso = targetIso
+            const focusTarget = () => {
+                if (destroyed || !grid) return
+                const btn = grid.querySelector(
+                    `[data-slot="calendar-day"][data-iso="${targetIso}"]`,
+                )
+                if (btn && !btn.disabled) focusElement(btn)
+            }
+            if (sameMonth) focusTarget()
+            else this.$nextTick(focusTarget)
         },
 
         isDateDisabled(iso) {

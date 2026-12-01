@@ -1,10 +1,5 @@
-import {
-    clampQuality,
-    createCanvasExportMethods,
-    exposeElementApi,
-    observeElementResize,
-} from '../core/canvas.js'
-import { clamp } from '../core/dom.js'
+import { clampQuality, createCanvasExportMethods, exposeElementApi } from '../core/canvas.js'
+import { clamp, observeElementResize } from '../core/dom.js'
 import { bindStepValidation } from '../core/form.js'
 
 const PUBLIC_API_METHODS = [
@@ -934,7 +929,15 @@ export function uiCropper(config = {}) {
         },
 
         onKeydown(event) {
-            if (!this.loaded || this._isDisabled()) return
+            if (
+                !this.loaded ||
+                this._isDisabled() ||
+                event.ctrlKey ||
+                event.metaKey ||
+                event.altKey
+            ) {
+                return
+            }
             const step = event.shiftKey ? 10 : 1
             if (
                 event.key === 'ArrowLeft' ||

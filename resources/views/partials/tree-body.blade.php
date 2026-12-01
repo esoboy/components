@@ -10,7 +10,17 @@
 @if ($mapped === [])
     <div data-slot="search-empty">{{ $emptyText ?? __('ui::ui.empty.nodes') }}</div>
 @else
-    <ul x-ref="tree" role="tree" @if (! empty($isMultiple)) aria-multiselectable="true" @endif x-on:pointermove="onListPointerMove($event)" data-slot="tree-list">
+    <ul
+        x-ref="tree"
+        role="tree"
+        @if (! empty($treeId)) id="{{ $treeId }}" @endif
+        @if (! empty($treeDescribedBy)) aria-describedby="{{ $treeDescribedBy }}" @endif
+        @if (! empty($treeInvalid)) aria-invalid="true" @endif
+        @if (! empty($treeRequired)) aria-required="true" @endif
+        @if (! empty($isMultiple)) aria-multiselectable="true" @endif
+        x-on:pointermove="onListPointerMove($event)"
+        data-slot="tree-list"
+    >
         @include('ui::partials.tree-node', ['nodes' => $mapped, 'checkable' => (bool) ($checkable ?? false), 'treeDisabled' => (bool) ($isDisabled ?? false)])
     </ul>
     @if (! empty($searchable))

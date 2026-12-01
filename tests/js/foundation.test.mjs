@@ -559,7 +559,35 @@ test('production package assembler bundles only Laravel runtime assets and exclu
             existsSync(join(outDir, 'resources/boost/skills/esoboy-ui-development/SKILL.md')),
             true,
         )
+        assert.equal(
+            existsSync(
+                join(
+                    outDir,
+                    'resources/boost/skills/esoboy-ui-development/references/components.md',
+                ),
+            ),
+            true,
+        )
     } finally {
         rmSync(tempBase, { recursive: true, force: true })
+    }
+
+    // Verify all icon names in Boost component reference exist in Lucide catalog
+    const catalogRaw = readFileSync(resolve(root, 'resources/icons/catalog.php'), 'utf8')
+    const catalogIcons = new Set(
+        Array.from(catalogRaw.matchAll(/'([a-z0-9-]+)'\s*=>/g), (m) => m[1]),
+    )
+    const boostRef = readFileSync(
+        resolve(root, 'resources/boost/skills/esoboy-ui-development/references/components.md'),
+        'utf8',
+    )
+    for (const m of boostRef.matchAll(
+        /<x-ui::(?:icon|icon-select\.option)\b[^>]*\bname=["']([a-z0-9-]+)["']/g,
+    )) {
+        assert.equal(
+            catalogIcons.has(m[1]),
+            true,
+            `Boost reference uses unknown Lucide icon "${m[1]}"`,
+        )
     }
 })

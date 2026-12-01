@@ -8,6 +8,45 @@ export function isDisabled(element) {
     return element.matches(':disabled, [disabled], [aria-disabled="true"], [data-disabled]')
 }
 
+export function isRtl(element) {
+    return Boolean(
+        element &&
+        typeof getComputedStyle === 'function' &&
+        getComputedStyle(element).direction === 'rtl',
+    )
+}
+
+export function observeElementResize(el, callback) {
+    if (!el || typeof ResizeObserver === 'undefined') return () => {}
+    let disconnected = false
+    const observer = new ResizeObserver(() => {
+        if (!disconnected) callback()
+    })
+    observer.observe(el)
+    return () => {
+        disconnected = true
+        observer.disconnect()
+    }
+}
+
+const FOCUSABLE_SELECTOR =
+    'button:not(:disabled), a[href], input:not([type="hidden"]):not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])'
+
+export function isFocusable(element) {
+    if (!element || isDisabled(element)) return false
+    if (element.matches('button, input, select, textarea, a[href], summary')) {
+        return element.tabIndex >= 0
+    }
+    const attr = element.getAttribute('tabindex')
+    return attr !== null && Number.parseInt(attr, 10) >= 0
+}
+
+export function resolveFocusableTarget(element) {
+    if (!element) return null
+    if (isFocusable(element)) return element
+    return element.querySelector(FOCUSABLE_SELECTOR) ?? element
+}
+
 export function focusElement(element) {
     element?.focus({ preventScroll: true })
 }

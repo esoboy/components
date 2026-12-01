@@ -137,7 +137,7 @@
                                                 data-slot="checkbox"
                                                 data-size="sm"
                                                 x-bind:checked="isColumnVisible({{ $colKeyJs }})"
-                                                x-on:change="toggleColumn({{ $colKeyJs }})"
+                                                x-on:change.stop="toggleColumn({{ $colKeyJs }})"
                                             />
                                             <span>{{ $col['label'] }}</span>
                                         </label>
@@ -186,7 +186,7 @@
                                 data-size="sm"
                                 x-bind:checked="allVisibleSelected"
                                 x-effect="$el.indeterminate = someVisibleSelected"
-                                x-on:change="toggleAllVisible()"
+                                x-on:change.stop="toggleAllVisible()"
                                 aria-label="{{ __('ui::ui.table_select_page') }}"
                             />
                         </th>

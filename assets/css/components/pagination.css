@@ -88,13 +88,6 @@
         background-color: var(--color-fill);
     }
 
-    [data-slot='pagination-link']:focus-visible,
-    [data-slot='pagination-previous']:focus-visible,
-    [data-slot='pagination-next']:focus-visible {
-        border-color: var(--color-ring);
-        box-shadow: var(--ui-focus-ring);
-    }
-
     [data-slot='pagination-link'][data-active] {
         border-color: var(--color-border-strong);
         background-color: var(--color-control);
@@ -102,6 +95,13 @@
 
     [data-slot='pagination-link'][data-active]:hover {
         background-color: var(--color-fill);
+    }
+
+    [data-slot='pagination-link']:focus-visible,
+    [data-slot='pagination-previous']:focus-visible,
+    [data-slot='pagination-next']:focus-visible {
+        border-color: var(--color-ring);
+        box-shadow: var(--ui-focus-ring);
     }
 
     [data-slot='pagination-link'][data-disabled],
@@ -113,7 +113,8 @@
 
     [data-slot='pagination'][data-size='xs'] [data-slot='pagination-link'],
     [data-slot='pagination'][data-size='xs'] [data-slot='pagination-previous'],
-    [data-slot='pagination'][data-size='xs'] [data-slot='pagination-next'] {
+    [data-slot='pagination'][data-size='xs'] [data-slot='pagination-next'],
+    [data-slot='pagination-link'][data-size='xs'] {
         min-width: var(--height-control-xs);
         height: var(--height-control-xs);
         font-size: var(--text-control-xs);
@@ -122,7 +123,8 @@
 
     [data-slot='pagination'][data-size='sm'] [data-slot='pagination-link'],
     [data-slot='pagination'][data-size='sm'] [data-slot='pagination-previous'],
-    [data-slot='pagination'][data-size='sm'] [data-slot='pagination-next'] {
+    [data-slot='pagination'][data-size='sm'] [data-slot='pagination-next'],
+    [data-slot='pagination-link'][data-size='sm'] {
         min-width: var(--height-control-sm);
         height: var(--height-control-sm);
         font-size: var(--text-control-sm);
@@ -131,9 +133,40 @@
 
     [data-slot='pagination'][data-size='lg'] [data-slot='pagination-link'],
     [data-slot='pagination'][data-size='lg'] [data-slot='pagination-previous'],
-    [data-slot='pagination'][data-size='lg'] [data-slot='pagination-next'] {
+    [data-slot='pagination'][data-size='lg'] [data-slot='pagination-next'],
+    [data-slot='pagination-link'][data-size='lg'] {
         min-width: var(--height-control-lg);
         height: var(--height-control-lg);
+    }
+
+    [data-slot='pagination-link'][data-size='icon-xs'] {
+        width: var(--height-control-xs);
+        min-width: var(--height-control-xs);
+        height: var(--height-control-xs);
+        padding: 0;
+        border-radius: var(--radius-control-sm);
+    }
+
+    [data-slot='pagination-link'][data-size='icon-sm'] {
+        width: var(--height-control-sm);
+        min-width: var(--height-control-sm);
+        height: var(--height-control-sm);
+        padding: 0;
+        border-radius: var(--radius-control-sm);
+    }
+
+    [data-slot='pagination-link'][data-size='icon'] {
+        width: var(--height-control-md);
+        min-width: var(--height-control-md);
+        height: var(--height-control-md);
+        padding: 0;
+    }
+
+    [data-slot='pagination-link'][data-size='icon-lg'] {
+        width: var(--height-control-lg);
+        min-width: var(--height-control-lg);
+        height: var(--height-control-lg);
+        padding: 0;
     }
 
     [data-slot='pagination-ellipsis'] {

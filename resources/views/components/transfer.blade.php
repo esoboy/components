@@ -12,9 +12,9 @@
 ])
 @php
     $mapped = \Esoboy\Ui\Support\DataMapper::options($options, $optionValue, $optionLabel, $optionDisabled);
-    $meta = \Esoboy\Ui\Support\UiAttributes::control(attributes: $attributes, slot: 'transfer', size: $size);
-    $isDisabled = ! empty($meta['data-disabled']);
-    $isRequired = ! empty($meta['required']) || (bool) $attributes->get('required', false);
+    $split = \Esoboy\Ui\Support\UiAttributes::splitControl(attributes: $attributes, slot: 'transfer', size: $size, extra: ['role' => 'group']);
+    $isDisabled = $split['disabled'];
+    $isRequired = $split['required'];
     $config = \Illuminate\Support\Js::from([
         'items' => array_map(static fn (array $item): array => [
             'value' => (string) $item['value'],
@@ -25,15 +25,21 @@
         'disabled' => $isDisabled,
         'required' => $isRequired,
     ]);
-    unset($meta['name'], $meta['required'], $meta['disabled']);
-    if ($isRequired) {
-        $meta['data-required'] = true;
+    $rootAttrs = $split['root'];
+    if ($split['id'] !== null) {
+        $rootAttrs['id'] = $split['id'];
+    }
+    if ($split['describedBy'] !== null) {
+        $rootAttrs['aria-describedby'] = $split['describedBy'];
+    }
+    if ($split['invalid']) {
+        $rootAttrs['aria-invalid'] = 'true';
     }
 @endphp
 <div
     x-data="uiTransfer({{ $config }})"
     x-modelable="value"
-    {{ $attributes->except([...(\Esoboy\Ui\Support\UiAttributes::INTERNAL_CONTROL_ATTRS), 'name', 'required', 'disabled'])->merge($meta) }}
+    {{ $attributes->except($split['rootExcept'])->merge($rootAttrs) }}
 >
     @include('ui::partials.transfer-pane', [
         'pane' => 'source',

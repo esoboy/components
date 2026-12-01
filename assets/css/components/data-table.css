@@ -93,11 +93,6 @@
         background-color: var(--color-surface);
     }
 
-    [data-slot='data-table'] [data-column-select] {
-        width: 2.5rem;
-        padding-inline-end: 0;
-    }
-
     [data-slot='data-table-cell'] {
         padding: 0.5rem;
         vertical-align: middle;
@@ -119,6 +114,14 @@
     [data-slot='data-table'][data-size='lg'] [data-slot='table-head'],
     [data-slot='data-table'][data-size='lg'] [data-slot='data-table-cell'] {
         padding: 0.75rem;
+    }
+
+    [data-slot='data-table'] [data-column-select],
+    [data-slot='data-table'][data-size] [data-slot='table-head'][data-column-select],
+    [data-slot='data-table'][data-size] [data-slot='table-cell'][data-column-select],
+    [data-slot='data-table'][data-size] [data-slot='data-table-cell'][data-column-select] {
+        width: 2.5rem;
+        padding-inline-end: 0;
     }
 
     [data-slot='data-table-sort'] {

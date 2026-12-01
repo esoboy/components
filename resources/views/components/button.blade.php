@@ -12,7 +12,7 @@
     $isLink = $href !== null;
     $isDisabled = (bool) $disabled;
     $isLoading = (bool) $loading;
-    $hasWireAction = $attributes->whereStartsWith('wire:')->isNotEmpty();
+    $hasWireAction = \Esoboy\Ui\Support\FormControl::hasWireAction($attributes);
     $loadingTarget = $isLoading && $hasWireAction ? \Esoboy\Ui\Support\FormControl::loadingTarget($attributes) : null;
     $useFormLoading = $isLoading && ! $isLink && ! $hasWireAction && $type === 'submit';
     $isStaticLoading = $isLoading && ! $isLink && ! $hasWireAction && ! $useFormLoading;

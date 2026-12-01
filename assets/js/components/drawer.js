@@ -1,3 +1,4 @@
+import { isRtl } from '../core/dom.js'
 import { uiDialog } from '../core/overlay.js'
 
 export function uiDrawer({ open = false, side = 'bottom', dismissible = true } = {}) {
@@ -13,12 +14,8 @@ export function uiDrawer({ open = false, side = 'bottom', dismissible = true } =
         if (!isHorizontal()) {
             return side === 'top' ? -1 : 1
         }
-        const rtl =
-            panel &&
-            typeof getComputedStyle === 'function' &&
-            getComputedStyle(panel).direction === 'rtl'
         const baseSign = side === 'left' ? -1 : 1
-        return rtl ? -baseSign : baseSign
+        return isRtl(panel) ? -baseSign : baseSign
     }
 
     const resetDrag = (panel) => {

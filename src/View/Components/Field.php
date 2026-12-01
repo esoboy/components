@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Esoboy\Ui\View\Components;
 
 use Esoboy\Ui\Support\FieldContext;
+use Esoboy\Ui\Support\UiAttributes;
 use Illuminate\Contracts\View\View;
 use Illuminate\View\Component;
 
@@ -35,9 +36,9 @@ final class Field extends Component
             name: $name,
             errorKey: $errorKey,
             errorBag: $errorBag,
-            invalid: $invalid !== null ? filter_var($invalid, FILTER_VALIDATE_BOOLEAN) : null,
-            disabled: self::resolveBool($disabled),
-            required: self::resolveBool($required),
+            invalid: UiAttributes::resolveNullableBool($invalid),
+            disabled: UiAttributes::resolveBool($disabled),
+            required: UiAttributes::resolveBool($required),
         );
 
         $this->fieldScopeId = FieldContext::push($this->field);
@@ -54,24 +55,5 @@ final class Field extends Component
     public function __destruct()
     {
         FieldContext::pop($this->fieldScopeId);
-    }
-
-    private static function resolveBool(mixed $value): bool
-    {
-        if (is_bool($value)) {
-            return $value;
-        }
-
-        if ($value === null) {
-            return false;
-        }
-
-        if (is_string($value)) {
-            $trimmed = strtolower(trim($value));
-
-            return $trimmed === '' || ($trimmed !== 'false' && $trimmed !== '0');
-        }
-
-        return (bool) $value;
     }
 }

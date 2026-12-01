@@ -174,6 +174,11 @@ export function uiMentions(config = {}) {
             }
         },
 
+        onNativeChange() {
+            if (this._isDisabled()) return
+            this.$dispatch('change', { value: this.value })
+        },
+
         pick(val) {
             if (this._isDisabled()) return
             const textarea = this.$refs.textarea

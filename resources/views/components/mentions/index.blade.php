@@ -38,6 +38,7 @@
         rows="{{ (int) $rows }}"
         x-model="value"
         x-on:input="onInput($event)"
+        x-on:change.stop="onNativeChange()"
         x-on:keydown="onKeydown($event)"
         @if ($fieldId) id="{{ $fieldId }}" @endif
         @if ($placeholder !== null) placeholder="{{ $placeholder }}" @endif

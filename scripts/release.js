@@ -1,5 +1,4 @@
 import {
-    copyFileSync,
     cpSync,
     existsSync,
     mkdirSync,
@@ -29,6 +28,7 @@ const REQUIRED_PRODUCTION_FILES = [
     'resources/icons/catalog.php',
     'resources/boost/guidelines/core.blade.php',
     'resources/boost/skills/esoboy-ui-development/SKILL.md',
+    'resources/boost/skills/esoboy-ui-development/references/components.md',
 ]
 
 const PRODUCTION_MANIFEST_KEYS = [
@@ -66,17 +66,18 @@ export function assembleProductionPackage({
     const root = resolve(rootDir)
     const destination = resolve(outputDir)
 
-    // Sync freshly built standalone Editor bundles from editor/dist/ into dist/ when present.
-    mkdirSync(join(root, 'dist'), { recursive: true })
-    for (const file of ['editor.js', 'editor.css']) {
-        const editorBuild = join(root, 'editor', 'dist', file)
-        if (existsSync(editorBuild)) {
-            copyFileSync(editorBuild, join(root, 'dist', file))
+    const resolveSourcePath = (rel) => {
+        if (rel === 'dist/editor.js' || rel === 'dist/editor.css') {
+            const editorBuild = join(root, 'editor', rel)
+            if (existsSync(editorBuild)) {
+                return editorBuild
+            }
         }
+        return join(root, rel)
     }
 
     for (const rel of [...PRODUCTION_PATHS, ...REQUIRED_PRODUCTION_FILES]) {
-        const abs = join(root, rel)
+        const abs = resolveSourcePath(rel)
         if (!existsSync(abs)) {
             throw new Error(
                 `Missing required production package asset "${rel}". Run "npm run build:editor && npm run build" first.`,
@@ -91,7 +92,7 @@ export function assembleProductionPackage({
 
     try {
         for (const rel of PRODUCTION_PATHS) {
-            const source = join(root, rel)
+            const source = resolveSourcePath(rel)
             const target = join(stage, rel)
             mkdirSync(dirname(target), { recursive: true })
             cpSync(source, target, { recursive: true })

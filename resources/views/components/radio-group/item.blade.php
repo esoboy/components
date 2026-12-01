@@ -17,10 +17,10 @@
         slot: 'radio-group-item',
         size: $size,
         status: $status,
-        disabled: (bool) $disabled,
+        disabled: \Esoboy\Ui\Support\UiAttributes::resolveBool($disabled),
         field: $field,
         fieldName: is_string($name) && $name !== '' ? $name : null,
-        fieldRequired: (bool) $required,
+        fieldRequired: \Esoboy\Ui\Support\UiAttributes::resolveBool($required),
         extra: [
             'type' => 'radio',
             'value' => $value !== null ? (string) $value : null,

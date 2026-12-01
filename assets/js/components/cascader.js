@@ -3,11 +3,10 @@ import { attachStepValidation } from '../core/form.js'
 import { isPickerTriggerKey, uiPopover } from '../core/overlay.js'
 import {
     clearSearchQuery,
+    createHighlightMethods,
     isComposingEvent,
     matchesSearch,
-    nextHighlightIndex,
     normalizeQuery,
-    setHighlightedItem,
 } from '../core/search.js'
 import { hasScalarValue, normalizeList } from '../core/value.js'
 
@@ -21,6 +20,11 @@ export function uiCascader(config = {}) {
           ? [String(config.value)]
           : []
     const overlay = uiPopover()
+    const highlight = createHighlightMethods({
+        getContainer: (ctx) => ctx.$refs.results,
+        getItems: (ctx) => ctx._resultItems(),
+        itemSelector: RESULT_SELECTOR,
+    })
     let destroyed = false
 
     return {
@@ -112,39 +116,20 @@ export function uiCascader(config = {}) {
         },
 
         syncResultHighlight() {
-            const container = this.$refs.results
-            if (!container || !this.isSearching) {
+            if (!this.$refs.results || !this.isSearching) {
                 this.activeIndex = -1
                 this.$refs.search?.removeAttribute('aria-activedescendant')
                 return
             }
-            const items = this._resultItems()
-            this.activeIndex = setHighlightedItem(
-                container,
-                items,
-                items.length ? 0 : -1,
-                this.$refs.search,
-            )
+            highlight.syncHighlight.call(this)
         },
 
         moveResultHighlight(delta) {
-            const container = this.$refs.results
-            if (!container) return
-            const items = this._resultItems()
-            const next = nextHighlightIndex(this.activeIndex, items.length, delta)
-            this.activeIndex = setHighlightedItem(container, items, next, this.$refs.search)
+            highlight.moveHighlight.call(this, delta)
         },
 
         onResultsPointerMove(event) {
-            const item = event.target?.closest?.(RESULT_SELECTOR)
-            if (!item || isDisabled(item)) return
-            const container = this.$refs.results
-            if (!container) return
-            const items = this._resultItems()
-            const idx = items.indexOf(item)
-            if (idx >= 0 && idx !== this.activeIndex) {
-                this.activeIndex = setHighlightedItem(container, items, idx, this.$refs.search)
-            }
+            highlight.onListPointerMove.call(this, event)
         },
 
         onSearchKeydown(event) {
@@ -187,9 +172,11 @@ export function uiCascader(config = {}) {
             const column = option?.closest?.('[data-slot="cascader-column"]')
             if (!option || !column) return
 
-            const colOptions = Array.from(
-                column.querySelectorAll('[data-slot="cascader-option"]:not(:disabled)'),
-            ).filter((el) => el.offsetParent !== null)
+            const visibleColOptions = (col) =>
+                Array.from(
+                    col.querySelectorAll('[data-slot="cascader-option"]:not(:disabled)'),
+                ).filter((el) => el.offsetParent !== null)
+            const colOptions = visibleColOptions(column)
             const idx = colOptions.indexOf(option)
             if (idx === -1) return
 
@@ -199,12 +186,16 @@ export function uiCascader(config = {}) {
             } else if (event.key === 'ArrowUp') {
                 event.preventDefault()
                 focusElement(colOptions[(idx - 1 + colOptions.length) % colOptions.length])
+            } else if (event.key === 'Home') {
+                event.preventDefault()
+                focusElement(colOptions[0])
+            } else if (event.key === 'End') {
+                event.preventDefault()
+                focusElement(colOptions.at(-1))
             } else if (event.key === 'ArrowRight') {
                 const nextCol = column.nextElementSibling
                 if (nextCol && nextCol.offsetParent !== null) {
-                    const nextOpt = nextCol.querySelector(
-                        '[data-slot="cascader-option"]:not(:disabled)',
-                    )
+                    const nextOpt = visibleColOptions(nextCol)[0]
                     if (nextOpt) {
                         event.preventDefault()
                         focusElement(nextOpt)
@@ -213,10 +204,9 @@ export function uiCascader(config = {}) {
             } else if (event.key === 'ArrowLeft') {
                 const prevCol = column.previousElementSibling
                 if (prevCol && prevCol.offsetParent !== null) {
+                    const prevOpts = visibleColOptions(prevCol)
                     const activeOpt =
-                        prevCol.querySelector(
-                            '[data-slot="cascader-option"][data-active]:not(:disabled)',
-                        ) ?? prevCol.querySelector('[data-slot="cascader-option"]:not(:disabled)')
+                        prevOpts.find((el) => el.hasAttribute('data-active')) ?? prevOpts[0]
                     if (activeOpt) {
                         event.preventDefault()
                         focusElement(activeOpt)

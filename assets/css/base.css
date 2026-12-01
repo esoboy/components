@@ -132,6 +132,7 @@
         --ui-status-border: initial;
         --ui-status-ink: initial;
         --ui-status-ring: initial;
+        --ui-focus-ring: var(--ui-focus-ring-default);
     }
 
     /* Orthogonal semantic status role bindings (Arco-calibrated light & dark palettes) */
@@ -200,20 +201,22 @@
     }
 
     /* Shared surface, focus & invalid ring custom properties */
+    :where(:root, :host) {
+        --ui-focus-ring-default: 0 0 0 3px color-mix(in oklab, var(--color-ring) 32%, transparent);
+        --ui-focus-ring: var(--ui-focus-ring-default);
+
+        @variant dark {
+            --ui-focus-ring-default: 0 0 0 3px
+                color-mix(in oklab, var(--color-ring) 45%, transparent);
+        }
+    }
+
     :where([data-slot]) {
         --ui-surface-ring: 0 0 0 1px var(--color-border);
         --ui-invalid-ring: 0 0 0 3px color-mix(in oklab, var(--color-danger) 20%, transparent);
 
         @variant dark {
             --ui-invalid-ring: 0 0 0 3px color-mix(in oklab, var(--color-danger) 32%, transparent);
-        }
-    }
-
-    :where([data-slot]):not([data-status]) {
-        --ui-focus-ring: 0 0 0 3px color-mix(in oklab, var(--color-ring) 32%, transparent);
-
-        @variant dark {
-            --ui-focus-ring: 0 0 0 3px color-mix(in oklab, var(--color-ring) 45%, transparent);
         }
     }
 

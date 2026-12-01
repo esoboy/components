@@ -23,7 +23,9 @@ export function bindStepValidation(
         }
     }
 
-    const isRequired = () => Boolean(required) || element.hasAttribute('data-required')
+    const hadInitialAttr = element.hasAttribute('data-required')
+    const isRequired = () =>
+        element.hasAttribute('data-required') || (Boolean(required) && !hadInitialAttr)
 
     const clear = () => {
         if (!element.hasAttribute('data-client-invalid')) return

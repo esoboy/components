@@ -27,12 +27,16 @@ export function parseIsoDate(str) {
 
 export function parseTimePart(str, withSeconds = true) {
     if (typeof str !== 'string') return null
-    const match = /(?:T|\s|^)(\d{1,2}):(\d{2})(?::(\d{2}))?$/.exec(str.trim())
+    const match =
+        /(?:T|\s|^)(\d{1,2}):(\d{2})(?::(\d{2}))?(?:\.\d+)?(?:Z|[+-]\d{2}:?\d{2})?$/i.exec(
+            str.trim(),
+        )
     if (!match) return null
-    const h = Math.min(23, Math.max(0, Number(match[1])))
-    const m = Math.min(59, Math.max(0, Number(match[2])))
-    const s = withSeconds ? Math.min(59, Math.max(0, Number(match[3] ?? 0))) : 0
-    return { hour: pad(h), minute: pad(m), second: pad(s) }
+    const h = Number(match[1])
+    const m = Number(match[2])
+    const s = match[3] !== undefined ? Number(match[3]) : 0
+    if (h < 0 || h > 23 || m < 0 || m > 59 || s < 0 || s > 59) return null
+    return { hour: pad(h), minute: pad(m), second: pad(withSeconds ? s : 0) }
 }
 
 export function resolveTimeColumnList(ctx, unit) {

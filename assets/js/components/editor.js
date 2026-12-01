@@ -93,7 +93,9 @@ export function uiEditor(config = {}) {
                 }
             }
 
-            const onEditorValue = (event) => {
+            const initialDescribedBy = editor?.getAttribute('aria-describedby') ?? ''
+
+            const onEditorValue = (event, { emitChange = true } = {}) => {
                 const next =
                     typeof event.detail === 'string'
                         ? event.detail
@@ -103,6 +105,9 @@ export function uiEditor(config = {}) {
                 this._lastEditorValue = next
                 if (next === this.value) return
                 this.value = next
+                if (emitChange) {
+                    this.$dispatch('change', { value: next })
+                }
             }
 
             const onEditorUpload = (event) => {
@@ -192,6 +197,26 @@ export function uiEditor(config = {}) {
                 }
             }
 
+            const resolveDescribedBy = (host) => {
+                if (host.hasAttribute('aria-describedby')) {
+                    return host.getAttribute('aria-describedby')
+                }
+                const tokens = initialDescribedBy.split(/\s+/).filter(Boolean)
+                const field = host.closest('[data-slot="field"]')
+                if (field) {
+                    const descId = field.querySelector('[data-slot="field-description"][id]')?.id
+                    const errorId = field.querySelector('[data-slot="field-error"][id]')?.id
+                    if (descId && !tokens.includes(descId)) tokens.push(descId)
+                    if (errorId) {
+                        if (!tokens.includes(errorId)) tokens.push(errorId)
+                    } else if (editor.id) {
+                        const idx = tokens.indexOf(`${editor.id}-error`)
+                        if (idx !== -1) tokens.splice(idx, 1)
+                    }
+                }
+                return tokens.length > 0 ? tokens.join(' ') : null
+            }
+
             const syncOuterStateToHost = (mutations) => {
                 if (!editor) return
                 const host = this.$el
@@ -201,7 +226,7 @@ export function uiEditor(config = {}) {
                 const disabled = host.hasAttribute('data-disabled')
                 const readonly = host.hasAttribute('data-readonly')
                 const required = host.hasAttribute('data-required')
-                const describedBy = host.getAttribute('aria-describedby')
+                const describedBy = resolveDescribedBy(host)
 
                 syncAttr('aria-invalid', invalid ? 'true' : null)
                 syncAttr('aria-describedby', describedBy)
@@ -238,7 +263,7 @@ export function uiEditor(config = {}) {
                     syncValueToEditor(this.value)
                     return
                 }
-                onEditorValue(event)
+                onEditorValue(event, { emitChange: false })
             }
 
             if (editor) {

@@ -5,6 +5,11 @@
         width: 100%;
     }
 
+    [data-slot='collapsible-trigger'] {
+        display: inline-flex;
+        width: fit-content;
+    }
+
     [data-slot='collapsible-content'] {
         overflow: hidden;
     }

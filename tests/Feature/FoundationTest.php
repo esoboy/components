@@ -11,6 +11,7 @@ use Esoboy\Ui\Support\FieldError;
 use Esoboy\Ui\Support\FormControl;
 use Esoboy\Ui\Support\Icons;
 use Esoboy\Ui\Support\Toast;
+use Esoboy\Ui\Support\ToastMessage;
 use Esoboy\Ui\Support\UiAttributes;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\View;
@@ -358,4 +359,133 @@ it('keeps color-picker field IDs unique and supports dynamic props on delegator 
         ->toMatch('/data-slot="steps"[^>]*data-size="lg"|data-size="lg"[^>]*data-slot="steps"/')
         ->toMatch('/<div[^>]*data-slot="popover-close"/')
         ->toContain('data-state="completed"');
+});
+
+it('handles wire:click modifiers, ignores passive wire:* directives on button loading, preserves dynamic Blaze slots/attrs, and isolates internal change events', function (): void {
+    $clickPrevent = new ComponentAttributeBag(['wire:click.prevent' => 'saveOrder(42)']);
+    expect(FormControl::hasWireAction($clickPrevent))->toBeTrue()
+        ->and(FormControl::loadingTarget($clickPrevent))->toBe('saveOrder');
+
+    $passiveWire = new ComponentAttributeBag(['wire:key' => 'btn-1', 'wire:navigate' => true]);
+    expect(FormControl::hasWireAction($passiveWire))->toBeFalse();
+
+    $btnClickPrevent = Blade::render('<x-ui::button wire:click.prevent="saveOrder(42)" loading>Save</x-ui::button>');
+    expect($btnClickPrevent)
+        ->toContain('wire:loading.attr="disabled"')
+        ->toContain('wire:target="saveOrder"');
+
+    $btnSubmitKeyed = Blade::render('<x-ui::button type="submit" wire:key="submit-1" loading>Submit</x-ui::button>');
+    expect($btnSubmitKeyed)
+        ->toContain('x-data="uiButtonLoading"')
+        ->not->toContain('wire:loading.attr="disabled"');
+
+    $dynamicBlaze = Blade::render(<<<'BLADE'
+        <x-ui::separator>{{ $empty }}</x-ui::separator>
+        <x-ui::breadcrumb.separator>{{ $empty }}</x-ui::breadcrumb.separator>
+        <x-ui::icon name="check" :aria-label="$nullLabel" />
+        <x-ui::image src="/a.png" :style="$nullStyle" />
+    BLADE, ['empty' => '', 'nullLabel' => null, 'nullStyle' => null]);
+
+    expect($dynamicBlaze)
+        ->not->toContain('data-labeled')
+        ->toContain('data-slot="icon"')
+        ->toContain('aria-hidden="true"')
+        ->not->toContain('role="img"')
+        ->not->toContain('style=""');
+
+    $isolatedHtml = Blade::render(<<<'BLADE'
+        <x-ui::tree :options="[['value' => 'a', 'label' => 'A']]" checkable />
+        <x-ui::data-table :columns="[['key' => 'name', 'label' => 'Name']]" :rows="[['id' => 1, 'name' => 'Alpha']]" selectable column-toggle />
+        <x-ui::mentions><x-ui::mentions.item value="alice">Alice</x-ui::mentions.item></x-ui::mentions>
+        <x-ui::cropper />
+    BLADE);
+
+    expect($isolatedHtml)
+        ->toContain('x-on:change.stop')
+        ->toContain('x-on:change.stop="toggleColumn(')
+        ->toContain('x-on:change.stop="toggleAllVisible()"')
+        ->toContain('x-on:change.stop="toggleRow(')
+        ->toContain('x-on:change.stop="onNativeChange()"')
+        ->toContain('x-on:change.stop="onFileChange($event)"');
+});
+
+it('handles P1 FieldContext, boolean parsing, key normalization, ToastMessage variant, RadioGroup aware props, and ARIA fixes', function (): void {
+    expect(FieldError::normalizeKey('items[][name]'))->toBe('items.name')
+        ->and(FieldError::normalizeKey('items[0][tags][]'))->toBe('items.0.tags');
+
+    $bagOnly = FieldContext::resolve(errorBag: 'profile');
+    expect($bagOnly)->not->toBeNull()
+        ->and($bagOnly?->errorBag)->toBe('profile');
+
+    $zh1 = FieldContext::resolve(name: '邮箱');
+    $zh2 = FieldContext::resolve(name: '地址');
+    expect($zh1?->id)->not->toBe('ui-field--')
+        ->and($zh2?->id)->not->toBe('ui-field--')
+        ->and($zh1?->id)->not->toBe($zh2?->id);
+
+    $errors = new ViewErrorBag;
+    $errors->put('default', new MessageBag(['email' => ['Invalid email']]));
+    View::share('errors', $errors);
+
+    $overriddenValid = Blade::render(<<<'BLADE'
+        <x-ui::field name="email" :invalid="false">
+            <x-ui::input />
+        </x-ui::field>
+    BLADE);
+    expect($overriddenValid)
+        ->not->toContain('data-invalid')
+        ->not->toContain('aria-invalid="true"');
+
+    $boolAttrs = Blade::render(<<<'BLADE'
+        <x-ui::toggle required="false" disabled="0">T</x-ui::toggle>
+        <x-ui::rating required="false" />
+        <x-ui::field.label required="false" disabled="0">Lbl</x-ui::field.label>
+    BLADE);
+    expect($boolAttrs)
+        ->not->toContain('data-required')
+        ->not->toContain('data-disabled');
+
+    expect(ToastMessage::fromOptions('Title', variant: '')->toArray())
+        ->not->toHaveKey('variant');
+
+    $radioHtml = Blade::render(<<<'BLADE'
+        <x-ui::radio-group name="plan" required>
+            <x-ui::radio-group.item value="pro" />
+        </x-ui::radio-group>
+    BLADE);
+    expect($radioHtml)
+        ->toContain('name="plan"')
+        ->toContain('required');
+
+    $ariaHtml = Blade::render(<<<'BLADE'
+        <x-ui::calendar />
+        <x-ui::transfer :options="[['value' => 'a', 'label' => 'A']]" />
+        <x-ui::media-preview src="/a.png" />
+        <x-ui::rating required />
+        <x-ui::message.action href="/docs" active>Docs</x-ui::message.action>
+        <x-ui::scroll-area>Content</x-ui::scroll-area>
+    BLADE);
+    expect($ariaHtml)
+        ->toContain('data-slot="calendar-week" role="row"')
+        ->toContain('data-slot="transfer-list" role="group"')
+        ->not->toContain('role="listbox"')
+        ->toContain('aria-modal="true"')
+        ->toContain('x-trap="open"')
+        ->toContain('aria-label="Rating"')
+        ->not->toMatch('/role="slider"[^>]*aria-required/')
+        ->not->toMatch('/<a[^>]*aria-pressed/')
+        ->not->toContain('x-resize=');
+
+    $p2Html = Blade::render(<<<'BLADE'
+        <x-ui::steps size="xs"><x-ui::steps.item :step="1"><x-ui::steps.title>One</x-ui::steps.title></x-ui::steps.item></x-ui::steps>
+        <x-ui::trace.step title="Done" state="completed" />
+        <x-ui::cascader :options="[['value' => 'a', 'label' => 'A']]" searchable empty-text="Custom Empty" />
+        <x-ui::toaster />
+    BLADE);
+    expect($p2Html)
+        ->toContain('data-size="xs"')
+        ->toContain(Icons::svg('circle-check'))
+        ->toContain('Custom Empty')
+        ->toContain('x-bind:data-closed=')
+        ->not->toContain('data-closing');
 });

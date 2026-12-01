@@ -702,3 +702,70 @@ test('Message actions subcomponent aligns flush with the message bubble edge for
         await session.close()
     }
 })
+
+test('MediaPreview and Tour do not hijack browser modifier shortcuts or text input arrow keys', async () => {
+    const session = await harness.open({
+        body: `
+            <div style="padding: 24px;">
+                <div id="mp-mod" x-data="uiMediaPreview({ count: 1 })" x-on:keydown.window="onKeydown($event)" data-slot="media-preview">
+                    <dialog x-ref="panel" data-slot="media-preview-dialog">
+                        <div x-ref="stage" data-slot="media-preview-stage">
+                            <img data-slot="media-preview-media" data-media-type="image" data-media-index="0" src="/sample.png" alt="Sample" />
+                        </div>
+                    </dialog>
+                </div>
+
+                <input id="tour-input" type="text" value="abc" />
+                <div id="tour-mod" x-data="uiTour({ open: true })" data-slot="tour">
+                    <div data-slot="tour-steps">
+                        <div data-slot="tour-step" data-title="S1"></div>
+                        <div data-slot="tour-step" data-title="S2"></div>
+                    </div>
+                    <div x-ref="card" data-slot="tour-card" x-show="open"></div>
+                </div>
+            </div>
+        `,
+    })
+
+    try {
+        const { page } = session
+
+        const result = await page.evaluate(() => {
+            const mp = window.Alpine.$data(document.getElementById('mp-mod'))
+            mp.openAt(0)
+            const evCtrlR = new KeyboardEvent('keydown', {
+                key: 'r',
+                ctrlKey: true,
+                cancelable: true,
+            })
+            window.dispatchEvent(evCtrlR)
+            const rotAfterCtrlR = mp.rotation
+            mp.close()
+
+            const input = document.getElementById('tour-input')
+            input.focus()
+            const evArrow = new KeyboardEvent('keydown', {
+                key: 'ArrowRight',
+                bubbles: true,
+                cancelable: true,
+            })
+            input.dispatchEvent(evArrow)
+            const tourIndex = window.Alpine.$data(document.getElementById('tour-mod')).index
+
+            return {
+                ctrlRPrevented: evCtrlR.defaultPrevented,
+                rotAfterCtrlR,
+                arrowPrevented: evArrow.defaultPrevented,
+                tourIndex,
+            }
+        })
+
+        assert.equal(result.ctrlRPrevented, false)
+        assert.equal(result.rotAfterCtrlR, 0)
+        assert.equal(result.arrowPrevented, false)
+        assert.equal(result.tourIndex, 0)
+        assert.deepEqual(session.errors, [])
+    } finally {
+        await session.close()
+    }
+})

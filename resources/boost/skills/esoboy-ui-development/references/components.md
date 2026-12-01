@@ -163,7 +163,7 @@
 </x-ui::combobox>
 
 <x-ui::icon-select wire:model="icon" clearable>
-    <x-ui::icon-select.option name="home" label="首页" />
+    <x-ui::icon-select.option name="house" label="首页" />
     <x-ui::icon-select.option name="settings" label="设置" />
 </x-ui::icon-select>
 
@@ -348,7 +348,7 @@
     <x-ui::trace.step title="检索知识库" state="running" duration="1.2s" open>
         命中 4 篇相关文档片段。
     </x-ui::trace.step>
-    <x-ui::trace.step title="生成总结" status="success" duration="0.8s" />
+    <x-ui::trace.step title="生成总结" state="completed" duration="0.8s" />
 </x-ui::trace>
 
 {{-- Carousel（原生 scroll-snap 轮播） --}}
@@ -515,7 +515,7 @@
 </x-ui::hover-card>
 
 <x-ui::tooltip>
-    <x-ui::tooltip.trigger><x-ui::button size="icon-sm" variant="ghost" aria-label="帮助"><x-ui::icon name="circle-help" size="sm" /></x-ui::button></x-ui::tooltip.trigger>
+    <x-ui::tooltip.trigger><x-ui::button size="icon-sm" variant="ghost" aria-label="帮助"><x-ui::icon name="circle-question-mark" size="sm" /></x-ui::button></x-ui::tooltip.trigger>
     <x-ui::tooltip.content side="top">查看快捷键说明</x-ui::tooltip.content>
 </x-ui::tooltip>
 

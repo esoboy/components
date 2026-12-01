@@ -594,3 +594,147 @@ test('FileUpload adds files, enforces accept/maxSize/maxFiles, removes items, an
         await session.close()
     }
 })
+
+test('P0 regressions: Sidebar mobile inset/RTL/header tooltip, Cascader ArrowRight visibility, DataTable same-count pagination, Carbon ISO time, and Tour wire:model open', async () => {
+    const casNodes = JSON.stringify({
+        a: {
+            value: 'a',
+            label: 'A',
+            disabled: false,
+            parent: null,
+            path: ['a'],
+            labels: ['A'],
+            children: ['a1'],
+        },
+        a1: {
+            value: 'a1',
+            label: 'A1',
+            disabled: false,
+            parent: 'a',
+            path: ['a', 'a1'],
+            labels: ['A', 'A1'],
+            children: [],
+        },
+        b: {
+            value: 'b',
+            label: 'B',
+            disabled: false,
+            parent: null,
+            path: ['b'],
+            labels: ['B'],
+            children: ['b1'],
+        },
+        b1: {
+            value: 'b1',
+            label: 'B1',
+            disabled: false,
+            parent: 'b',
+            path: ['b', 'b1'],
+            labels: ['B', 'B1'],
+            children: [],
+        },
+    })
+
+    const session = await harness.open({
+        body: `
+            <div dir="rtl" data-slot="sidebar-provider">
+                <aside id="sb-inset" data-slot="sidebar" data-variant="inset" data-side="right" data-mobile-open>
+                    <div data-slot="sidebar-header">
+                        <div data-slot="tooltip"><div id="sb-header-tip" data-slot="tooltip-content" popover="manual" style="display:block;">Tip</div></div>
+                    </div>
+                </aside>
+            </div>
+
+            <div id="cas-kb" x-data='uiCascader({ nodes: ${casNodes}, value: ["b"] })' data-slot="cascader">
+                <div id="cas-kb-panel" x-ref="panel" x-on:keydown="onPanelKeydown($event)">
+                    <div data-slot="cascader-column">
+                        <div data-slot="cascader-menu">
+                            <button id="cas-a" type="button" data-slot="cascader-option" x-on:click="pick(0, 'a', true, false)">A</button>
+                            <button id="cas-b" type="button" data-slot="cascader-option" data-active x-on:click="pick(0, 'b', true, false)">B</button>
+                        </div>
+                    </div>
+                    <div data-slot="cascader-column" x-show="isColumnVisible(1)">
+                        <div data-slot="cascader-menu" x-show="isGroupVisible(1, 'a')">
+                            <button id="cas-a1" type="button" data-slot="cascader-option">A1</button>
+                        </div>
+                        <div data-slot="cascader-menu" x-show="isGroupVisible(1, 'b')">
+                            <button id="cas-b1" type="button" data-slot="cascader-option">B1</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="dt-page" x-data="uiDataTable({ columns: [{ key: 'name' }], rowCount: 2 })" data-slot="data-table">
+                <input id="dt-page-all" type="checkbox" x-bind:checked="allVisibleSelected" x-on:change.stop="toggleAllVisible()" />
+                <table>
+                    <tbody id="dt-page-body" x-ref="tbody">
+                        <tr data-slot="data-table-row" data-row-key="1"><td>Row 1</td></tr>
+                        <tr data-slot="data-table-row" data-row-key="2"><td>Row 2</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div id="iso-dt" x-data="uiCalendar({ value: '2026-04-15T14:30:05.000000Z', withTime: true, withSeconds: true })">
+                <span id="iso-hms" x-text="hour + ':' + minute + ':' + second"></span>
+            </div>
+
+            <button id="tour-target-btn" type="button" style="margin-top: 20px;">Target</button>
+            <div id="tour-ext" x-data="uiTour({ open: false })" x-modelable="open" data-slot="tour">
+                <div data-slot="tour-steps">
+                    <div data-slot="tour-step" data-target="#tour-target-btn" data-title="Step 1" data-description="Hello"></div>
+                </div>
+                <div id="tour-ext-card" x-ref="card" data-slot="tour-card" x-show="open" x-bind:style="cardStyle"></div>
+            </div>
+        `,
+    })
+
+    try {
+        const { page } = session
+        await page.setViewportSize({ width: 375, height: 700 })
+        const sb = await page.evaluate(() => {
+            const aside = document.getElementById('sb-inset')
+            const cs = getComputedStyle(aside)
+            const tip = getComputedStyle(document.getElementById('sb-header-tip'))
+            return { bg: cs.backgroundColor, transform: cs.transform, tipDisplay: tip.display }
+        })
+        assert.notEqual(sb.bg, 'rgba(0, 0, 0, 0)')
+        assert.ok(
+            sb.transform === 'none' || sb.transform === 'matrix(1, 0, 0, 1, 0, 0)',
+            `Got transform: ${sb.transform}`,
+        )
+        assert.notEqual(sb.tipDisplay, 'none')
+        await page.evaluate(() =>
+            document.getElementById('sb-inset').removeAttribute('data-mobile-open'),
+        )
+
+        // 2. Cascader ArrowRight from 'b' focuses visible 'cas-b1', NOT hidden 'cas-a1'
+        await page.locator('#cas-b').focus()
+        await page.keyboard.press('ArrowRight')
+        assert.equal(await page.evaluate(() => document.activeElement?.id), 'cas-b1')
+
+        // 3. DataTable select-all resets when Livewire morphs same number of new rows (page 1 -> page 2)
+        await page.locator('#dt-page-all').click()
+        assert.equal(await page.locator('#dt-page-all').isChecked(), true)
+        await page.evaluate(() => {
+            document.getElementById('dt-page-body').innerHTML =
+                '<tr data-slot="data-table-row" data-row-key="3"><td>Row 3</td></tr>' +
+                '<tr data-slot="data-table-row" data-row-key="4"><td>Row 4</td></tr>'
+        })
+        await page.waitForFunction(() => !document.getElementById('dt-page-all').checked)
+
+        // 4. Laravel/Carbon ISO-8601 timestamp parses time accurately
+        assert.equal(await page.locator('#iso-hms').textContent(), '14:30:05')
+
+        // 5. Tour external wire:model (open = true) runs start(0) and computes cardStyle
+        await page.evaluate(() => {
+            window.Alpine.$data(document.getElementById('tour-ext')).open = true
+        })
+        await page.waitForFunction(() =>
+            document.getElementById('tour-ext-card').getAttribute('style')?.includes('top:'),
+        )
+
+        assert.deepEqual(session.errors, [])
+    } finally {
+        await session.close()
+    }
+})

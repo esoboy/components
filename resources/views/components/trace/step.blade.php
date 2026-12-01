@@ -14,12 +14,17 @@
     if ($stateValue === 'error' && $statusValue === null) {
         $statusValue = 'danger';
     }
-    $resolvedIcon = is_string($icon) && $icon !== '' ? $icon : match ($statusValue) {
-        'success' => 'circle-check',
-        'danger' => 'circle-x',
-        'warning' => 'triangle-alert',
-        'info' => 'info',
-        default => 'circle-dot',
+    $resolvedIcon = is_string($icon) && $icon !== '' ? $icon : match ($stateValue) {
+        'completed' => 'circle-check',
+        'error' => 'circle-x',
+        'pending' => 'circle-dot',
+        default => match ($statusValue) {
+            'success' => 'circle-check',
+            'danger' => 'circle-x',
+            'warning' => 'triangle-alert',
+            'info' => 'info',
+            default => 'circle-dot',
+        },
     };
     $metaText = $description ?? $duration;
     $hasBody = ! $slot->isEmpty();

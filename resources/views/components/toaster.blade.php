@@ -65,7 +65,7 @@
         x-bind:data-front="isFront(item) ? '' : null"
         x-bind:data-behind="isBehind(item) ? '' : null"
         x-bind:data-hidden="isHidden(item) ? '' : null"
-        x-bind:data-closing="item.closing ? '' : null"
+        x-bind:data-closed="item.closing ? '' : null"
         x-bind:data-loading="item.loading ? '' : null"
         x-bind:data-dismissible="item.dismissible ? '' : null"
         x-bind:data-swiping="item.swiping ? '' : null"

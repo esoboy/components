@@ -35,11 +35,6 @@
         transform: translateY(1px);
     }
 
-    [data-slot='button']:focus-visible {
-        border-color: var(--ui-status-solid, var(--color-ring));
-        box-shadow: var(--ui-focus-ring);
-    }
-
     [data-slot='button']:disabled,
     [data-slot='button'][aria-disabled='true'],
     [data-slot='button'][data-disabled] {
@@ -49,12 +44,6 @@
 
     [data-slot='button'][data-loading] {
         cursor: wait;
-    }
-
-    [data-slot='button'][data-invalid],
-    [data-slot='button'][aria-invalid='true'] {
-        border-color: var(--color-danger);
-        box-shadow: var(--ui-invalid-ring);
     }
 
     [data-slot='button'] svg {
@@ -185,8 +174,20 @@
     [data-slot='button'][data-variant='outline']:hover,
     [data-slot='button'][data-variant='outline'][aria-expanded='true'] {
         background-color: var(--ui-status-soft, var(--color-fill));
-        border-color: var(--ui-status-solid, var(--color-border-emphasis));
         color: var(--ui-status-ink, var(--color-foreground));
+    }
+
+    [data-slot='button'][data-variant='outline']:hover:not(
+            :focus-visible,
+            [data-invalid],
+            [aria-invalid='true']
+        ),
+    [data-slot='button'][data-variant='outline'][aria-expanded='true']:not(
+            :focus-visible,
+            [data-invalid],
+            [aria-invalid='true']
+        ) {
+        border-color: var(--ui-status-solid, var(--color-border-emphasis));
     }
 
     [data-slot='button'][data-variant='ghost'] {
@@ -208,5 +209,16 @@
 
     [data-slot='button'][data-variant='link']:hover {
         text-decoration: underline;
+    }
+
+    [data-slot='button']:focus-visible {
+        border-color: var(--ui-status-solid, var(--color-ring));
+        box-shadow: var(--ui-focus-ring);
+    }
+
+    [data-slot='button'][data-invalid],
+    [data-slot='button'][aria-invalid='true'] {
+        border-color: var(--color-danger);
+        box-shadow: var(--ui-invalid-ring);
     }
 }

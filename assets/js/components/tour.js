@@ -12,6 +12,7 @@ function safeQueryTarget(selector) {
 export function uiTour(config = {}) {
     let destroyed = false
     let returnFocusEl = null
+    let started = false
 
     return {
         open: Boolean(config.open),
@@ -32,13 +33,17 @@ export function uiTour(config = {}) {
             }
             this._onKeydown = (event) => {
                 if (destroyed || !this.open) return
+                const target = event.target
+                const inEditable =
+                    target?.matches?.('input, textarea, select') ||
+                    Boolean(target?.isContentEditable)
                 if (event.key === 'Escape') {
                     event.preventDefault()
                     this.skip()
-                } else if (event.key === 'ArrowRight') {
+                } else if (!inEditable && event.key === 'ArrowRight') {
                     event.preventDefault()
                     this.next()
-                } else if (event.key === 'ArrowLeft') {
+                } else if (!inEditable && event.key === 'ArrowLeft') {
                     event.preventDefault()
                     this.prev()
                 }
@@ -47,8 +52,21 @@ export function uiTour(config = {}) {
             window.addEventListener('scroll', this._onReposition, true)
             window.addEventListener('keydown', this._onKeydown)
 
+            this.$watch('open', (next) => {
+                if (destroyed) return
+                if (next) {
+                    if (!started) this.start(this.index)
+                } else if (started) {
+                    started = false
+                    this.hasTarget = false
+                    this.spotlightStyle = ''
+                    this.cardStyle = ''
+                    this._restoreFocus()
+                }
+            })
+
             this.$nextTick(() => {
-                if (!destroyed && this.open) this.start(0)
+                if (!destroyed && this.open && !started) this.start(0)
             })
         },
 
@@ -97,8 +115,12 @@ export function uiTour(config = {}) {
 
         start(idx = 0) {
             this._collectSteps()
-            if (!this.steps.length) return
-            if (!this.open && document.activeElement instanceof HTMLElement) {
+            if (!this.steps.length) {
+                started = false
+                this.open = false
+                return
+            }
+            if (!started && document.activeElement instanceof HTMLElement) {
                 returnFocusEl = document.activeElement
             }
             const parsed = Number(idx)
@@ -107,6 +129,7 @@ export function uiTour(config = {}) {
                 Math.min(this.steps.length - 1, Number.isFinite(parsed) ? parsed : 0),
             )
             this._syncTargetFlag()
+            started = true
             this.open = true
             this.$nextTick(() => {
                 if (!destroyed && this.open) this._position({ scroll: true })
@@ -135,15 +158,21 @@ export function uiTour(config = {}) {
         },
 
         skip() {
+            started = false
             this.open = false
             this.hasTarget = false
+            this.spotlightStyle = ''
+            this.cardStyle = ''
             this._restoreFocus()
             this.$dispatch('tour-skip', { index: this.index })
         },
 
         finish() {
+            started = false
             this.open = false
             this.hasTarget = false
+            this.spotlightStyle = ''
+            this.cardStyle = ''
             this._restoreFocus()
             this.$dispatch('tour-finish', { index: this.index })
         },

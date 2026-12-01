@@ -300,3 +300,14 @@ it('renders initial value directly for Livewire 4 without old() repopulation or 
         ->not->toContain('# Draft Title')
         ->not->toContain('type="hidden"');
 });
+
+it('does not misclassify x-on:editor-upload-state as an upload handler and isolates inner editor change events', function (): void {
+    $html = Blade::render('<x-ui::editor x-on:editor-upload-state="uploading = $event.detail.uploading" />');
+
+    expect($html)
+        ->toContain('x-on:change.stop')
+        ->toContain('\u0022hasUploadListener\u0022:false');
+
+    $withHandler = Blade::render('<x-ui::editor x-on:editor-upload.prevent="handle($event)" />');
+    expect($withHandler)->toContain('\u0022hasUploadListener\u0022:true');
+});

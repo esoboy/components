@@ -97,7 +97,12 @@
         pointer-events: none;
     }
 
-    [data-slot='message-action']:hover:not(:disabled, [aria-disabled='true'], [data-disabled]) {
+    [data-slot='message-action']:hover:not(
+            :disabled,
+            [aria-disabled='true'],
+            [data-disabled],
+            [data-active]
+        ) {
         background-color: var(--ui-status-soft, var(--color-fill));
         color: var(--ui-status-ink, var(--color-foreground));
     }
@@ -145,7 +150,7 @@
         position: absolute;
         inset-inline: 0;
         inset-block-end: 1rem;
-        z-index: 10;
+        z-index: var(--z-sticky);
         display: flex;
         justify-content: center;
         pointer-events: none;

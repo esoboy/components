@@ -23,6 +23,7 @@ final class FieldContext
         public readonly bool $required,
         public readonly ?string $descriptionId,
         public readonly ?string $errorId,
+        public readonly ?bool $explicitInvalid = null,
     ) {}
 
     public static function push(?self $context): int
@@ -65,7 +66,7 @@ final class FieldContext
     }
 
     /**
-     * Deterministically resolve field metadata from @aware parent `<x-ui::field>` props.
+     * Deterministically resolve field metadata for `<x-ui::field>` scoped FieldContext stack.
      * Returns null when the control is not inside a `<x-ui::field>` with identifying props.
      * Unnamed fields (no `id`, `name`, or `errorKey`) intentionally leave `$id` null to prevent duplicate DOM IDs.
      */
@@ -81,6 +82,7 @@ final class FieldContext
         $hasIdentity = ($id !== null && $id !== '')
             || ($name !== null && $name !== '')
             || ($errorKey !== null && $errorKey !== '')
+            || ($errorBag !== null && $errorBag !== '' && $errorBag !== 'default')
             || $invalid !== null
             || $disabled
             || $required;
@@ -95,11 +97,14 @@ final class FieldContext
             ? FieldError::normalizeKey($errorKey)
             : ($name !== null && $name !== '' ? FieldError::normalizeKey($name) : null);
 
-        $resolvedId = ($id !== null && $id !== '')
-            ? $id
-            : ($resolvedKey !== null
-                ? 'ui-field-'.preg_replace('/[^a-zA-Z0-9_-]+/', '-', $resolvedKey)
-                : null);
+        if ($id !== null && $id !== '') {
+            $resolvedId = $id;
+        } elseif ($resolvedKey !== null) {
+            $slug = trim((string) preg_replace('/[^a-zA-Z0-9_-]+/', '-', $resolvedKey), '-');
+            $resolvedId = 'ui-field-'.($slug !== '' ? $slug : substr(hash('xxh64', $resolvedKey), 0, 8));
+        } else {
+            $resolvedId = null;
+        }
 
         $isInvalid = $invalid ?? ($resolvedKey !== null && FieldError::firstMessage($resolvedKey, $bag) !== null);
 
@@ -113,6 +118,7 @@ final class FieldContext
             required: $required,
             descriptionId: $resolvedId !== null ? $resolvedId.'-description' : null,
             errorId: $resolvedId !== null ? $resolvedId.'-error' : null,
+            explicitInvalid: $invalid,
         );
     }
 

@@ -16,7 +16,7 @@
         disabled: $isDisabled,
         extra: [
             'data-active' => $active ? '' : null,
-            'aria-pressed' => $active ? 'true' : null,
+            'aria-pressed' => ! $isLink && $active ? 'true' : null,
             'aria-label' => $label,
             'title' => $label,
         ],

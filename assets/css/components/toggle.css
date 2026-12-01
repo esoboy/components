@@ -65,10 +65,13 @@
 
     [data-slot='toggle']:disabled,
     [data-slot='toggle'][data-disabled],
-    [data-slot='toggle-group'][data-disabled],
     [data-slot='toggle-group-item']:disabled,
     [data-slot='toggle-group-item'][data-disabled] {
         opacity: 0.5;
+        pointer-events: none;
+    }
+
+    [data-slot='toggle-group'][data-disabled] {
         pointer-events: none;
     }
 

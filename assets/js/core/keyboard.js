@@ -1,4 +1,4 @@
-import { focusElement } from './dom.js'
+import { focusElement, isRtl } from './dom.js'
 
 export function navigateItems(
     event,
@@ -7,8 +7,9 @@ export function navigateItems(
 ) {
     if (!items.length) return null
 
-    const nextKey = orientation === 'horizontal' ? 'ArrowRight' : 'ArrowDown'
-    const prevKey = orientation === 'horizontal' ? 'ArrowLeft' : 'ArrowUp'
+    const rtl = orientation === 'horizontal' && isRtl(current ?? items[0])
+    const nextKey = orientation === 'horizontal' ? (rtl ? 'ArrowLeft' : 'ArrowRight') : 'ArrowDown'
+    const prevKey = orientation === 'horizontal' ? (rtl ? 'ArrowRight' : 'ArrowLeft') : 'ArrowUp'
     const index = items.indexOf(current)
 
     let targetIndex = -1

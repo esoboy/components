@@ -1,4 +1,4 @@
-import { focusElement, isDisabled, waitAnimations } from './dom.js'
+import { focusElement, isDisabled, resolveFocusableTarget, waitAnimations } from './dom.js'
 
 const activeModals = new Set()
 let savedOverflow = ''
@@ -38,10 +38,14 @@ function isOutsidePanel(panel, event) {
 }
 
 export function isPickerTriggerKey(event) {
-    return (
-        event.target === event.currentTarget &&
-        ['ArrowDown', 'ArrowUp', 'Enter', ' '].includes(event.key)
-    )
+    if (!['ArrowDown', 'ArrowUp', 'Enter', ' '].includes(event.key)) return false
+    const target = event.target
+    const current = event.currentTarget
+    if (target === current) return true
+    if (!current?.hasAttribute?.('data-custom-trigger')) return false
+    if (!target || target.closest?.('[data-slot="select-clear"]')) return false
+    if (target.matches?.('input, textarea, select') || target.isContentEditable) return false
+    return true
 }
 
 export function uiDialog({ open = false, modal = true, dismissible = true } = {}) {
@@ -146,7 +150,13 @@ export function uiDialog({ open = false, modal = true, dismissible = true } = {}
                 panel.removeAttribute('data-closed')
                 panel.setAttribute('data-open', '')
                 if (!panel.open) {
-                    this.modal ? panel.showModal() : panel.show()
+                    try {
+                        this.modal ? panel.showModal() : panel.show()
+                    } catch {
+                        panel.removeAttribute('data-open')
+                        syncedOpen = false
+                        return
+                    }
                     if (this.modal) {
                         lockedPanel = panel
                         lockBodyScroll(panel)
@@ -161,7 +171,9 @@ export function uiDialog({ open = false, modal = true, dismissible = true } = {}
                 panel.setAttribute('data-closed', '')
                 waitAnimations(panel).then(() => {
                     if (destroyed || token !== closeToken || this.open || !panel.isConnected) return
-                    panel.close()
+                    try {
+                        if (panel.open) panel.close()
+                    } catch {}
                     panel.removeAttribute('data-closed')
                 })
             } else {
@@ -179,7 +191,11 @@ export function uiDialog({ open = false, modal = true, dismissible = true } = {}
                 lockedPanel = null
             }
             const panel = this.$refs.panel
-            if (panel?.open) panel.close()
+            if (panel?.open) {
+                try {
+                    panel.close()
+                } catch {}
+            }
         },
     }
 }
@@ -231,7 +247,7 @@ export function uiPopover({ open = false, hoverDelay = 150, closeDelay = 100 } =
         hide(restoreFocus = false) {
             clearTimeout(hoverTimer)
             this.open = false
-            if (restoreFocus) focusElement(this.$refs.trigger)
+            if (restoreFocus) focusElement(resolveFocusableTarget(this.$refs.trigger))
         },
 
         toggle() {
@@ -291,6 +307,11 @@ export function uiPopover({ open = false, hoverDelay = 150, closeDelay = 100 } =
                     showing = true
                     try {
                         panel.showPopover()
+                    } catch {
+                        panel.removeAttribute('data-open')
+                        stopResizeObserver()
+                        syncedOpen = false
+                        return
                     } finally {
                         showing = false
                     }
@@ -305,7 +326,9 @@ export function uiPopover({ open = false, hoverDelay = 150, closeDelay = 100 } =
                 panel.setAttribute('data-closed', '')
                 waitAnimations(panel).then(() => {
                     if (destroyed || token !== closeToken || this.open || !panel.isConnected) return
-                    if (panel.matches(':popover-open')) panel.hidePopover()
+                    try {
+                        if (panel.matches(':popover-open')) panel.hidePopover()
+                    } catch {}
                     panel.removeAttribute('data-closed')
                 })
                 this.$dispatch('ui-close')
@@ -328,7 +351,11 @@ export function uiPopover({ open = false, hoverDelay = 150, closeDelay = 100 } =
             clearTimeout(hoverTimer)
             stopResizeObserver()
             const panel = this.$refs.panel
-            if (panel?.matches(':popover-open')) panel.hidePopover()
+            if (panel?.matches(':popover-open')) {
+                try {
+                    panel.hidePopover()
+                } catch {}
+            }
         },
     }
 }

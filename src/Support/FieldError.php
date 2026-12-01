@@ -70,8 +70,9 @@ final class FieldError
 
     public static function normalizeKey(string $key): string
     {
-        $trimmed = preg_replace('/\[\]$/', '', trim($key)) ?? trim($key);
-        $dotted = preg_replace('/\[([\'"]?)(.+?)\1\]/', '.$2', $trimmed) ?? $trimmed;
+        $trimmed = trim($key);
+        $withoutEmpty = preg_replace('/\[\]/', '', $trimmed) ?? $trimmed;
+        $dotted = preg_replace('/\[([\'"]?)([^\[\]]+?)\1\]/', '.$2', $withoutEmpty) ?? $withoutEmpty;
 
         return ltrim($dotted, '.');
     }

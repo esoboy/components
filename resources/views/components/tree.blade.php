@@ -18,9 +18,9 @@
 @php
     $mapped = \Esoboy\Ui\Support\DataMapper::tree($options, $optionValue, $optionLabel, $optionChildren, $optionDisabled);
     $flat = \Esoboy\Ui\Support\DataMapper::flattenTree($mapped);
-    $meta = \Esoboy\Ui\Support\UiAttributes::control(attributes: $attributes, slot: 'tree', size: $size);
-    $isDisabled = ! empty($meta['data-disabled']);
-    $isRequired = ! empty($meta['required']) || (bool) $attributes->get('required', false);
+    $split = \Esoboy\Ui\Support\UiAttributes::splitControl(attributes: $attributes, slot: 'tree', size: $size);
+    $isDisabled = $split['disabled'];
+    $isRequired = $split['required'];
     $isMultiple = (bool) $multiple || (bool) $checkable;
     $config = \Illuminate\Support\Js::from([
         'nodes' => $flat,
@@ -33,16 +33,12 @@
         'disabled' => $isDisabled,
         'required' => $isRequired,
     ]);
-    unset($meta['name'], $meta['required'], $meta['disabled']);
-    if ($isRequired) {
-        $meta['data-required'] = true;
-    }
 @endphp
 <div
     x-data="uiTree({{ $config }})"
     x-modelable="value"
     x-on:keydown="onKeydown($event)"
-    {{ $attributes->except([...(\Esoboy\Ui\Support\UiAttributes::INTERNAL_CONTROL_ATTRS), 'name', 'required', 'disabled'])->merge($meta) }}
+    {{ $attributes->except($split['rootExcept'])->merge($split['root']) }}
 >
     @include('ui::partials.tree-body', [
         'mapped' => $mapped,
@@ -51,5 +47,9 @@
         'checkable' => (bool) $checkable,
         'isDisabled' => $isDisabled,
         'emptyText' => $emptyText,
+        'treeId' => $split['id'],
+        'treeDescribedBy' => $split['describedBy'],
+        'treeInvalid' => $split['invalid'],
+        'treeRequired' => $isRequired,
     ])
 </div>

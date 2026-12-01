@@ -533,9 +533,19 @@ export function renderFindPanelPopover(
         replaceAllBtn.disabled = total === 0
     }
 
+    const pendingTimers = new Set<ReturnType<typeof setTimeout>>()
+    let cleanedUp = false
+    const scheduleSync = () => {
+        const timer = setTimeout(() => {
+            pendingTimers.delete(timer)
+            if (!cleanedUp) syncState()
+        }, 100)
+        pendingTimers.add(timer)
+    }
+
     searchInput.addEventListener('input', () => {
         editor.commands.setSearchTerm(searchInput.value)
-        setTimeout(syncState, 100)
+        scheduleSync()
         syncState()
     })
     searchInput.addEventListener('keydown', (event) => {
@@ -549,7 +559,12 @@ export function renderFindPanelPopover(
 
     const onTx = () => syncState()
     editor.on('transaction', onTx)
-    onCleanup?.(() => editor.off('transaction', onTx))
+    onCleanup?.(() => {
+        cleanedUp = true
+        for (const timer of pendingTimers) clearTimeout(timer)
+        pendingTimers.clear()
+        editor.off('transaction', onTx)
+    })
 
     const closeBtn = createToolButton({
         icon: 'close',
@@ -591,7 +606,7 @@ export function renderFindPanelPopover(
         input.checked = Boolean(editor.storage.findAndReplace[key])
         input.addEventListener('change', () => {
             editor.commands[command](input.checked)
-            setTimeout(syncState, 100)
+            scheduleSync()
         })
         optionsDiv.append(el('label', {}, input, ` ${label}`))
     }

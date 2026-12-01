@@ -1032,3 +1032,123 @@ test('Div-based Select trigger opens with keyboard Enter/Space and hosts real cl
         await session.close()
     }
 })
+
+test('P1 regressions: Calendar grid ARIA rows & keyboard nav, Slider status focus ring, Field/ToggleGroup no double opacity, Table xs header, dynamic required & remote search cancel', async () => {
+    const session = await harness.open({
+        body: `
+            <div style="padding: 24px; display: flex; flex-direction: column; gap: 16px;">
+                <div id="cal-kb" x-data="uiCalendar({ value: '2026-04-15' })" data-slot="calendar-root">
+                    <div data-slot="calendar">
+                        <div role="grid">
+                            <div data-slot="calendar-grid" role="rowgroup">
+                                <template x-for="(week, weekIdx) in weeks" :key="weekIdx">
+                                    <div data-slot="calendar-week" role="row">
+                                        <template x-for="cell in week" :key="cell.iso">
+                                            <button
+                                                type="button"
+                                                role="gridcell"
+                                                data-slot="calendar-day"
+                                                x-bind:data-iso="cell.iso"
+                                                x-bind:tabindex="dayTabIndex(cell)"
+                                                x-on:click="selectDate(cell.iso)"
+                                                x-on:keydown="onGridKeydown($event, cell.iso)"
+                                                x-text="cell.day"
+                                            ></button>
+                                        </template>
+                                    </div>
+                                </template>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="sl-ok" data-slot="slider" data-status="success">
+                    <button id="sl-ok-thumb" type="button" data-slot="slider-thumb"></button>
+                </div>
+                <div id="sl-neutral" data-slot="slider">
+                    <button id="sl-neutral-thumb" type="button" data-slot="slider-thumb"></button>
+                </div>
+
+                <div id="fld-dis" data-slot="field" data-disabled>
+                    <input id="fld-dis-inp" data-slot="input" data-disabled disabled />
+                </div>
+                <div id="tg-dis" data-slot="toggle-group" data-disabled>
+                    <button id="tg-dis-item" type="button" data-slot="toggle-group-item" disabled>A</button>
+                </div>
+
+                <table data-slot="table" data-size="xs"><thead><tr><th id="th-xs" data-slot="table-head">XS</th></tr></thead></table>
+                <table data-slot="table" data-size="sm"><thead><tr><th id="th-sm" data-slot="table-head">SM</th></tr></thead></table>
+
+                <div id="dyn-req-select" x-data="uiSelect({ value: '', required: true, remote: true, debounce: 80 })" data-slot="select" data-required>
+                    <input id="dyn-search" x-model="query" />
+                </div>
+            </div>
+        `,
+    })
+
+    try {
+        const { page } = session
+
+        // 1. Calendar renders 6 role="row" groups & moves focus on ArrowRight / ArrowDown
+        assert.equal(await page.locator('#cal-kb [role="rowgroup"] > [role="row"]').count(), 6)
+        await page.locator('#cal-kb [data-iso="2026-04-15"]').focus()
+        await page.keyboard.press('ArrowRight')
+        assert.equal(
+            await page.evaluate(() => document.activeElement?.getAttribute('data-iso')),
+            '2026-04-16',
+        )
+        await page.keyboard.press('ArrowDown')
+        assert.equal(
+            await page.evaluate(() => document.activeElement?.getAttribute('data-iso')),
+            '2026-04-23',
+        )
+
+        // 2. Slider status focus ring inherits onto thumb, no double opacity on Field/ToggleGroup, Table xs < sm
+        const cssCheck = await page.evaluate(() => ({
+            okRing: getComputedStyle(document.getElementById('sl-ok-thumb'))
+                .getPropertyValue('--ui-focus-ring')
+                .trim(),
+            neutralRing: getComputedStyle(document.getElementById('sl-neutral-thumb'))
+                .getPropertyValue('--ui-focus-ring')
+                .trim(),
+            fieldOpacity: getComputedStyle(document.getElementById('fld-dis')).opacity,
+            tgOpacity: getComputedStyle(document.getElementById('tg-dis')).opacity,
+            thXsH: Math.round(document.getElementById('th-xs').getBoundingClientRect().height),
+            thSmH: Math.round(document.getElementById('th-sm').getBoundingClientRect().height),
+        }))
+        assert.notEqual(cssCheck.okRing, cssCheck.neutralRing)
+        assert.equal(cssCheck.fieldOpacity, '1')
+        assert.equal(cssCheck.tgOpacity, '1')
+        assert.ok(
+            cssCheck.thXsH < cssCheck.thSmH,
+            `Expected xs header (${cssCheck.thXsH}) < sm (${cssCheck.thSmH})`,
+        )
+
+        // 3. Dynamic removal of data-required updates bindStepValidation, and resetQuerySilently cancels pending remote search
+        const dynamicCheck = await page.evaluate(async () => {
+            const el = document.getElementById('dyn-req-select')
+            const blockedInitially = el.__uiValidate({ focus: false })
+            el.removeAttribute('data-required')
+            const allowedAfterMorph = el.__uiValidate({ focus: false })
+
+            let searchCount = 0
+            el.addEventListener('search', () => {
+                searchCount += 1
+            })
+            const data = window.Alpine.$data(el)
+            data.query = 'abc'
+            await new Promise((r) => setTimeout(r, 15))
+            data.resetQuerySilently()
+            await new Promise((r) => setTimeout(r, 140))
+
+            return { blockedInitially, allowedAfterMorph, searchCount }
+        })
+        assert.equal(dynamicCheck.blockedInitially, false)
+        assert.equal(dynamicCheck.allowedAfterMorph, true)
+        assert.equal(dynamicCheck.searchCount, 0)
+
+        assert.deepEqual(session.errors, [])
+    } finally {
+        await session.close()
+    }
+})

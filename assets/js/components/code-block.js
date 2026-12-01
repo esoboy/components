@@ -16,13 +16,17 @@ function fallbackCopy(text) {
 }
 
 export function uiCodeBlock(config = {}) {
+    let destroyed = false
+
     return {
         copied: false,
         timeout: Number(config.timeout ?? 1800),
         _timer: null,
 
         destroy() {
+            destroyed = true
             clearTimeout(this._timer)
+            this._timer = null
         },
 
         async copy() {
@@ -39,12 +43,12 @@ export function uiCodeBlock(config = {}) {
             } else {
                 ok = fallbackCopy(text)
             }
-            if (!ok) return
+            if (!ok || destroyed) return
             this.copied = true
             this.$dispatch('copied', { text })
             clearTimeout(this._timer)
             this._timer = setTimeout(() => {
-                this.copied = false
+                if (!destroyed) this.copied = false
             }, this.timeout)
         },
     }

@@ -60,6 +60,7 @@ export function uiDataTable(config = {}) {
         hiddenColumns: [...defaultHidden],
         totalRowCount: Number(config.rowCount ?? 0),
         visibleRowCount: Number(config.rowCount ?? 0),
+        visibleRowSignature: '',
         selectedTemplate: String(config.selectedTemplate ?? ':count'),
         totalTemplate: String(config.totalTemplate ?? ':count'),
         filteredTemplate: String(config.filteredTemplate ?? ':visible / :total'),
@@ -185,6 +186,7 @@ export function uiDataTable(config = {}) {
                 }
             }
             this.visibleRowCount = visible
+            this.visibleRowSignature = this._visibleRowKeys().join('\0')
 
             if (!this.remote && this.sortBy) {
                 const colSelector = `[data-column-key="${escapeAttrValue(this.sortBy)}"]`
@@ -247,14 +249,14 @@ export function uiDataTable(config = {}) {
 
         get allVisibleSelected() {
             const sel = normalizeList(this.selected)
-            void this.visibleRowCount
+            void this.visibleRowSignature
             const keys = this._visibleRowKeys()
             return keys.length > 0 && keys.every((k) => sel.includes(k))
         },
 
         get someVisibleSelected() {
             const sel = normalizeList(this.selected)
-            void this.visibleRowCount
+            void this.visibleRowSignature
             const keys = this._visibleRowKeys()
             if (!keys.length) return false
             const count = keys.filter((k) => sel.includes(k)).length

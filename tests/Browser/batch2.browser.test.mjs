@@ -230,7 +230,7 @@ function stackedToasterMarkup({
                     x-bind:data-front="isFront(item) ? '' : null"
                     x-bind:data-behind="isBehind(item) ? '' : null"
                     x-bind:data-hidden="isHidden(item) ? '' : null"
-                    x-bind:data-closing="item.closing ? '' : null"
+                    x-bind:data-closed="item.closing ? '' : null"
                     x-bind:data-loading="item.loading ? '' : null"
                     x-bind:data-dismissible="item.dismissible ? '' : null"
                     x-bind:data-swiping="item.swiping ? '' : null"
@@ -952,6 +952,86 @@ test('Toaster replays PHP-flashed initialCommands on mount including show and di
             await page.locator('#php-toaster [data-slot="toast"]').first().getAttribute('data-id'),
             'saved-ok',
         )
+        assert.deepEqual(session.errors, [])
+    } finally {
+        await session.close()
+    }
+})
+
+test('Div trigger wrappers support ArrowDown/ArrowUp open, Escape focus restoration, and skip closed submenu items', async () => {
+    const session = await harness.open({
+        body: `
+            <div style="padding: 24px; display: flex; gap: 24px;">
+                <div x-data="uiMenu()" data-slot="dropdown-menu">
+                    <div
+                        x-ref="trigger"
+                        data-slot="dropdown-menu-trigger"
+                        x-on:click="open ? hide() : openMenu('first')"
+                        x-on:keydown="onTriggerKeydown($event)"
+                    >
+                        <button id="menu-trigger-btn" type="button" data-slot="button" data-variant="outline" data-size="md">Actions</button>
+                    </div>
+                    <div
+                        id="menu-panel"
+                        x-ref="panel"
+                        popover="auto"
+                        role="menu"
+                        x-on:toggle="onToggle($event)"
+                        x-on:keydown="onMenuKeydown($event)"
+                        data-slot="dropdown-menu-content"
+                    >
+                        <button id="mi-first" type="button" role="menuitem" data-slot="menu-item">First</button>
+                        <div x-data="uiMenu()" data-slot="dropdown-menu-sub">
+                            <button id="mi-sub" type="button" role="menuitem" x-ref="trigger" data-slot="menu-sub-trigger">More</button>
+                            <div id="sub-panel" x-ref="panel" popover="manual" role="menu" data-slot="dropdown-menu-sub-content">
+                                <button id="mi-hidden-sub" type="button" role="menuitem" data-slot="menu-item">Hidden Sub</button>
+                            </div>
+                        </div>
+                        <button id="mi-last" type="button" role="menuitem" data-slot="menu-item">Last</button>
+                    </div>
+                </div>
+
+                <div x-data="uiSelect({ value: '' })" data-slot="select">
+                    <div
+                        x-ref="trigger"
+                        data-slot="select-trigger"
+                        data-custom-trigger
+                        x-on:click="togglePanel()"
+                        x-on:keydown="onTriggerKeydown($event)"
+                    >
+                        <button id="custom-select-btn" type="button" data-slot="button" data-variant="outline" data-size="md">Pick</button>
+                    </div>
+                    <div id="custom-select-panel" x-ref="panel" popover="auto" role="listbox" x-on:toggle="onToggle($event)" x-on:keydown="onListKeydown($event)" data-slot="select-content">
+                        <div id="cs-opt-1" role="option" tabindex="-1" data-slot="select-option" data-value="a" data-label="Alpha" x-on:click="select('a', 'Alpha')">Alpha</div>
+                    </div>
+                </div>
+            </div>
+        `,
+    })
+
+    try {
+        const { page } = session
+
+        await page.locator('#menu-trigger-btn').focus()
+        await page.keyboard.press('ArrowDown')
+        assert.equal(await page.evaluate(() => document.activeElement?.id), 'mi-first')
+
+        await page.keyboard.press('ArrowDown')
+        assert.equal(await page.evaluate(() => document.activeElement?.id), 'mi-sub')
+        await page.keyboard.press('ArrowDown')
+        assert.equal(await page.evaluate(() => document.activeElement?.id), 'mi-last')
+
+        await page.keyboard.press('Escape')
+        assert.equal(await page.evaluate(() => document.activeElement?.id), 'menu-trigger-btn')
+
+        await page.locator('#custom-select-btn').focus()
+        await page.keyboard.press('ArrowDown')
+        await page.waitForFunction(() =>
+            document.getElementById('custom-select-panel').matches(':popover-open'),
+        )
+        await page.keyboard.press('Escape')
+        assert.equal(await page.evaluate(() => document.activeElement?.id), 'custom-select-btn')
+
         assert.deepEqual(session.errors, [])
     } finally {
         await session.close()

@@ -117,6 +117,7 @@ export function uiSelection({
         },
 
         resetQuerySilently() {
+            emitter?.cancel()
             if (this.query === '') return
             this._silentQueryReset = true
             this.query = ''

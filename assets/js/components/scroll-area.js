@@ -1,4 +1,4 @@
-import { observeElementResize } from '../core/canvas.js'
+import { observeElementResize } from '../core/dom.js'
 import { observeListMutations } from '../core/search.js'
 
 export function uiScrollArea() {

@@ -1,4 +1,4 @@
-@blaze(fold: true)
+@blaze(fold: true, unsafe: ['style'])
 @props([
     'src' => null,
     'alt' => '',

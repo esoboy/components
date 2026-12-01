@@ -697,7 +697,9 @@ export function uiToaster({
                 }
                 drag.active = true
                 item.swiping = true
-                drag.el.setPointerCapture?.(event.pointerId)
+                try {
+                    drag.el.setPointerCapture?.(event.pointerId)
+                } catch {}
             }
 
             const offset = primary >= 0 ? primary : primary * 0.18

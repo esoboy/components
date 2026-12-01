@@ -95,7 +95,7 @@
                             <span x-text="item.label"></span>
                         </button>
                     </template>
-                    <div data-slot="search-empty" x-show="searchResults.length === 0" x-cloak>{{ __('ui::ui.empty.matches') }}</div>
+                    <div data-slot="search-empty" x-show="searchResults.length === 0" x-cloak>{{ $emptyText ?? __('ui::ui.empty.matches') }}</div>
                 </div>
             @endif
             <div data-slot="cascader-columns" @if ($searchable) x-show="!isSearching" @endif>

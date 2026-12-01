@@ -163,7 +163,10 @@ export function uiFileUpload(config = {}) {
             if (this._syncingInput) return
             const picked = Array.from(event.target?.files ?? [])
             if (!picked.length) return
-            this.addFiles(picked, false)
+            const accepted = this.addFiles(picked, false)
+            if (!this.multiple && accepted === false) {
+                event.stopImmediatePropagation()
+            }
         },
 
         addFiles(incoming, syncBackToInput = true) {
@@ -202,7 +205,7 @@ export function uiFileUpload(config = {}) {
                         this._syncingInput = false
                     }
                 }
-                return
+                return false
             }
 
             let nextEntries = this.multiple ? [...this.files] : []

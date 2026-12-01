@@ -54,6 +54,7 @@ export class EsoboyEditorElement extends HTMLElement implements EditorMediaHost 
         'aria-labelledby',
         'aria-describedby',
         'aria-invalid',
+        'aria-required',
         'aria-errormessage',
     ]
 
@@ -74,6 +75,7 @@ export class EsoboyEditorElement extends HTMLElement implements EditorMediaHost 
     private serializeFn: (type: OutputFormat) => string = () => ''
     private _value: string | undefined = undefined
     private _sourceType: InputFormat = 'auto'
+    private preservedSourceType: InputFormat | null = null
     private initialSource = ''
     private initialOutput: string | undefined = undefined
     private dirty = false
@@ -114,7 +116,8 @@ export class EsoboyEditorElement extends HTMLElement implements EditorMediaHost 
         this.initialSource =
             this.getAttribute('value') ?? this.getAttribute('initial-value') ?? this._value ?? ''
         this._value ??= this.initialSource
-        this._sourceType = this.getInputType()
+        this._sourceType = this.preservedSourceType ?? this.getInputType()
+        this.preservedSourceType = null
         this.refreshTranslator()
 
         const shell = new EditorUIShell({
@@ -333,8 +336,11 @@ export class EsoboyEditorElement extends HTMLElement implements EditorMediaHost 
             this.docLangObserver?.disconnect()
             this.docLangObserver = null
             this.resetMedia()
+            this.pendingUploadCount = 0
+            this.removeAttribute('data-uploading')
             this._value = this.value
-            this._sourceType = this.getOutputType()
+            this.preservedSourceType = this.getOutputType()
+            this._sourceType = this.preservedSourceType
             this.editor?.destroy()
             this.editor = null
             this.shell?.destroy()
@@ -497,7 +503,7 @@ export class EsoboyEditorElement extends HTMLElement implements EditorMediaHost 
             const val = this.getAttribute(name)
             if (val !== null) attrs[name] = val
         }
-        if (this.hasAttribute('required')) {
+        if (this.hasAttribute('required') || this.getAttribute('aria-required') === 'true') {
             attrs['aria-required'] = 'true'
         }
         return attrs

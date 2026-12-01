@@ -67,7 +67,10 @@
 
     <dialog
         x-ref="panel"
+        x-trap="open"
         wire:ignore.self
+        aria-modal="true"
+        aria-label="{{ __('ui::ui.preview') }}"
         data-slot="media-preview-dialog"
         x-on:click="onBackdropClick($event)"
         x-on:cancel="onCancel($event)"

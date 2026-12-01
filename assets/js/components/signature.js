@@ -1,9 +1,5 @@
-import {
-    clampQuality,
-    createCanvasExportMethods,
-    exposeElementApi,
-    observeElementResize,
-} from '../core/canvas.js'
+import { clampQuality, createCanvasExportMethods, exposeElementApi } from '../core/canvas.js'
+import { observeElementResize } from '../core/dom.js'
 import { bindStepValidation } from '../core/form.js'
 
 const PUBLIC_API_METHODS = [

@@ -47,6 +47,7 @@
                     x-bind:checked="isSelected({{ $nodeIdJs }})"
                     x-effect="$el.indeterminate = isIndeterminate({{ $nodeIdJs }})"
                     x-on:click.stop="select({{ $nodeIdJs }})"
+                    x-on:change.stop
                     @if ($nodeDisabled) disabled @endif
                 />
             @endif

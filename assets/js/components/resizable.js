@@ -1,3 +1,5 @@
+import { isRtl } from '../core/dom.js'
+
 export function uiResizable(config = {}) {
     return {
         direction: config.direction === 'vertical' ? 'vertical' : 'horizontal',
@@ -12,11 +14,7 @@ export function uiResizable(config = {}) {
         },
 
         _isRtl() {
-            return Boolean(
-                this._root &&
-                typeof getComputedStyle === 'function' &&
-                getComputedStyle(this._root).direction === 'rtl',
-            )
+            return isRtl(this._root)
         },
 
         _panels() {
@@ -175,6 +173,10 @@ export function uiResizable(config = {}) {
             }
             this.draggingIndex = -1
             this._dragState = null
+        },
+
+        destroy() {
+            this.endDrag()
         },
 
         onHandleKeydown(event) {

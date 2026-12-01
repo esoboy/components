@@ -10,6 +10,10 @@
         counter-reset: ui-step;
     }
 
+    [data-slot='steps'][data-size='xs'] {
+        --step-size: 1.25rem;
+    }
+
     [data-slot='steps'][data-size='sm'] {
         --step-size: 1.5rem;
     }
@@ -111,6 +115,7 @@
         font-variant-numeric: tabular-nums;
     }
 
+    [data-slot='steps'][data-size='xs'] [data-slot='steps-indicator'],
     [data-slot='steps'][data-size='sm'] [data-slot='steps-indicator'] {
         font-size: var(--text-control-xs);
     }

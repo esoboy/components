@@ -53,7 +53,8 @@
     }
 
     @media (max-width: 640px) {
-        [data-slot='toaster'] {
+        [data-slot='toaster'],
+        [data-slot='toaster'][data-position] {
             width: calc(100vw - 2rem);
             inset-inline: 1rem;
             margin-inline: 0;
@@ -193,7 +194,7 @@
         opacity: var(--swipe-opacity, 1);
     }
 
-    [data-slot='toast'][data-stacked][data-closing] {
+    [data-slot='toast'][data-stacked][data-closed] {
         opacity: 0;
         pointer-events: none;
         transform: translate3d(
@@ -207,16 +208,16 @@
             opacity 160ms var(--ease-ui);
     }
 
-    [data-slot='toast'][data-stacked][data-closing][data-swipe-out='right'] {
+    [data-slot='toast'][data-stacked][data-closed][data-swipe-out='right'] {
         transform: translate3d(115%, var(--toast-y, 0px), 0) scale(var(--toast-scale, 1));
     }
-    [data-slot='toast'][data-stacked][data-closing][data-swipe-out='left'] {
+    [data-slot='toast'][data-stacked][data-closed][data-swipe-out='left'] {
         transform: translate3d(-115%, var(--toast-y, 0px), 0) scale(var(--toast-scale, 1));
     }
-    [data-slot='toast'][data-stacked][data-closing][data-swipe-out='up'] {
+    [data-slot='toast'][data-stacked][data-closed][data-swipe-out='up'] {
         transform: translate3d(0, calc(var(--toast-y, 0px) - 115%), 0) scale(var(--toast-scale, 1));
     }
-    [data-slot='toast'][data-stacked][data-closing][data-swipe-out='down'] {
+    [data-slot='toast'][data-stacked][data-closed][data-swipe-out='down'] {
         transform: translate3d(0, calc(var(--toast-y, 0px) + 115%), 0) scale(var(--toast-scale, 1));
     }
 
@@ -324,13 +325,13 @@
         }
 
         [data-slot='toast'][data-stacked],
-        [data-slot='toast'][data-stacked][data-closing] {
+        [data-slot='toast'][data-stacked][data-closed] {
             transition: opacity 120ms ease;
         }
 
         [data-slot='toast'][data-stacked]:not([data-mounted]),
-        [data-slot='toast'][data-stacked][data-closing],
-        [data-slot='toast'][data-stacked][data-closing][data-swipe-out] {
+        [data-slot='toast'][data-stacked][data-closed],
+        [data-slot='toast'][data-stacked][data-closed][data-swipe-out] {
             transform: translate3d(0, var(--toast-y, 0px), 0) scale(var(--toast-scale, 1));
         }
     }

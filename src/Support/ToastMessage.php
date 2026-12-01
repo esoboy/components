@@ -111,7 +111,7 @@ final class ToastMessage
 
     public function variant(?string $variant): self
     {
-        $this->variant = $variant !== null
+        $this->variant = ($variant !== null && $variant !== '')
             ? ComponentVariant::resolve($variant, 'default', ['default', 'outline'])
             : null;
 

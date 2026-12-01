@@ -45,7 +45,7 @@
         align-items: flex-start;
     }
 
-    [data-slot='field'][data-disabled] {
+    [data-slot='field'][data-disabled] [data-slot='field-description'] {
         opacity: 0.5;
     }
 

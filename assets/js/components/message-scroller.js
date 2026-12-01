@@ -1,4 +1,4 @@
-import { observeElementResize } from '../core/canvas.js'
+import { observeElementResize } from '../core/dom.js'
 
 export function uiMessageScroller(config = {}) {
     let destroyed = false

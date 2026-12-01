@@ -23,7 +23,7 @@ final class ComponentSize
     /** @var list<string> Icon, avatar & spinner scale */
     public const array MEDIA = ['xs', 'sm', 'md', 'lg', 'xl', '2xl'];
 
-    /** @var list<string> Dialog, sheet & drawer container scale */
+    /** @var list<string> Dialog, alert-dialog & sheet container scale */
     public const array CONTAINER = ['xs', 'sm', 'md', 'lg', 'xl', '2xl', 'full'];
 
     /** @var list<string> Typography & statistic scale */

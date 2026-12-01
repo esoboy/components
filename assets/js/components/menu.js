@@ -4,6 +4,10 @@ import { uiPopover } from '../core/overlay.js'
 
 const ITEM_SELECTOR = '[role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"]'
 
+function ownMenuItems(panel) {
+    return visibleItems(panel, ITEM_SELECTOR).filter((el) => el.closest('[role="menu"]') === panel)
+}
+
 export function uiMenu({ open = false } = {}) {
     const base = uiPopover({ open })
     const typeahead = createTypeahead()
@@ -35,7 +39,7 @@ export function uiMenu({ open = false } = {}) {
             this._sync(true)
             const panel = this.$refs.panel
             if (!panel) return
-            const items = visibleItems(panel, ITEM_SELECTOR)
+            const items = ownMenuItems(panel)
             if (focus === 'last') focusElement(items.at(-1) ?? panel)
             else if (focus === 'first') focusElement(items[0] ?? panel)
             else focusElement(panel)
@@ -57,13 +61,22 @@ export function uiMenu({ open = false } = {}) {
                 panel.style.position = 'fixed'
                 panel.style.left = `${left}px`
                 panel.style.top = `${top}px`
-                const items = visibleItems(panel, ITEM_SELECTOR)
+                const items = ownMenuItems(panel)
                 focusElement(items[0] ?? panel)
             })
         },
 
         onTriggerKeydown(event) {
-            if (event.target !== event.currentTarget || isDisabled(event.currentTarget)) return
+            if (isDisabled(event.currentTarget)) return
+            const target = event.target
+            if (
+                target !== event.currentTarget &&
+                (isDisabled(target) ||
+                    target?.matches?.('input, textarea, select') ||
+                    target?.isContentEditable)
+            ) {
+                return
+            }
             if (event.key === 'ArrowDown' || event.key === 'Enter' || event.key === ' ') {
                 event.preventDefault()
                 this.openMenu('first')
@@ -107,7 +120,7 @@ export function uiMenu({ open = false } = {}) {
                     }
                 }
             }
-            const items = visibleItems(panel, ITEM_SELECTOR)
+            const items = ownMenuItems(panel)
             if (navigateItems(event, items, { orientation: 'vertical', loop: true })) return
             typeahead.match(event, items)
         },

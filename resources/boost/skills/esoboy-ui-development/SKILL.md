@@ -111,7 +111,7 @@ Alpine.plugin(ui)
   - **`tree`、`tree-select`、`cascader`、`transfer`**：统一使用 `:options` 传入数组数据，并用统一的 `option-value`、`option-label`、`option-children`、`option-disabled` 映射字段名（`cascader` 逐列选项由 Blade 渲染、扁平搜索结果由 Alpine 派生）。
   - **`data-table`**：混合结构化列定义与组合式自定义行插槽：
     - 传入 `:columns`（列定义支持 `key`、`label`、`sortable`、`align`、`hidden`、`hideable`、`width`、`format`）与 `:rows`（支持数组、Collection，以及 Laravel `paginate()` / `simplePaginate()` / `cursorPaginate()` 返回的分页器对象）。
-    - 需要自定义单元格时，在默认插槽中使用 `<x-ui::data-table.row :key="$row->id">` 与 `<x-ui::data-table.cell column="...">`，自动联动行勾选、列显隐与搜索高亮；配合 `<x-slot:toolbar>`、`<x-slot:bulkActions>`、`<x-slot:empty>` 与 `<x-slot:footer>` 扩展区域。
+    - 需要自定义单元格时，在默认插槽中使用 `<x-ui::data-table.row :key="$row->id">` 与 `<x-ui::data-table.cell column="...">`，自动联动行勾选、列显隐与搜索高亮；配合 `<x-slot:toolbar>`、`<x-slot:actions>`、`<x-slot:bulkActions>`、`<x-slot:empty>` 与 `<x-slot:footer>` 扩展区域。
     - 服务端分页/排序/检索传入 `remote` + `livewire`，监听 `x-on:sort` / `x-on:search` 事件。
   - **`media-preview`**：接受结构化 `:items`（数组元素支持 URL 字符串或 `['src' => ..., 'alt' => ..., 'type' => 'image|video|audio|MIME']`）或单文件 `src`，由 Blade 服务端按显式类型或文件扩展名直接渲染 `<img>` / `<video>` / `<audio>`，不向 Alpine 传递 PHP 数据数组；在默认插槽放置触发元素调用 `x-on:click="openAt(0)"` 打开全屏原生 `<dialog>` 预览。
 

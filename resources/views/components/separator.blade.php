@@ -1,4 +1,4 @@
-@blaze(fold: true)
+@blaze(fold: true, unsafe: ['slot'])
 @props([
     'orientation' => 'horizontal',
     'decorative' => true,

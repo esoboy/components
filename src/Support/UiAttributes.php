@@ -24,6 +24,34 @@ final class UiAttributes
         'aria-invalid',
     ];
 
+    public static function resolveBool(mixed $value): bool
+    {
+        if (is_bool($value)) {
+            return $value;
+        }
+
+        if ($value === null) {
+            return false;
+        }
+
+        if (is_string($value)) {
+            $trimmed = strtolower(trim($value));
+
+            return $trimmed === '' || ($trimmed !== 'false' && $trimmed !== '0');
+        }
+
+        return (bool) $value;
+    }
+
+    public static function resolveNullableBool(mixed $value): ?bool
+    {
+        if ($value === null) {
+            return null;
+        }
+
+        return self::resolveBool($value);
+    }
+
     /**
      * Build Popover x-anchor.*.fixed and data-side attributes.
      *
@@ -152,21 +180,17 @@ final class UiAttributes
             $fieldRequired = $fieldRequired || $field->required;
         }
 
-        $attrInvalid = $attributes->has('invalid') ? filter_var($attributes->get('invalid'), FILTER_VALIDATE_BOOLEAN) : null;
+        $attrInvalid = $attributes->has('invalid') ? self::resolveNullableBool($attributes->get('invalid')) : null;
         $attrErrorKey = $attributes->get('error-key');
         $attrErrorBag = $attributes->get('error-bag');
-        $rawDisabled = $attributes->get('disabled');
-        $attrDisabled = $attributes->has('disabled')
-            && $rawDisabled !== false
-            && $rawDisabled !== null
-            && ! (is_string($rawDisabled) && strtolower(trim($rawDisabled)) === 'false');
+        $attrDisabled = $attributes->has('disabled') && self::resolveBool($attributes->get('disabled'));
 
-        $explicitInvalid = $invalid ?? $attrInvalid;
+        $explicitInvalid = $invalid ?? $attrInvalid ?? $field?->explicitInvalid;
         $resolvedBag = $errorBag ?? (is_string($attrErrorBag) && $attrErrorBag !== '' ? $attrErrorBag : null) ?? $fieldErrorBag ?? 'default';
         $resolvedKey = $errorKey
             ?? (is_string($attrErrorKey) && $attrErrorKey !== '' ? $attrErrorKey : null)
             ?? ($attributes->has('name') || FormControl::hasWireModel($attributes) ? null : ($field !== null ? $field->errorKey : $fieldName));
-        $resolvedDisabled = $disabled || $attrDisabled || $fieldDisabled;
+        $resolvedDisabled = $disabled || ($attributes->has('disabled') ? $attrDisabled : $fieldDisabled);
 
         $isInvalid = $explicitInvalid
             ?? (FieldError::isInvalid($attributes, null, $resolvedKey, $resolvedBag) ? true : ($fieldInvalid ?? false));
@@ -268,11 +292,7 @@ final class UiAttributes
         $isDisabled = ! empty($meta['data-disabled']);
         $isInvalid = ! empty($meta['data-invalid']);
 
-        $rawRequired = $attributes->get('required');
-        $attrRequired = $attributes->has('required')
-            && $rawRequired !== false
-            && $rawRequired !== null
-            && ! (is_string($rawRequired) && strtolower(trim($rawRequired)) === 'false');
+        $attrRequired = $attributes->has('required') && self::resolveBool($attributes->get('required'));
         $isRequired = ! empty($meta['required']) || $attrRequired;
 
         $root = $meta;

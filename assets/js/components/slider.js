@@ -1,4 +1,4 @@
-import { clamp, isDisabled } from '../core/dom.js'
+import { clamp, isDisabled, isRtl } from '../core/dom.js'
 import { attachStepValidation } from '../core/form.js'
 import { hasScalarValue, roundToPrecision, stepPrecision } from '../core/value.js'
 
@@ -58,12 +58,7 @@ export function uiSlider({
         },
 
         _isRtl() {
-            const el = this.$refs.track ?? this.$root
-            return Boolean(
-                el &&
-                typeof getComputedStyle === 'function' &&
-                getComputedStyle(el).direction === 'rtl',
-            )
+            return isRtl(this.$refs.track ?? this.$root)
         },
 
         values() {

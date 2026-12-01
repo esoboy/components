@@ -80,10 +80,20 @@
     $hasUploadListener = false;
     $hasMediaListener = false;
     foreach ($attrKeys as $attrKey) {
-        if (str_starts_with($attrKey, 'x-on:editor-upload') || str_starts_with($attrKey, '@editor-upload')) {
+        if (
+            $attrKey === 'x-on:editor-upload'
+            || str_starts_with($attrKey, 'x-on:editor-upload.')
+            || $attrKey === '@editor-upload'
+            || str_starts_with($attrKey, '@editor-upload.')
+        ) {
             $hasUploadListener = true;
         }
-        if (str_starts_with($attrKey, 'x-on:editor-media-select') || str_starts_with($attrKey, '@editor-media-select')) {
+        if (
+            $attrKey === 'x-on:editor-media-select'
+            || str_starts_with($attrKey, 'x-on:editor-media-select.')
+            || $attrKey === '@editor-media-select'
+            || str_starts_with($attrKey, '@editor-media-select.')
+        ) {
             $hasMediaListener = true;
         }
     }
@@ -115,6 +125,7 @@
     <div data-slot="editor-host" wire:ignore>
         <esoboy-editor
             x-ref="editor"
+            x-on:change.stop
             @if (is_string($fieldId) && $fieldId !== '') id="{{ $fieldId }}" @endif
             @if (is_string($explicitLang) && $explicitLang !== '') lang="{{ $explicitLang }}" @endif
             input-type="{{ $resolvedInputType }}"

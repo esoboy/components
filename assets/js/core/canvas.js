@@ -130,19 +130,6 @@ export function createCanvasExportMethods(defaultBaseName = 'image') {
     }
 }
 
-export function observeElementResize(el, callback) {
-    if (!el || typeof ResizeObserver === 'undefined') return () => {}
-    let disconnected = false
-    const observer = new ResizeObserver(() => {
-        if (!disconnected) callback()
-    })
-    observer.observe(el)
-    return () => {
-        disconnected = true
-        observer.disconnect()
-    }
-}
-
 export function exposeElementApi(el, target, methodNames) {
     if (!el || !target) return () => {}
     const bound = new Map()

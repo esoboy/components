@@ -1734,3 +1734,91 @@ test('Editor: integrates required step validation via bindStepValidation() witho
         await session.close()
     }
 })
+
+test('Editor preserves aria-describedby across mount and Livewire error morph, propagates aria-required to textbox, and dispatches unified change event', async () => {
+    const session = await harness.open({
+        loadEditor: true,
+        lang: 'en',
+        body: `
+            <div style="max-width: 800px; margin: 24px auto;">
+                <div id="ed-field" data-slot="field">
+                    <div
+                        id="ed-a11y-wrap"
+                        data-slot="editor"
+                        data-required
+                        x-data="uiEditor({ value: '<p>Init</p>', editorId: 'ui-field-bio', required: true })"
+                        x-modelable="value"
+                    >
+                        <div data-slot="editor-host" wire:ignore>
+                            <esoboy-editor
+                                id="ui-field-bio"
+                                x-ref="editor"
+                                x-on:change.stop
+                                input-type="html"
+                                output-type="html"
+                                initial-value="<p>Init</p>"
+                                aria-describedby="ui-field-bio-description"
+                                aria-required="true"
+                            ></esoboy-editor>
+                        </div>
+                    </div>
+                    <p id="ui-field-bio-description" data-slot="field-description">Bio hint</p>
+                </div>
+            </div>
+        `,
+    })
+
+    try {
+        const { page, errors } = session
+        await page.waitForSelector('#ui-field-bio .ProseMirror')
+
+        const initial = await page.evaluate(() => ({
+            editorDescribedBy: document
+                .getElementById('ui-field-bio')
+                .getAttribute('aria-describedby'),
+            textboxDescribedBy: document
+                .querySelector('#ui-field-bio .ProseMirror')
+                .getAttribute('aria-describedby'),
+            textboxRequired: document
+                .querySelector('#ui-field-bio .ProseMirror')
+                .getAttribute('aria-required'),
+        }))
+        assert.equal(initial.editorDescribedBy, 'ui-field-bio-description')
+        assert.equal(initial.textboxDescribedBy, 'ui-field-bio-description')
+        assert.equal(initial.textboxRequired, 'true')
+
+        // Simulate Livewire morph adding field error and toggling data-invalid on wrapper
+        await page.evaluate(() => {
+            const err = document.createElement('p')
+            err.id = 'ui-field-bio-error'
+            err.setAttribute('data-slot', 'field-error')
+            err.textContent = 'Required'
+            document.getElementById('ed-field').appendChild(err)
+            document.getElementById('ed-a11y-wrap').setAttribute('data-invalid', '')
+        })
+        await page.waitForFunction(() =>
+            document
+                .getElementById('ui-field-bio')
+                .getAttribute('aria-describedby')
+                ?.includes('ui-field-bio-error'),
+        )
+
+        // Typing dispatches unified `change` event with `{ value }` detail on wrapper
+        await page.evaluate(() => {
+            window.__edChanges = []
+            document.getElementById('ed-a11y-wrap').addEventListener('change', (e) => {
+                window.__edChanges.push(e.detail)
+            })
+        })
+        await page.click('#ui-field-bio .ProseMirror')
+        await page.keyboard.type(' updated')
+        await page.waitForFunction(() => window.__edChanges.length > 0)
+        const lastDetail = await page.evaluate(() => window.__edChanges.at(-1))
+        assert.equal(typeof lastDetail, 'object')
+        assert.match(lastDetail.value, /updated/)
+
+        assert.deepEqual(errors, [])
+    } finally {
+        await session.close()
+    }
+})

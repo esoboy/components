@@ -71,6 +71,17 @@
         white-space: nowrap;
     }
 
+    [data-slot='table'][data-size='xs'] [data-slot='table-head'] {
+        height: 1.75rem;
+        padding-inline: 0.5rem;
+        font-size: var(--text-control-xs);
+    }
+
+    [data-slot='table'][data-size='xs'] [data-slot='table-cell'] {
+        padding: 0.25rem 0.5rem;
+        font-size: var(--text-control-xs);
+    }
+
     [data-slot='table'][data-size='sm'] [data-slot='table-head'] {
         height: 2rem;
         padding-inline: 0.5rem;

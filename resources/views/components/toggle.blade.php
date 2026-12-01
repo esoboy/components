@@ -16,7 +16,7 @@
         ],
     );
     $isDisabled = ! empty($meta['data-disabled']);
-    $isRequired = ! empty($meta['required']) || (bool) $attributes->get('required', false);
+    $isRequired = ! empty($meta['required']) || ($attributes->has('required') && \Esoboy\Ui\Support\UiAttributes::resolveBool($attributes->get('required')));
     unset($meta['name'], $meta['required']);
     if ($isRequired) {
         $meta['data-required'] = true;

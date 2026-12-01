@@ -1,4 +1,4 @@
-@blaze(fold: true)
+@blaze(fold: true, unsafe: ['ariaLabel', 'ariaLabelledby'])
 @props([
     'name',
     'size' => 'md',
@@ -7,7 +7,10 @@
 @php
     $resolvedSize = \Esoboy\Ui\Support\ComponentSize::resolve($size, 'md', \Esoboy\Ui\Support\ComponentSize::MEDIA);
     $svg = \Esoboy\Ui\Support\Icons::svg((string) $name);
-    $labeled = $attributes->has('aria-label') || $attributes->has('aria-labelledby');
+    $ariaLabel = $attributes->get('aria-label');
+    $ariaLabelledBy = $attributes->get('aria-labelledby');
+    $labeled = (is_string($ariaLabel) && trim($ariaLabel) !== '')
+        || (is_string($ariaLabelledBy) && trim($ariaLabelledBy) !== '');
 @endphp
 <svg
     {{ $attributes->merge([

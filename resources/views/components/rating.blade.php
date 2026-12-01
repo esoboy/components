@@ -17,7 +17,7 @@
         status: $status,
     );
     $isDisabled = ! empty($meta['data-disabled']);
-    $isRequired = ! empty($meta['required']) || (bool) $attributes->get('required', false);
+    $isRequired = ! empty($meta['required']) || ($attributes->has('required') && \Esoboy\Ui\Support\UiAttributes::resolveBool($attributes->get('required')));
     $config = \Illuminate\Support\Js::from([
         'value' => (int) ($value ?? 0),
         'max' => $max,
@@ -29,10 +29,12 @@
     unset($meta['name'], $meta['required'], $meta['disabled']);
     if ($isRequired) {
         $meta['data-required'] = true;
-        $meta['aria-required'] = 'true';
     }
     if ($isDisabled) {
         $meta['aria-disabled'] = 'true';
+    }
+    if (! $attributes->has('aria-label') && ! $attributes->has('aria-labelledby')) {
+        $meta['aria-label'] = __('ui::ui.rating');
     }
 @endphp
 <div

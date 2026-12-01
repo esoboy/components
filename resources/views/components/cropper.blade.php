@@ -26,7 +26,7 @@
         $resolvedRatio = max(0.0, (float) $aspectRatio);
     }
 
-    $meta = \Esoboy\Ui\Support\UiAttributes::control(
+    $split = \Esoboy\Ui\Support\UiAttributes::splitControl(
         attributes: $attributes,
         slot: 'cropper',
         size: 'md',
@@ -34,8 +34,8 @@
             'data-shape' => $resolvedShape,
         ],
     );
-    $isDisabled = ! empty($meta['data-disabled']);
-    $isRequired = ! empty($meta['required']) || (bool) $attributes->get('required', false);
+    $isDisabled = $split['disabled'];
+    $isRequired = $split['required'];
     $config = \Illuminate\Support\Js::from([
         'src' => (string) $src,
         'aspectRatio' => $resolvedRatio,
@@ -54,16 +54,12 @@
         'disabled' => $isDisabled,
         'required' => $isRequired,
     ]);
-    unset($meta['name'], $meta['required'], $meta['disabled']);
-    if ($isRequired) {
-        $meta['data-required'] = true;
-    }
 @endphp
 <div
     x-data="uiCropper({{ $config }})"
     x-bind:data-interacting="interacting ? '' : null"
     x-bind:data-empty="empty ? '' : null"
-    {{ $attributes->except([...(\Esoboy\Ui\Support\UiAttributes::INTERNAL_CONTROL_ATTRS), 'name', 'required', 'disabled'])->merge($meta) }}
+    {{ $attributes->except($split['rootExcept'])->merge($split['root']) }}
 >
     <div
         x-ref="stage"
@@ -80,6 +76,9 @@
 
         <div
             data-slot="cropper-box"
+            @if ($split['id']) id="{{ $split['id'] }}" @endif
+            @if ($split['describedBy']) aria-describedby="{{ $split['describedBy'] }}" @endif
+            @if ($split['invalid']) aria-invalid="true" @endif
             x-show="loaded"
             x-cloak
             x-bind:style="cropBoxStyle"
@@ -122,7 +121,7 @@
             type="file"
             accept="image/*"
             tabindex="-1"
-            x-on:change="onFileChange($event)"
+            x-on:change.stop="onFileChange($event)"
             @if ($isDisabled) disabled @endif
         />
     @endif
