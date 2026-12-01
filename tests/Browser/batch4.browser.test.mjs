@@ -568,7 +568,11 @@ test('Sidebar opens off-canvas mobile drawer on narrow viewport and closes on ba
 
         await page.locator('#sb-mob-trigger').click()
         assert.equal(await page.locator('#sb-aside').getAttribute('data-mobile-open'), '')
-        await page.locator('#sb-backdrop').click({ force: true })
+        await page.evaluate(() => {
+            const el = document.getElementById('sb-aside')
+            return Promise.allSettled((el?.getAnimations() ?? []).map((a) => a.finished))
+        })
+        await page.locator('#sb-backdrop').click({ position: { x: 340, y: 200 } })
         await page.waitForFunction(
             () => !document.getElementById('sb-aside').hasAttribute('data-mobile-open'),
         )

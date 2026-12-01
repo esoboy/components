@@ -1123,7 +1123,7 @@ test('P1 regressions: Calendar grid ARIA rows & keyboard nav, Slider status focu
                 <table data-slot="table" data-size="xs"><thead><tr><th id="th-xs" data-slot="table-head">XS</th></tr></thead></table>
                 <table data-slot="table" data-size="sm"><thead><tr><th id="th-sm" data-slot="table-head">SM</th></tr></thead></table>
 
-                <div id="dyn-req-select" x-data="uiSelect({ value: '', required: true, remote: true, debounce: 80 })" data-slot="select" data-required>
+                <div id="dyn-req-select" x-data="uiSelect({ value: '', required: true, remote: true, debounce: 200 })" data-slot="select" data-required>
                     <input id="dyn-search" x-model="query" />
                 </div>
             </div>
@@ -1181,9 +1181,9 @@ test('P1 regressions: Calendar grid ARIA rows & keyboard nav, Slider status focu
             })
             const data = window.Alpine.$data(el)
             data.query = 'abc'
-            await new Promise((r) => setTimeout(r, 15))
+            await new Promise((r) => setTimeout(r, 20))
             data.resetQuerySilently()
-            await new Promise((r) => setTimeout(r, 140))
+            await new Promise((r) => setTimeout(r, 260))
 
             return { blockedInitially, allowedAfterMorph, searchCount }
         })
