@@ -1,8 +1,4 @@
 @layer components {
-    [data-slot='media-preview'] {
-        display: inline-block;
-    }
-
     [data-slot='media-preview-dialog'] {
         position: fixed;
         inset: 0;

@@ -38,7 +38,7 @@
     }
 
     [data-slot='carousel-dots'] {
-        display: inline-flex;
+        display: flex;
         align-items: center;
         justify-content: center;
         gap: 0.375rem;

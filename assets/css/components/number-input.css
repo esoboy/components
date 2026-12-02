@@ -1,6 +1,6 @@
 @layer components {
     [data-slot='number-input'] {
-        display: inline-flex;
+        display: flex;
         align-items: stretch;
         width: 100%;
         height: var(--height-control-md);
