@@ -318,21 +318,27 @@
     <x-ui::avatar.badge status="success" />
 </x-ui::avatar>
 
-{{-- Table（组合式原生表格） --}}
-<x-ui::table size="md" striped>
+{{-- Table（简洁组合式原生表格） --}}
+<x-ui::table>
     <x-ui::table.caption>最近订单</x-ui::table.caption>
     <x-ui::table.header>
         <x-ui::table.row>
             <x-ui::table.head>单号</x-ui::table.head>
-            <x-ui::table.head>金额</x-ui::table.head>
+            <x-ui::table.head class="text-right">金额</x-ui::table.head>
         </x-ui::table.row>
     </x-ui::table.header>
     <x-ui::table.body>
         <x-ui::table.row>
-            <x-ui::table.cell>#1024</x-ui::table.cell>
-            <x-ui::table.cell>¥299.00</x-ui::table.cell>
+            <x-ui::table.cell class="font-medium">#1024</x-ui::table.cell>
+            <x-ui::table.cell class="text-right">¥299.00</x-ui::table.cell>
         </x-ui::table.row>
     </x-ui::table.body>
+    <x-ui::table.footer>
+        <x-ui::table.row>
+            <x-ui::table.cell>合计</x-ui::table.cell>
+            <x-ui::table.cell class="text-right">¥299.00</x-ui::table.cell>
+        </x-ui::table.row>
+    </x-ui::table.footer>
 </x-ui::table>
 
 {{-- Item（通用列表条目） --}}

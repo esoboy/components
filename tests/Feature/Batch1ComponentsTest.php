@@ -228,9 +228,11 @@ it('links Field context automatically to nested form controls and displays Larav
                 <x-ui::native-select.option value="admin">Admin</x-ui::native-select.option>
             </x-ui::native-select.optgroup>
         </x-ui::native-select>
-        <x-ui::table striped>
+        <x-ui::table>
+            <x-ui::table.caption>Recent invoices</x-ui::table.caption>
             <x-ui::table.header><x-ui::table.row><x-ui::table.head>Name</x-ui::table.head></x-ui::table.row></x-ui::table.header>
-            <x-ui::table.body><x-ui::table.row selected><x-ui::table.cell>Alice</x-ui::table.cell></x-ui::table.row></x-ui::table.body>
+            <x-ui::table.body><x-ui::table.row data-state="selected"><x-ui::table.cell>Alice</x-ui::table.cell></x-ui::table.row></x-ui::table.body>
+            <x-ui::table.footer><x-ui::table.row><x-ui::table.cell>Total</x-ui::table.cell></x-ui::table.row></x-ui::table.footer>
         </x-ui::table>
     BLADE);
 
@@ -248,6 +250,17 @@ it('links Field context automatically to nested form controls and displays Larav
         ->toContain('role="switch"')
         ->toContain('data-slot="native-select"')
         ->toContain('data-slot="table-container"')
+        ->toContain('data-slot="table"')
+        ->toContain('data-slot="table-caption"')
+        ->toContain('data-slot="table-header"')
+        ->toContain('data-slot="table-body"')
+        ->toContain('data-slot="table-footer"')
+        ->toContain('data-slot="table-row"')
+        ->toContain('data-state="selected"')
+        ->toContain('data-slot="table-head"')
+        ->toContain('data-slot="table-cell"')
+        ->not->toContain('data-striped')
+        ->not->toContain('data-hoverable')
         ->not->toContain('class=');
 });
 

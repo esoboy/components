@@ -319,3 +319,103 @@ test('CSS cascade preserves spinner sizes, rating xl/2xl sizes, and outline butt
         await session.close()
     }
 })
+
+test('Table renders shadcn-aligned layout, borders, footer, hover, and selected row states', async () => {
+    const session = await harness.open({
+        body: `
+            <div style="padding:24px; max-width:480px;">
+                <div id="tbl-wrap" data-slot="table-container">
+                    <table id="tbl" data-slot="table">
+                        <caption id="tbl-cap" data-slot="table-caption">Recent invoices</caption>
+                        <thead id="tbl-head" data-slot="table-header">
+                            <tr id="tbl-head-row" data-slot="table-row">
+                                <th id="tbl-th-chk" data-slot="table-head"><input type="checkbox" data-slot="checkbox" aria-label="All" /></th>
+                                <th id="tbl-th" data-slot="table-head">Invoice</th>
+                                <th data-slot="table-head">Amount</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbl-body" data-slot="table-body">
+                            <tr id="tbl-row-1" data-slot="table-row">
+                                <td id="tbl-td-chk" data-slot="table-cell"><input type="checkbox" data-slot="checkbox" aria-label="Row 1" /></td>
+                                <td id="tbl-td" data-slot="table-cell">INV001</td>
+                                <td data-slot="table-cell">$250.00</td>
+                            </tr>
+                            <tr id="tbl-row-selected" data-slot="table-row" data-state="selected">
+                                <td data-slot="table-cell"><input type="checkbox" data-slot="checkbox" checked aria-label="Row 2" /></td>
+                                <td data-slot="table-cell">INV002</td>
+                                <td data-slot="table-cell">$150.00</td>
+                            </tr>
+                        </tbody>
+                        <tfoot id="tbl-foot" data-slot="table-footer">
+                            <tr id="tbl-foot-row" data-slot="table-row">
+                                <td colspan="2" data-slot="table-cell">Total</td>
+                                <td data-slot="table-cell">$400.00</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+        `,
+    })
+
+    try {
+        const { page } = session
+
+        const metrics = await page.evaluate(() => {
+            const cs = (id) => getComputedStyle(document.getElementById(id))
+            return {
+                wrapOverflowX: cs('tbl-wrap').overflowX,
+                captionSide: cs('tbl').captionSide,
+                thHeight: Math.round(
+                    document.getElementById('tbl-th').getBoundingClientRect().height,
+                ),
+                thPadInline: cs('tbl-th').paddingInlineStart,
+                thChkPadEnd: cs('tbl-th-chk').paddingInlineEnd,
+                tdPad: cs('tbl-td').paddingTop,
+                tdChkPadEnd: cs('tbl-td-chk').paddingInlineEnd,
+                headRowBorder: cs('tbl-head-row').borderBottomWidth,
+                row1Border: cs('tbl-row-1').borderBottomWidth,
+                row1Bg: cs('tbl-row-1').backgroundColor,
+                lastBodyRowBorder: cs('tbl-row-selected').borderBottomWidth,
+                selectedBg: cs('tbl-row-selected').backgroundColor,
+                footBorderTop: cs('tbl-foot').borderTopWidth,
+                footBg: cs('tbl-foot').backgroundColor,
+                footRowBorderBottom: cs('tbl-foot-row').borderBottomWidth,
+                capMarginTop: cs('tbl-cap').marginTop,
+            }
+        })
+
+        assert.equal(metrics.wrapOverflowX, 'auto')
+        assert.equal(metrics.captionSide, 'bottom')
+        assert.equal(metrics.thHeight, 40)
+        assert.equal(metrics.thPadInline, '8px')
+        assert.equal(metrics.thChkPadEnd, '0px')
+        assert.equal(metrics.tdPad, '8px')
+        assert.equal(metrics.tdChkPadEnd, '0px')
+        assert.equal(metrics.headRowBorder, '1px')
+        assert.equal(metrics.row1Border, '1px')
+        assert.equal(metrics.lastBodyRowBorder, '0px')
+        assert.notEqual(metrics.selectedBg, metrics.row1Bg)
+        assert.equal(metrics.footBorderTop, '1px')
+        assert.notEqual(metrics.footBg, metrics.row1Bg)
+        assert.equal(metrics.footRowBorderBottom, '0px')
+        assert.equal(metrics.capMarginTop, '16px')
+
+        await page.locator('#tbl-td').hover()
+        await page.waitForFunction(
+            (expectedBg) =>
+                getComputedStyle(document.getElementById('tbl-row-1')).backgroundColor ===
+                expectedBg,
+            metrics.footBg,
+        )
+        const hoveredBg = await page.evaluate(
+            () => getComputedStyle(document.getElementById('tbl-row-1')).backgroundColor,
+        )
+        assert.notEqual(hoveredBg, metrics.row1Bg)
+        assert.equal(hoveredBg, metrics.footBg)
+
+        assert.deepEqual(session.errors, [])
+    } finally {
+        await session.close()
+    }
+})

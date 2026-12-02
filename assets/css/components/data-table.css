@@ -259,8 +259,16 @@
         white-space: nowrap;
     }
 
+    [data-slot='data-table'] [data-slot='table-header'] [data-slot='table-row']:hover {
+        background-color: transparent;
+    }
+
     [data-slot='data-table'] [data-slot='table-head'] {
         padding-inline: 0.75rem;
+    }
+
+    [data-slot='data-table'][data-size='xs'] [data-slot='table-head'] {
+        height: 1.75rem;
     }
 
     [data-slot='data-table'][data-size='xs'] [data-slot='table-head'],
@@ -269,10 +277,18 @@
         font-size: var(--text-control-xs);
     }
 
+    [data-slot='data-table'][data-size='sm'] [data-slot='table-head'] {
+        height: 2rem;
+    }
+
     [data-slot='data-table'][data-size='sm'] [data-slot='table-head'],
     [data-slot='data-table'][data-size='sm'] [data-slot='data-table-cell'] {
         padding: 0.375rem 0.625rem;
         font-size: var(--text-control-sm);
+    }
+
+    [data-slot='data-table'][data-size='lg'] [data-slot='table-head'] {
+        height: 3rem;
     }
 
     [data-slot='data-table'][data-size='lg'] [data-slot='table-head'],
@@ -288,6 +304,11 @@
         padding-inline: 0.75rem 0.25rem;
         text-align: center;
         cursor: pointer;
+    }
+
+    [data-slot='data-table'] [data-column-select] > [data-slot='checkbox'] {
+        transform: none;
+        vertical-align: middle;
     }
 
     [data-slot='data-table'] [data-slot='data-table-cell'][data-column-select][data-disabled] {
@@ -383,8 +404,19 @@
         background-color: var(--color-surface-subtle);
     }
 
-    [data-slot='data-table-row']:not([data-skeleton]):hover,
+    [data-slot='data-table-row']:not([data-skeleton]):hover {
+        background-color: var(--color-fill-subtle);
+    }
+
     [data-slot='data-table-row']:not([data-skeleton]):hover [data-pin] {
+        background-color: var(--color-surface-subtle);
+    }
+
+    :where([data-slot='data-table'][data-striped])
+        [data-slot='data-table-row']:where(:nth-child(even)):not([data-skeleton]):hover,
+    :where([data-slot='data-table'][data-striped])
+        [data-slot='data-table-row']:where(:nth-child(even)):not([data-skeleton]):hover
+        [data-pin] {
         background-color: var(--color-fill);
     }
 

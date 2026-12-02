@@ -1120,8 +1120,8 @@ test('P1 regressions: Calendar grid ARIA rows & keyboard nav, Slider status focu
                     <button id="tg-dis-item" type="button" data-slot="toggle-group-item" disabled>A</button>
                 </div>
 
-                <table data-slot="table" data-size="xs"><thead><tr><th id="th-xs" data-slot="table-head">XS</th></tr></thead></table>
-                <table data-slot="table" data-size="sm"><thead><tr><th id="th-sm" data-slot="table-head">SM</th></tr></thead></table>
+                <div data-slot="data-table" data-size="xs"><table data-slot="table"><thead data-slot="table-header"><tr data-slot="table-row"><th id="th-xs" data-slot="table-head">XS</th></tr></thead></table></div>
+                <div data-slot="data-table" data-size="sm"><table data-slot="table"><thead data-slot="table-header"><tr data-slot="table-row"><th id="th-sm" data-slot="table-head">SM</th></tr></thead></table></div>
 
                 <div id="dyn-req-select" x-data="uiSelect({ value: '', required: true, remote: true, debounce: 200 })" data-slot="select" data-required>
                     <input id="dyn-search" x-model="query" />
