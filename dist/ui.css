@@ -2281,7 +2281,7 @@
         color: var(--color-foreground);
         font-size: var(--text-control);
         box-shadow: var(--ui-surface-ring);
-        overflow: hidden;
+        overflow: clip;
     }
 
     [data-slot='card']:has(> [data-slot='card-footer']) {
@@ -4416,9 +4416,16 @@
         min-width: 0;
     }
 
+    [data-slot='editor-external-toolbar'] {
+        flex: none;
+    }
+
     [data-slot='editor-host'] {
-        display: block;
+        display: flex;
+        flex-direction: column;
+        flex: 1 1 auto;
         min-width: 0;
+        min-height: 0;
         border-radius: var(--radius-panel);
     }
 
@@ -7092,7 +7099,7 @@
         background-color: var(--color-surface);
         color: var(--color-foreground);
         box-shadow: var(--ui-surface-ring);
-        overflow: hidden;
+        overflow: clip;
     }
 
     [data-slot='questionnaire-header'] {

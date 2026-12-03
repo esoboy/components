@@ -10,7 +10,7 @@
         color: var(--color-foreground);
         font-size: var(--text-control);
         box-shadow: var(--ui-surface-ring);
-        overflow: hidden;
+        overflow: clip;
     }
 
     [data-slot='card']:has(> [data-slot='card-footer']) {

@@ -12,8 +12,11 @@
     }
 
     esoboy-editor {
-        display: block;
+        display: flex;
+        flex-direction: column;
+        flex: 1 1 auto;
         min-width: 0;
+        min-height: 0;
         container-type: inline-size;
         --ed-fg: var(--editor-fg, var(--color-foreground, #1d2129));
         color: var(--ed-fg);
@@ -88,6 +91,8 @@
         position: relative;
         display: flex;
         flex-direction: column;
+        flex: 1 1 auto;
+        min-height: 0;
         border: 1px solid var(--ed-line);
         border-radius: var(--ed-radius-panel);
         background: var(--ed-paper);
@@ -105,31 +110,45 @@
     }
 
     esoboy-editor .editor-shell[data-constrained='true']:not([data-fullscreen='true']) {
-        max-height: var(--editor-max-height);
+        max-height: var(--editor-max-height, min(70dvh, 42rem));
     }
 
-    esoboy-editor .editor-shell[data-constrained='true']:not([data-fullscreen='true']) .editor-toolbar-slot {
+    esoboy-editor
+        .editor-shell[data-external-constrained='true']:not([data-explicit-max-height='true']):not([data-fullscreen='true']) {
+        max-height: none;
+    }
+
+    esoboy-editor
+        .editor-shell:is([data-constrained='true'], [data-external-constrained='true'], [data-toolbar-fallback='true']):not([data-fullscreen='true'])
+        .editor-toolbar-slot {
         position: relative;
         top: auto;
     }
 
-    esoboy-editor .editor-shell[data-constrained='true']:not([data-fullscreen='true']) .editor-workspace {
-        flex: 1;
-        min-height: 0;
+    esoboy-editor
+        .editor-shell:is([data-constrained='true'], [data-external-constrained='true']):not([data-fullscreen='true'])
+        .editor-workspace {
         overflow: hidden;
     }
 
-    esoboy-editor .editor-shell[data-constrained='true']:not([data-fullscreen='true']) .editor-canvas,
-    esoboy-editor .editor-shell[data-constrained='true']:not([data-fullscreen='true']) .editor-outline {
+    esoboy-editor
+        .editor-shell:is([data-constrained='true'], [data-external-constrained='true']):not([data-fullscreen='true'])
+        .editor-canvas,
+    esoboy-editor
+        .editor-shell:is([data-constrained='true'], [data-external-constrained='true']):not([data-fullscreen='true'])
+        .editor-outline {
         overflow-y: auto;
-        overscroll-behavior: contain;
     }
 
-    esoboy-editor .editor-shell[data-constrained='true']:not([data-fullscreen='true']) .editor-document {
-        min-height: 100%;
+    esoboy-editor
+        .editor-shell:is([data-explicit-max-height='true'], [data-external-constrained='true']):not([data-fullscreen='true'])
+        .editor-document {
+        min-height: var(--editor-min-height, 100%);
     }
 
-    esoboy-editor .editor-shell[data-constrained='true']:not([data-fullscreen='true']) .editor-source-input {
+    esoboy-editor
+        .editor-shell:is([data-constrained='true'], [data-external-constrained='true']):not([data-fullscreen='true'])
+        .editor-source-input {
         height: 100%;
         min-height: 10rem;
         resize: none;
@@ -170,8 +189,6 @@
     }
 
     esoboy-editor .editor-shell[data-fullscreen='true'] .editor-workspace {
-        flex: 1;
-        min-height: 0;
         overflow: hidden;
     }
 
@@ -233,10 +250,10 @@
         outline-offset: 1px;
     }
 
-    /* Toolbar (sticky in normal flow; flex-pinned in constrained/fullscreen mode) */
+    /* Toolbar (flex-pinned in default/constrained/fullscreen mode; sticky with top-header avoidance when max-height="none") */
     esoboy-editor .editor-toolbar-slot {
         position: sticky;
-        top: var(--editor-toolbar-top, 0px);
+        top: var(--editor-toolbar-top, var(--_ed-sticky-top, 0px));
         z-index: 20;
         flex: none;
     }
@@ -446,8 +463,9 @@
         display: block;
         width: 100%;
         min-width: 0;
-        min-height: 18rem;
+        min-height: 0;
         height: clamp(18rem, 45dvh, 32rem);
+        max-height: 100%;
         resize: vertical;
         border: 0;
         padding: clamp(1rem, 3cqi, 1.75rem);
@@ -527,7 +545,9 @@
     esoboy-editor .editor-workspace {
         position: relative;
         display: flex;
+        flex: 1 1 auto;
         min-width: 0;
+        min-height: 0;
     }
 
     esoboy-editor .editor-drop-overlay {
@@ -565,15 +585,20 @@
     esoboy-editor .editor-canvas {
         flex: 1;
         min-width: 0;
+        min-height: 0;
         overflow-x: auto;
     }
 
     esoboy-editor .editor-mount {
         position: relative;
+        display: flex;
+        flex-direction: column;
+        min-height: 100%;
     }
 
     esoboy-editor .editor-outline {
         flex: 0 0 min(28%, 13rem);
+        min-height: 0;
         padding: 12px 8px;
         border-inline-end: 1px solid var(--ed-line);
     }
@@ -611,7 +636,9 @@
     /* Rich Document Surface */
     esoboy-editor .editor-document {
         position: relative;
-        min-height: var(--editor-min-height, 18rem);
+        flex: 1 0 auto;
+        width: 100%;
+        min-height: var(--editor-min-height, 16rem);
         max-width: 56rem;
         margin-inline: auto;
         padding: clamp(1.25rem, 3.5cqi, 2.5rem);
@@ -1507,6 +1534,7 @@
 
     /* Footer */
     esoboy-editor .editor-footer {
+        flex: none;
         display: flex;
         align-items: center;
         justify-content: space-between;
@@ -1649,6 +1677,7 @@
             max-height: none !important;
         }
 
+        esoboy-editor .editor-workspace,
         esoboy-editor .editor-canvas {
             overflow: visible !important;
         }

@@ -571,7 +571,7 @@ test('Editor: Multiple editor wrappers on the same page work independently while
     }
 })
 
-test('Editor: Sticky main toolbar, floating toolbar locked at summoned document position, max-height internal scroll, and bubble popover anchoring', async () => {
+test('Editor: Default capped internal scroll, max-height="none" sticky auto-avoiding fixed top headers (including Card & overflow:hidden), mouse wheel scrolling, external CSS height/max-height, and bubble popover anchoring', async () => {
     const fillerParagraphs = Array.from(
         { length: 24 },
         (_, idx) => `<p>Paragraph line ${idx + 1} with enough content to scroll cleanly.</p>`,
@@ -580,14 +580,54 @@ test('Editor: Sticky main toolbar, floating toolbar locked at summoned document 
         loadEditor: true,
         lang: 'zh-CN',
         body: `
+            <header id="fixed-navbar" style="position: fixed; top: 0; left: 0; right: 0; height: 64px; z-index: 40; background: #111827; color: #fff;">Fixed Top Navbar</header>
             <div style="height: 240px">Top Spacer</div>
             <div style="max-width: 800px; margin: 24px auto;">
                 <esoboy-editor
+                    id="default-capped-ed"
+                    input-type="html"
+                    output-type="html"
+                    initial-value="${fillerParagraphs}"
+                ></esoboy-editor>
+            </div>
+            <div style="max-width: 800px; margin: 40px auto;">
+                <esoboy-editor
                     id="bubble-ed"
+                    max-height="none"
                     input-type="html"
                     output-type="html"
                     initial-value="<p>First line paragraph</p><p>Second paragraph</p><p>Prefix text to move selection into middle — select me please — suffix text</p><table><tr><th>Header A</th><th>Header B</th></tr><tr><td>Cell alpha beta</td><td>Cell 2</td></tr></table><img src='/hero.png' width='200' height='120' />${fillerParagraphs}"
                 ></esoboy-editor>
+            </div>
+            <div style="max-width: 800px; margin: 40px auto;">
+                <div data-slot="card">
+                    <div data-slot="card-content">
+                        <div data-slot="editor">
+                            <div data-slot="editor-host" wire:ignore>
+                                <esoboy-editor
+                                    id="card-ed"
+                                    max-height="none"
+                                    input-type="html"
+                                    output-type="html"
+                                    initial-value="${fillerParagraphs}"
+                                ></esoboy-editor>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div style="max-width: 800px; margin: 40px auto; overflow: hidden;">
+                <div data-slot="editor">
+                    <div data-slot="editor-host" wire:ignore>
+                        <esoboy-editor
+                            id="hidden-parent-ed"
+                            max-height="none"
+                            input-type="html"
+                            output-type="html"
+                            initial-value="${fillerParagraphs}"
+                        ></esoboy-editor>
+                    </div>
+                </div>
             </div>
             <div style="max-width: 800px; margin: 40px auto;">
                 <esoboy-editor
@@ -598,34 +638,209 @@ test('Editor: Sticky main toolbar, floating toolbar locked at summoned document 
                     initial-value="${fillerParagraphs}"
                 ></esoboy-editor>
             </div>
+            <div style="max-width: 800px; margin: 40px auto;">
+                <div data-slot="editor" style="height: 384px;">
+                    <div data-slot="editor-host" wire:ignore>
+                        <esoboy-editor
+                            id="css-height-ed"
+                            input-type="html"
+                            output-type="html"
+                            initial-value="${fillerParagraphs}"
+                        ></esoboy-editor>
+                    </div>
+                </div>
+            </div>
+            <div style="max-width: 800px; margin: 40px auto;">
+                <div data-slot="editor" style="height: 760px;">
+                    <div data-slot="editor-host" wire:ignore>
+                        <esoboy-editor
+                            id="css-tall-ed"
+                            input-type="html"
+                            output-type="html"
+                            initial-value="${fillerParagraphs}"
+                        ></esoboy-editor>
+                    </div>
+                </div>
+            </div>
+            <div style="max-width: 800px; margin: 40px auto;">
+                <div data-slot="editor" style="max-height: 360px;">
+                    <div data-slot="editor-host" wire:ignore>
+                        <esoboy-editor
+                            id="css-max-height-ed"
+                            input-type="html"
+                            output-type="html"
+                            initial-value="${fillerParagraphs}"
+                        ></esoboy-editor>
+                    </div>
+                </div>
+            </div>
+            <div style="max-width: 800px; margin: 40px auto;">
+                <div data-slot="editor" style="height: 384px;">
+                    <div data-slot="editor-host" wire:ignore>
+                        <esoboy-editor
+                            id="css-short-ed"
+                            input-type="html"
+                            output-type="html"
+                            initial-value="<p>Short content</p>"
+                        ></esoboy-editor>
+                    </div>
+                </div>
+            </div>
             <div style="height: 1200px">Bottom Spacer</div>
         `,
     })
 
     try {
         const { page, errors } = session
+        await page.waitForSelector('#default-capped-ed .editor-document')
         await page.waitForSelector('#bubble-ed .editor-document')
+        await page.waitForSelector('#card-ed .editor-document')
+        await page.waitForSelector('#hidden-parent-ed .editor-document')
         await page.waitForSelector('#capped-ed .editor-document')
+        await page.waitForSelector('#css-height-ed .editor-document')
+        await page.waitForSelector('#css-tall-ed .editor-document')
+        await page.waitForSelector('#css-max-height-ed .editor-document')
+        await page.waitForSelector('#css-short-ed .editor-document')
+
+        // 0. Default editor (omitted max-height) caps height automatically, pins toolbar & footer inside editor, and scrolls canvas internally!
+        const defaultCapped = await page.evaluate(() => {
+            const shell = document.querySelector('#default-capped-ed .editor-shell')
+            const toolbar = document.querySelector('#default-capped-ed .editor-toolbar-slot')
+            const footer = document.querySelector('#default-capped-ed .editor-footer')
+            const canvas = document.querySelector('#default-capped-ed .editor-canvas')
+            const beforeTop = toolbar.getBoundingClientRect().top
+            const beforeBottom = footer.getBoundingClientRect().bottom
+            canvas.scrollTop = 180
+            const afterTop = toolbar.getBoundingClientRect().top
+            const afterBottom = footer.getBoundingClientRect().bottom
+            canvas.scrollTop = 0
+            return {
+                constrained: shell.getAttribute('data-constrained'),
+                shellHeight: shell.getBoundingClientRect().height,
+                maxExpected: Math.min(window.innerHeight * 0.7, 42 * 16) + 2,
+                canvasScrollHeight: canvas.scrollHeight,
+                canvasClientHeight: canvas.clientHeight,
+                toolbarDelta: Math.abs(afterTop - beforeTop),
+                footerDelta: Math.abs(afterBottom - beforeBottom),
+                overscroll: getComputedStyle(canvas).overscrollBehaviorY,
+            }
+        })
+        assert.equal(defaultCapped.constrained, 'true')
+        assert.ok(
+            defaultCapped.shellHeight <= defaultCapped.maxExpected,
+            `Default editor shell height (${defaultCapped.shellHeight}) must stay <= ${defaultCapped.maxExpected}`,
+        )
+        assert.ok(
+            defaultCapped.canvasScrollHeight > defaultCapped.canvasClientHeight,
+            'Default editor must scroll internally when content exceeds default cap',
+        )
+        assert.ok(defaultCapped.toolbarDelta <= 1)
+        assert.ok(defaultCapped.footerDelta <= 1)
+        assert.equal(
+            defaultCapped.overscroll,
+            'auto',
+            'Default editor canvas must keep overscroll-behavior: auto so wheel scroll chains to page at boundaries',
+        )
 
         // 1. Initial load: floating toolbar must NOT appear in DOM flow when nothing is selected.
         const initialCount = await page.locator('#bubble-ed .editor-context-bar').count()
         assert.equal(initialCount, 0, 'Floating toolbar must stay detached on initial load')
 
-        // 2. Sticky main toolbar: scrolling page past editor top keeps toolbar pinned at viewport top (top = 0).
-        await page.evaluate(() => window.scrollTo(0, 400))
-        await page.waitForTimeout(80)
-        const stickyTop = await page.evaluate(
-            () =>
-                document.querySelector('#bubble-ed .editor-toolbar-slot').getBoundingClientRect()
-                    .top,
+        // 2a. Unbounded editor (max-height="none") allows real mouse wheel scrolling over the document to scroll the page!
+        await page.evaluate(() => {
+            const shell = document.querySelector('#bubble-ed .editor-shell')
+            window.scrollTo(0, shell.getBoundingClientRect().top + window.scrollY - 120)
+        })
+        await page.waitForTimeout(60)
+        const docBox = await page.locator('#bubble-ed .editor-document').boundingBox()
+        assert.ok(docBox, 'Expected editor document bounding box')
+        await page.mouse.move(docBox.x + docBox.width / 2, Math.min(docBox.y + 120, 600))
+        const scrollBeforeWheel = await page.evaluate(() => window.scrollY)
+        await page.mouse.wheel(0, 400)
+        await page.waitForTimeout(120)
+        const scrollAfterWheel = await page.evaluate(() => window.scrollY)
+        assert.ok(
+            scrollAfterWheel - scrollBeforeWheel >= 200,
+            `Mouse wheel over unbounded editor must scroll the page (${scrollBeforeWheel} -> ${scrollAfterWheel})`,
+        )
+
+        // 2b. Unbounded sticky toolbar automatically avoids the 64px fixed top navbar (sticks at top ≈ 64px, NOT 0px)!
+        const stickyTop = await page.evaluate(() => {
+            const shell = document.querySelector('#bubble-ed .editor-shell')
+            const top = shell.getBoundingClientRect().top + window.scrollY
+            window.scrollTo(0, top + 200)
+            return new Promise((resolve) =>
+                requestAnimationFrame(() =>
+                    requestAnimationFrame(() => {
+                        resolve(
+                            document
+                                .querySelector('#bubble-ed .editor-toolbar-slot')
+                                .getBoundingClientRect().top,
+                        )
+                    }),
+                ),
+            )
+        })
+        assert.ok(
+            Math.abs(stickyTop - 64) <= 2,
+            `Unbounded sticky toolbar must auto-avoid 64px fixed navbar (expected ~64px), got ${stickyTop}`,
+        )
+
+        // 2c. Unbounded sticky toolbar also avoids 64px fixed navbar inside <x-ui::card> (overflow: clip) AND inside host overflow:hidden!
+        const cardSticky = await page.evaluate(() => {
+            const shell = document.querySelector('#card-ed .editor-shell')
+            const top = shell.getBoundingClientRect().top + window.scrollY
+            window.scrollTo(0, top + 240)
+            return new Promise((resolve) =>
+                requestAnimationFrame(() =>
+                    requestAnimationFrame(() => {
+                        const rect = document
+                            .querySelector('#card-ed .editor-toolbar-slot')
+                            .getBoundingClientRect()
+                        resolve({ top: rect.top })
+                    }),
+                ),
+            )
+        })
+        assert.ok(
+            Math.abs(cardSticky.top - 64) <= 2,
+            `Sticky toolbar inside Card must auto-avoid 64px fixed navbar, got ${cardSticky.top}`,
+        )
+
+        const hiddenParentSticky = await page.evaluate(() => {
+            const shell = document.querySelector('#hidden-parent-ed .editor-shell')
+            const top = shell.getBoundingClientRect().top + window.scrollY
+            window.scrollTo(0, top + 240)
+            return new Promise((resolve) =>
+                requestAnimationFrame(() =>
+                    requestAnimationFrame(() => {
+                        const toolbarRect = document
+                            .querySelector('#hidden-parent-ed .editor-toolbar-slot')
+                            .getBoundingClientRect()
+                        const shellRect = shell.getBoundingClientRect()
+                        resolve({
+                            toolbarTop: toolbarRect.top,
+                            toolbarBottom: toolbarRect.bottom,
+                            shellBottom: shellRect.bottom,
+                        })
+                    }),
+                ),
+            )
+        })
+        assert.ok(
+            Math.abs(hiddenParentSticky.toolbarTop - 64) <= 2,
+            `Toolbar inside overflow:hidden ancestor must auto-avoid 64px fixed navbar via fallback, got ${hiddenParentSticky.toolbarTop}`,
         )
         assert.ok(
-            Math.abs(stickyTop) <= 1,
-            `Sticky toolbar should stay pinned at viewport top (0px), got ${stickyTop}`,
+            hiddenParentSticky.toolbarBottom <= hiddenParentSticky.shellBottom,
+            'Fallback toolbar must remain strictly within editor shell bounds',
         )
 
         // 3. Scroll back so middle paragraph is well below toolbar, select text -> appears above selection inside .editor-mount.
-        await page.evaluate(() => window.scrollTo(0, 220))
+        await page.evaluate(() => {
+            const shell = document.querySelector('#bubble-ed .editor-shell')
+            window.scrollTo(0, shell.getBoundingClientRect().top + window.scrollY - 80)
+        })
         await page.waitForTimeout(80)
         await page.evaluate(() => {
             const ed = document.getElementById('bubble-ed')
@@ -690,7 +905,7 @@ test('Editor: Sticky main toolbar, floating toolbar locked at summoned document 
         )
 
         // 4. Scrolling page must keep floating toolbar FIXED at the summoned document position (no jumping/flipping on scroll).
-        await page.evaluate(() => window.scrollTo(0, 320))
+        await page.evaluate(() => window.scrollBy(0, 100))
         await page.waitForTimeout(100)
         const afterPageScroll = await page.evaluate(() => {
             const bar = document.querySelector('#bubble-ed .editor-context-bar')
@@ -708,7 +923,7 @@ test('Editor: Sticky main toolbar, floating toolbar locked at summoned document 
         )
 
         // 5. Open Link popover from the floating toolbar -> bubble and popover must both stay visible & anchored.
-        await page.evaluate(() => window.scrollTo(0, 220))
+        await page.evaluate(() => window.scrollBy(0, -100))
         await page.waitForTimeout(60)
         await page.click('#bubble-ed .editor-context-bar [data-command="selectionLink"]')
         await page.waitForSelector('#bubble-ed .editor-link-popover')
@@ -805,15 +1020,25 @@ test('Editor: Sticky main toolbar, floating toolbar locked at summoned document 
             `Centered media bubble must center with its own width (${mediaCenterCheck.barCenterX} vs ${mediaCenterCheck.wrapCenterX})`,
         )
 
-        // 8. max-height constrained editor does NOT grow past 360px, scrolls internally, and locks summoned bubble in canvas.
+        // 8. max-height constrained editor does NOT grow past 360px, scrolls internally with pinned toolbar/footer, and locks summoned bubble in canvas.
         const cappedInfo = await page.evaluate(() => {
             const shell = document.querySelector('#capped-ed .editor-shell')
+            const toolbar = document.querySelector('#capped-ed .editor-toolbar-slot')
+            const footer = document.querySelector('#capped-ed .editor-footer')
             const canvas = document.querySelector('#capped-ed .editor-canvas')
+            const beforeToolbarTop = toolbar.getBoundingClientRect().top
+            const beforeFooterBottom = footer.getBoundingClientRect().bottom
+            canvas.scrollTop = 160
+            const afterToolbarTop = toolbar.getBoundingClientRect().top
+            const afterFooterBottom = footer.getBoundingClientRect().bottom
+            canvas.scrollTop = 0
             return {
                 constrained: shell.getAttribute('data-constrained'),
                 shellHeight: shell.getBoundingClientRect().height,
                 canvasScrollHeight: canvas.scrollHeight,
                 canvasClientHeight: canvas.clientHeight,
+                toolbarDelta: Math.abs(afterToolbarTop - beforeToolbarTop),
+                footerDelta: Math.abs(afterFooterBottom - beforeFooterBottom),
             }
         })
         assert.equal(cappedInfo.constrained, 'true')
@@ -824,6 +1049,89 @@ test('Editor: Sticky main toolbar, floating toolbar locked at summoned document 
         assert.ok(
             cappedInfo.canvasScrollHeight > cappedInfo.canvasClientHeight,
             'Constrained editor canvas must scroll internally for long content',
+        )
+        assert.ok(
+            cappedInfo.toolbarDelta <= 1,
+            `Toolbar must stay fixed when canvas scrolls internally (delta=${cappedInfo.toolbarDelta})`,
+        )
+        assert.ok(
+            cappedInfo.footerDelta <= 1,
+            `Footer must stay fixed when canvas scrolls internally (delta=${cappedInfo.footerDelta})`,
+        )
+
+        // 9. External CSS height / max-height constraints on [data-slot="editor"] pin toolbar/footer and scroll canvas internally.
+        const cssConstrainedInfo = await page.evaluate(() => {
+            const measure = (id) => {
+                const shell = document.querySelector(`#${id} .editor-shell`)
+                const toolbar = document.querySelector(`#${id} .editor-toolbar-slot`)
+                const footer = document.querySelector(`#${id} .editor-footer`)
+                const canvas = document.querySelector(`#${id} .editor-canvas`)
+                const beforeTop = toolbar.getBoundingClientRect().top
+                const beforeBottom = footer.getBoundingClientRect().bottom
+                canvas.scrollTop = 160
+                const afterTop = toolbar.getBoundingClientRect().top
+                const afterBottom = footer.getBoundingClientRect().bottom
+                const scrolled = canvas.scrollTop
+                canvas.scrollTop = 0
+                return {
+                    shellHeight: shell.getBoundingClientRect().height,
+                    canvasScrollHeight: canvas.scrollHeight,
+                    canvasClientHeight: canvas.clientHeight,
+                    scrolled,
+                    toolbarDelta: Math.abs(afterTop - beforeTop),
+                    footerDelta: Math.abs(afterBottom - beforeBottom),
+                }
+            }
+            return {
+                fixedHeight: measure('css-height-ed'),
+                tallFixedHeight: measure('css-tall-ed'),
+                maxHeight: measure('css-max-height-ed'),
+                shortFixedHeight: measure('css-short-ed'),
+            }
+        })
+        assert.ok(
+            Math.abs(cssConstrainedInfo.fixedHeight.shellHeight - 384) <= 1,
+            `External height editor must fill 384px, got ${cssConstrainedInfo.fixedHeight.shellHeight}`,
+        )
+        assert.ok(
+            Math.abs(cssConstrainedInfo.tallFixedHeight.shellHeight - 760) <= 2,
+            `External tall height editor (760px) must not be truncated by default max-height cap, got ${cssConstrainedInfo.tallFixedHeight.shellHeight}`,
+        )
+        assert.ok(
+            cssConstrainedInfo.tallFixedHeight.canvasScrollHeight >
+                cssConstrainedInfo.tallFixedHeight.canvasClientHeight,
+            'External tall height editor canvas must scroll internally',
+        )
+        assert.ok(
+            cssConstrainedInfo.fixedHeight.canvasScrollHeight >
+                cssConstrainedInfo.fixedHeight.canvasClientHeight,
+            'External height editor canvas must scroll internally',
+        )
+        assert.ok(cssConstrainedInfo.fixedHeight.scrolled >= 100)
+        assert.ok(cssConstrainedInfo.fixedHeight.toolbarDelta <= 1)
+        assert.ok(cssConstrainedInfo.fixedHeight.footerDelta <= 1)
+
+        assert.ok(
+            cssConstrainedInfo.maxHeight.shellHeight <= 361,
+            `External max-height editor must stay <= 360px, got ${cssConstrainedInfo.maxHeight.shellHeight}`,
+        )
+        assert.ok(
+            cssConstrainedInfo.maxHeight.canvasScrollHeight >
+                cssConstrainedInfo.maxHeight.canvasClientHeight,
+            'External max-height editor canvas must scroll internally',
+        )
+        assert.ok(cssConstrainedInfo.maxHeight.scrolled >= 100)
+        assert.ok(cssConstrainedInfo.maxHeight.toolbarDelta <= 1)
+        assert.ok(cssConstrainedInfo.maxHeight.footerDelta <= 1)
+
+        assert.ok(
+            Math.abs(cssConstrainedInfo.shortFixedHeight.shellHeight - 384) <= 1,
+            `Short content editor with h-96 must stay 384px, got ${cssConstrainedInfo.shortFixedHeight.shellHeight}`,
+        )
+        assert.ok(
+            cssConstrainedInfo.shortFixedHeight.canvasScrollHeight <=
+                cssConstrainedInfo.shortFixedHeight.canvasClientHeight + 1,
+            `Short content in 384px editor should not trigger a phantom vertical scrollbar (${cssConstrainedInfo.shortFixedHeight.canvasScrollHeight} vs ${cssConstrainedInfo.shortFixedHeight.canvasClientHeight})`,
         )
 
         // Summon floating toolbar on a lower paragraph inside max-height editor, then scroll canvas -> style.top stays locked!
@@ -1418,11 +1726,11 @@ test('Editor: Fullscreen Escape respects external dialogs, Livewire dynamic attr
         assert.match(syncedState.statusText, /Markdown/)
         assert.equal(syncedState.limitState, 'warning')
 
-        // Switch back to html & verify >1 MB content is accepted without RangeError
+        // Switch back to html & verify >1 MB content is accepted without RangeError, plus max-height="none" vs default cap
         await page.evaluate(() => {
             const wrap = document.getElementById('sync-wrapper')
             wrap.setAttribute('data-output-type', 'html')
-            wrap.removeAttribute('data-max-height')
+            wrap.setAttribute('data-max-height', 'none')
         })
         await page.waitForTimeout(60)
         const largeOk = await page.evaluate(() => {
@@ -1433,11 +1741,25 @@ test('Editor: Fullscreen Escape respects external dialogs, Livewire dynamic attr
             ed.value = '<p>Alpha Beta Alpha</p>'
             return {
                 len,
-                constrained: ed.querySelector('.editor-shell')?.getAttribute('data-constrained'),
+                constrainedWhenNone: ed
+                    .querySelector('.editor-shell')
+                    ?.getAttribute('data-constrained'),
             }
         })
         assert.ok(largeOk.len > 1_050_000, 'Editor must accept >1 MB content without byte cap')
-        assert.equal(largeOk.constrained, null)
+        assert.equal(largeOk.constrainedWhenNone, null)
+
+        await page.evaluate(() => {
+            document.getElementById('sync-wrapper').removeAttribute('data-max-height')
+        })
+        await page.waitForTimeout(60)
+        assert.equal(
+            await page.evaluate(() =>
+                document.querySelector('#sync-ed .editor-shell')?.getAttribute('data-constrained'),
+            ),
+            'true',
+            'Removing data-max-height returns to default capped mode',
+        )
 
         // 3. Find & Replace has basic text matching (caseSensitive & wholeWord) and NO regex option.
         await page.click('#sync-ed [data-command="find"]')

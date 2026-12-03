@@ -42,7 +42,11 @@
 
         return ctype_digit($trimmed) ? $trimmed.'px' : $trimmed;
     };
-    $resolvedMaxHeight = $normalizeCssHeight($maxHeight);
+    $resolvedMaxHeight = $maxHeight === false
+        ? 'none'
+        : (is_string($maxHeight) && strtolower(trim($maxHeight)) === 'none'
+            ? 'none'
+            : $normalizeCssHeight($maxHeight));
     $resolvedMinHeight = $normalizeCssHeight($minHeight);
     $resolvedToolbarCollapsed = $toolbarCollapsed !== null
         ? (filter_var($toolbarCollapsed, FILTER_VALIDATE_BOOLEAN) ? 'true' : 'false')

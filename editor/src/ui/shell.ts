@@ -90,6 +90,7 @@ export class EditorUIShell {
     private dropOverlayTextEl: HTMLSpanElement
     private outlineEl: HTMLElement
     private sourceTextarea: HTMLTextAreaElement
+    private footerEl: HTMLElement
     private footerStatusEl: HTMLSpanElement
     private footerProgressWrap: HTMLDivElement
     private footerProgressBar: HTMLDivElement
@@ -100,7 +101,8 @@ export class EditorUIShell {
     private showOutline = false
     private sourceMode = false
     private fullscreen = false
-    private constrained = false
+    private constrained = true
+    private explicitMaxHeight = false
     private toolbarCollapsed = false
     private toolbarCollapseOverride = false
     private lastEditableState: boolean | null = null
@@ -113,6 +115,10 @@ export class EditorUIShell {
     private dragDepth = 0
     private prevRootOverflow: string | null = null
     private rootResizeObserver: ResizeObserver | null = null
+    private toolbarStickyCleanup: (() => void) | null = null
+    private toolbarStickyRafId = 0
+    private toolbarStickyTarget: HTMLElement | Window | null = null
+    private toolbarStickyBlocked = false
     private onDocKeyDownBound: (event: KeyboardEvent) => void
 
     // Cached toolbar controls for fast incremental updates
@@ -251,9 +257,9 @@ export class EditorUIShell {
             this.syncZoom()
         })
 
-        const footer = el('footer', { class: 'editor-footer' }, footerLeft, this.zoomSelect)
+        this.footerEl = el('footer', { class: 'editor-footer' }, footerLeft, this.zoomSelect)
 
-        this.root.append(this.toolbarSlot, this.workspaceEl, footer)
+        this.root.append(this.toolbarSlot, this.workspaceEl, this.footerEl)
 
         // Isolate internal form/input events from surrounding application forms.
         this.root.addEventListener('submit', (event) => event.stopPropagation())
@@ -281,6 +287,8 @@ export class EditorUIShell {
 
         if (typeof ResizeObserver !== 'undefined') {
             this.rootResizeObserver = new ResizeObserver((entries) => {
+                this.syncExternalHeightConstraint()
+                this.syncToolbarStickyFallback()
                 if (this.toolbarCollapseOverride) return
                 const width = entries[0]?.contentRect.width ?? 0
                 if (!width) return
@@ -334,6 +342,7 @@ export class EditorUIShell {
 
     attachEditor(editor: Editor): void {
         this.editor = editor
+        this.syncExternalHeightConstraint()
         if (!this.toolbarCollapseOverride) {
             const width = this.root.getBoundingClientRect().width
             if (width > 0 && width <= 600) {
@@ -342,6 +351,7 @@ export class EditorUIShell {
         }
         this.rebuildChrome()
         this.syncState()
+        this.syncToolbarStickyFallback()
     }
 
     setError(message: string): void {
@@ -545,29 +555,323 @@ export class EditorUIShell {
     }
 
     setLayoutConstraints({
+        maxHeightMode,
         maxHeight,
         minHeight,
     }: {
+        maxHeightMode: 'default' | 'explicit' | 'none'
         maxHeight: string | null
         minHeight: string | null
     }): void {
-        this.constrained = Boolean(maxHeight)
-        if (maxHeight) {
-            this.root.style.setProperty('--editor-max-height', maxHeight)
-            this.root.setAttribute('data-constrained', 'true')
-        } else {
+        this.constrained = maxHeightMode !== 'none'
+        this.explicitMaxHeight = maxHeightMode === 'explicit' && Boolean(maxHeight)
+        if (maxHeightMode === 'none') {
             this.root.style.removeProperty('--editor-max-height')
             this.root.removeAttribute('data-constrained')
+            this.root.removeAttribute('data-explicit-max-height')
+        } else {
+            this.root.setAttribute('data-constrained', 'true')
+            if (this.explicitMaxHeight && maxHeight) {
+                this.root.style.setProperty('--editor-max-height', maxHeight)
+                this.root.setAttribute('data-explicit-max-height', 'true')
+            } else {
+                this.root.style.removeProperty('--editor-max-height')
+                this.root.removeAttribute('data-explicit-max-height')
+            }
         }
         if (minHeight) {
             this.root.style.setProperty('--editor-min-height', minHeight)
         } else {
             this.root.style.removeProperty('--editor-min-height')
         }
+        this.syncExternalHeightConstraint()
+        this.syncToolbarStickyFallback()
+    }
+
+    private syncExternalHeightConstraint(): void {
+        if (typeof getComputedStyle !== 'function' || !this.root.isConnected) return
+        const host = this.root.parentElement
+        const hostWrapper = host?.closest<HTMLElement>('[data-slot="editor-host"]') ?? null
+        const editorWrapper = host?.closest<HTMLElement>('[data-slot="editor"]') ?? null
+        const hasMaxHeight = [host, hostWrapper, editorWrapper].some((node) => {
+            if (!node) return false
+            const maxHeight = getComputedStyle(node).maxHeight
+            return Boolean(maxHeight && maxHeight !== 'none')
+        })
+
+        let hasTallerExternalHeight = false
+        if (!hasMaxHeight && !this.explicitMaxHeight && this.constrained && host && typeof window !== 'undefined') {
+            const rootFontSize = Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
+            const defaultCap = Math.min(window.innerHeight * 0.7, 42 * rootFontSize)
+            const alreadyExternal = this.root.getAttribute('data-external-constrained') === 'true'
+            if (
+                host.clientHeight > this.root.offsetHeight + 2 ||
+                (alreadyExternal && host.clientHeight > defaultCap + 2)
+            ) {
+                hasTallerExternalHeight = true
+            }
+        }
+
+        if (hasMaxHeight || hasTallerExternalHeight) {
+            this.root.setAttribute('data-external-constrained', 'true')
+        } else {
+            this.root.removeAttribute('data-external-constrained')
+        }
+    }
+
+    private findPositionedObstruction(
+        startEl: HTMLElement,
+        shellRect: DOMRect,
+        containerTop: number,
+        maxScanY: number,
+    ): number {
+        let cur: HTMLElement | null = startEl
+        while (
+            cur &&
+            cur !== document.body &&
+            cur !== document.documentElement &&
+            !cur.contains(this.root)
+        ) {
+            const style = getComputedStyle(cur)
+            if (style.position === 'fixed' || style.position === 'sticky') {
+                const rect = cur.getBoundingClientRect()
+                const overlapW =
+                    Math.min(rect.right, shellRect.right) - Math.max(rect.left, shellRect.left)
+                if (
+                    overlapW >= Math.min(shellRect.width * 0.35, 160) &&
+                    rect.height > 0 &&
+                    rect.height < window.innerHeight * 0.45 &&
+                    rect.bottom > containerTop &&
+                    rect.bottom <= maxScanY
+                ) {
+                    return rect.bottom
+                }
+            }
+            cur = cur.parentElement
+        }
+        return 0
+    }
+
+    private detectTopObstructionOffset(containerTop: number): number {
+        if (
+            typeof document === 'undefined' ||
+            typeof document.elementsFromPoint !== 'function' ||
+            typeof window === 'undefined'
+        ) {
+            return 0
+        }
+        const shellRect = this.root.getBoundingClientRect()
+        if (shellRect.width <= 0 || shellRect.bottom <= containerTop || shellRect.top >= window.innerHeight) {
+            return 0
+        }
+
+        const minX = Math.max(1, shellRect.left + 8)
+        const maxX = Math.min(window.innerWidth - 1, shellRect.right - 8)
+        if (maxX <= minX) return 0
+        const sampleXs = [
+            minX + (maxX - minX) * 0.25,
+            minX + (maxX - minX) * 0.5,
+            minX + (maxX - minX) * 0.75,
+        ]
+
+        const maxScanY = Math.min(window.innerHeight * 0.45, containerTop + 260)
+        let offsetBottom = containerTop
+
+        for (let layer = 0; layer < 4; layer += 1) {
+            const probeY = offsetBottom + 4
+            if (probeY >= maxScanY) break
+            let nextBottom = offsetBottom
+            for (const x of sampleXs) {
+                const stack = document.elementsFromPoint(x, probeY)
+                for (const el of stack) {
+                    if (
+                        !(el instanceof HTMLElement) ||
+                        el === document.documentElement ||
+                        el === document.body ||
+                        this.root.contains(el) ||
+                        el.contains(this.root)
+                    ) {
+                        continue
+                    }
+                    const bottom = this.findPositionedObstruction(el, shellRect, containerTop, maxScanY)
+                    if (bottom > nextBottom) {
+                        nextBottom = bottom
+                    }
+                }
+            }
+            if (nextBottom <= offsetBottom + 1) break
+            offsetBottom = nextBottom
+        }
+
+        return Math.max(0, Math.round(offsetBottom - containerTop))
+    }
+
+    private findToolbarStickyBlocker(): { blocked: boolean; scrollTarget: HTMLElement | Window } {
+        let blocked = false
+        let scrollTarget: HTMLElement | Window = window
+        let node: HTMLElement | null = this.root.parentElement
+
+        while (node && node !== document.body && node !== document.documentElement) {
+            const style = getComputedStyle(node)
+            const ox = style.overflowX
+            const oy = style.overflowY
+            const createsScrollBox =
+                ox === 'hidden' ||
+                ox === 'auto' ||
+                ox === 'scroll' ||
+                oy === 'hidden' ||
+                oy === 'auto' ||
+                oy === 'scroll'
+
+            if (createsScrollBox) {
+                const canScrollY =
+                    (oy === 'auto' || oy === 'scroll') && node.scrollHeight > node.clientHeight + 1
+                if (canScrollY) {
+                    scrollTarget = node
+                    break
+                }
+                blocked = true
+            }
+            node = node.parentElement
+        }
+
+        if (!blocked && document.body && document.documentElement) {
+            const docStyle = getComputedStyle(document.documentElement)
+            const bodyStyle = getComputedStyle(document.body)
+            if (
+                (docStyle.overflowX !== 'visible' || docStyle.overflowY !== 'visible') &&
+                (bodyStyle.overflowX === 'hidden' || bodyStyle.overflowY === 'hidden')
+            ) {
+                blocked = true
+            }
+        }
+
+        return { blocked, scrollTarget }
+    }
+
+    private syncToolbarStickyFallback(): void {
+        if (
+            typeof window === 'undefined' ||
+            typeof getComputedStyle !== 'function' ||
+            !this.root.isConnected ||
+            this.isScrollConstrained()
+        ) {
+            this.stopToolbarStickyFallback()
+            return
+        }
+
+        const { blocked, scrollTarget } = this.findToolbarStickyBlocker()
+        this.toolbarStickyBlocked = blocked
+
+        if (this.toolbarStickyCleanup && this.toolbarStickyTarget === scrollTarget) {
+            this.scheduleToolbarStickyUpdate()
+            return
+        }
+
+        this.stopToolbarStickyFallback()
+        this.toolbarStickyBlocked = blocked
+        this.toolbarStickyTarget = scrollTarget
+        if (blocked) {
+            this.root.setAttribute('data-toolbar-fallback', 'true')
+        }
+
+        const onScrollOrResize = () => this.scheduleToolbarStickyUpdate()
+        scrollTarget.addEventListener('scroll', onScrollOrResize, { passive: true })
+        if (scrollTarget !== window) {
+            window.addEventListener('scroll', onScrollOrResize, { passive: true })
+        }
+        window.addEventListener('resize', onScrollOrResize, { passive: true })
+
+        this.toolbarStickyCleanup = () => {
+            scrollTarget.removeEventListener('scroll', onScrollOrResize)
+            if (scrollTarget !== window) {
+                window.removeEventListener('scroll', onScrollOrResize)
+            }
+            window.removeEventListener('resize', onScrollOrResize)
+        }
+        this.updateToolbarStickyOffset()
+    }
+
+    private scheduleToolbarStickyUpdate(): void {
+        if (this.toolbarStickyRafId) return
+        this.toolbarStickyRafId = requestAnimationFrame(() => {
+            this.toolbarStickyRafId = 0
+            this.updateToolbarStickyOffset()
+        })
+    }
+
+    private updateToolbarStickyOffset(): void {
+        if (!this.root.isConnected || this.isScrollConstrained() || !this.toolbarStickyTarget) {
+            this.root.style.removeProperty('--_ed-sticky-top')
+            this.toolbarSlot.style.transform = ''
+            return
+        }
+        const containerTop =
+            this.toolbarStickyTarget instanceof Window
+                ? 0
+                : Math.max(0, this.toolbarStickyTarget.getBoundingClientRect().top)
+        const detectedTop = this.detectTopObstructionOffset(containerTop)
+        if (detectedTop > 0) {
+            this.root.style.setProperty('--_ed-sticky-top', `${detectedTop}px`)
+        } else {
+            this.root.style.removeProperty('--_ed-sticky-top')
+        }
+
+        if (!this.toolbarStickyBlocked) {
+            this.root.removeAttribute('data-toolbar-fallback')
+            this.toolbarSlot.style.transform = ''
+            return
+        }
+
+        const explicitTopRaw = getComputedStyle(this.root).getPropertyValue('--editor-toolbar-top').trim()
+        let toolbarTopOffset = detectedTop
+        if (explicitTopRaw) {
+            const parsed = Number.parseFloat(explicitTopRaw)
+            if (Number.isFinite(parsed)) {
+                if (explicitTopRaw.endsWith('rem')) {
+                    const rootFs = Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
+                    toolbarTopOffset = parsed * rootFs
+                } else {
+                    toolbarTopOffset = parsed
+                }
+            }
+        }
+        const shellStyle = getComputedStyle(this.root)
+        const borderTop = Number.parseFloat(shellStyle.borderTopWidth) || 0
+        const borderBottom = Number.parseFloat(shellStyle.borderBottomWidth) || 0
+        const shellRect = this.root.getBoundingClientRect()
+        const toolbarHeight = this.toolbarSlot.offsetHeight
+        const footerHeight = this.footerEl.offsetHeight
+        const desired = containerTop + toolbarTopOffset - (shellRect.top + borderTop)
+        const maxOffset = Math.max(
+            0,
+            shellRect.height - borderTop - borderBottom - toolbarHeight - footerHeight,
+        )
+        const clamped = Math.min(Math.max(0, desired), maxOffset)
+        this.toolbarSlot.style.transform = clamped > 0.5 ? `translate3d(0, ${clamped}px, 0)` : ''
+    }
+
+    private stopToolbarStickyFallback(): void {
+        this.toolbarStickyCleanup?.()
+        this.toolbarStickyCleanup = null
+        this.toolbarStickyTarget = null
+        this.toolbarStickyBlocked = false
+        if (this.toolbarStickyRafId) {
+            cancelAnimationFrame(this.toolbarStickyRafId)
+            this.toolbarStickyRafId = 0
+        }
+        this.root.removeAttribute('data-toolbar-fallback')
+        this.root.style.removeProperty('--_ed-sticky-top')
+        this.toolbarSlot.style.transform = ''
     }
 
     isScrollConstrained(): boolean {
-        return this.fullscreen || this.constrained
+        return (
+            this.fullscreen ||
+            this.constrained ||
+            this.root.getAttribute('data-external-constrained') === 'true' ||
+            this.canvas.scrollHeight > this.canvas.clientHeight + 1
+        )
     }
 
     isFullscreen(): boolean {
@@ -748,6 +1052,7 @@ export class EditorUIShell {
         }
 
         this.syncToolbarValues()
+        this.syncToolbarStickyFallback()
         if (this.bubbleElement.isConnected) {
             this.scheduleBubbleReposition()
         }
@@ -2061,6 +2366,7 @@ export class EditorUIShell {
             this.setFullscreen(false)
         }
         document.removeEventListener('keydown', this.onDocKeyDownBound)
+        this.stopToolbarStickyFallback()
         this.rootResizeObserver?.disconnect()
         this.rootResizeObserver = null
         if (this.sourceSyncTimer) {

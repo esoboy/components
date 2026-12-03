@@ -546,9 +546,19 @@ export class EsoboyEditorElement extends HTMLElement implements EditorMediaHost 
         return valid ? normalized : null
     }
 
+    private parseMaxHeightAttr(): { mode: 'default' | 'explicit' | 'none'; value: string | null } {
+        const raw = this.getAttribute('max-height')?.trim() ?? ''
+        if (!raw) return { mode: 'default', value: null }
+        if (raw.toLowerCase() === 'none') return { mode: 'none', value: null }
+        const value = this.parseLengthAttr('max-height')
+        return value ? { mode: 'explicit', value } : { mode: 'default', value: null }
+    }
+
     private syncLayoutConstraints(): void {
+        const { mode, value } = this.parseMaxHeightAttr()
         this.shell?.setLayoutConstraints({
-            maxHeight: this.parseLengthAttr('max-height'),
+            maxHeightMode: mode,
+            maxHeight: value,
             minHeight: this.parseLengthAttr('min-height'),
         })
     }

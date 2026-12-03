@@ -46,8 +46,19 @@ it('renders thin x-ui::editor Blade wrapper without class attributes, lets edito
         ->toContain('<esoboy-editor')
         ->toContain('id="auto-lang-editor"')
         ->not->toContain('lang=')
+        ->not->toContain('max-height=')
         ->not->toContain('data-messages=')
         ->not->toContain('aria-label=');
+
+    $unboundedHtml = Blade::render('<x-ui::editor id="unbounded-editor" max-height="none" />');
+    expect($unboundedHtml)
+        ->toContain('max-height="none"')
+        ->toContain('data-max-height="none"');
+
+    $unboundedBoolHtml = Blade::render('<x-ui::editor id="unbounded-bool-editor" :max-height="false" />');
+    expect($unboundedBoolHtml)
+        ->toContain('max-height="none"')
+        ->toContain('data-max-height="none"');
 
     $html = Blade::render(<<<'BLADE'
         <x-ui::field id="post-body" name="body" required>

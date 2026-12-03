@@ -9,7 +9,7 @@
         background-color: var(--color-surface);
         color: var(--color-foreground);
         box-shadow: var(--ui-surface-ring);
-        overflow: hidden;
+        overflow: clip;
     }
 
     [data-slot='questionnaire-header'] {
