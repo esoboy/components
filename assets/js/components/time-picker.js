@@ -103,6 +103,7 @@ export function uiTimePicker({
             this.syncParts(this.value)
             this.show()
             this._sync(true)
+            this.scrollToSelected(true)
             this.$nextTick(() => {
                 if (destroyed || !this.open) return
                 this.scrollToSelected(true)

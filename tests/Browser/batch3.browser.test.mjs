@@ -871,6 +871,29 @@ test('TimePicker supports hour/minute/second three-column selection, optional se
         )
         assert.equal(await page.locator('#tp-hms-panel [data-slot="time-column"]').count(), 3)
 
+        await page.waitForFunction(
+            () => {
+                const hour = document.querySelector(
+                    '#tp-hms-panel [data-unit="hour"] [data-slot="time-column-list"]',
+                )
+                const minute = document.querySelector(
+                    '#tp-hms-panel [data-unit="minute"] [data-slot="time-column-list"]',
+                )
+                const second = document.querySelector(
+                    '#tp-hms-panel [data-unit="second"] [data-slot="time-column-list"]',
+                )
+                return Boolean(
+                    hour &&
+                    minute &&
+                    second &&
+                    hour.scrollTop > 0 &&
+                    minute.scrollTop > 0 &&
+                    second.scrollTop > 0,
+                )
+            },
+            { timeout: 2000 },
+        )
+
         const scrollState = await page.evaluate(() => ({
             hourTop: document.querySelector(
                 '#tp-hms-panel [data-unit="hour"] [data-slot="time-column-list"]',
