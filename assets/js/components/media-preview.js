@@ -4,6 +4,7 @@ export function uiMediaPreview(config = {}) {
     const dialog = uiDialog({ open: false, modal: true, dismissible: true })
     const configuredCount = Number.isFinite(Number(config.count)) ? Number(config.count) : null
     let destroyed = false
+    let boundKeydown = null
 
     return {
         ...dialog,
@@ -17,7 +18,25 @@ export function uiMediaPreview(config = {}) {
             this.$nextTick(() => {
                 if (destroyed) return
                 this.count = this._liveCount()
+                this.$watch('open', (isOpen) => {
+                    if (destroyed) return
+                    if (isOpen) this._bindKeydown()
+                    else this._unbindKeydown()
+                })
+                if (this.open) this._bindKeydown()
             })
+        },
+
+        _bindKeydown() {
+            if (boundKeydown || typeof window === 'undefined') return
+            boundKeydown = (event) => this.onKeydown(event)
+            window.addEventListener('keydown', boundKeydown)
+        },
+
+        _unbindKeydown() {
+            if (!boundKeydown || typeof window === 'undefined') return
+            window.removeEventListener('keydown', boundKeydown)
+            boundKeydown = null
         },
 
         _mediaElements() {
@@ -78,12 +97,15 @@ export function uiMediaPreview(config = {}) {
         },
 
         onNativeClose() {
+            this._unbindKeydown()
             this._pauseActiveMedia()
             dialog.onNativeClose.call(this)
         },
 
         onKeydown(event) {
             if (!this.open || event.ctrlKey || event.metaKey || event.altKey) return
+            if (event.__uiMediaPreviewHandled) return
+            event.__uiMediaPreviewHandled = true
             const activeTag = document.activeElement?.tagName
             const inMediaControl = activeTag === 'VIDEO' || activeTag === 'AUDIO'
 
@@ -145,6 +167,7 @@ export function uiMediaPreview(config = {}) {
 
         destroy() {
             destroyed = true
+            this._unbindKeydown()
             this._pauseActiveMedia()
             dialog.destroy.call(this)
         },

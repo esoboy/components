@@ -4,6 +4,10 @@ import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } 
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { compile } from '@tailwindcss/node'
+import { uiCalendar } from '../../assets/js/components/calendar.js'
+import { uiTree } from '../../assets/js/components/tree.js'
+import { parseAnchorModifiers } from '../../assets/js/core/anchor.js'
+import { computeTopLayerPosition } from '../../assets/js/core/overlay.js'
 import { assembleProductionPackage } from '../../scripts/release.js'
 
 const root = resolve(import.meta.dirname, '../..')
@@ -273,14 +277,23 @@ test('dist/ui.js registers Alpine plugin idempotently with zero external depende
     assert.equal(typeof mod.default, 'function')
 
     const registered = []
+    const directives = []
     const fakeAlpine = {
         data(name, factory) {
             registered.push([name, factory])
+        },
+        directive(name, handler) {
+            directives.push([name, handler])
         },
     }
 
     mod.ui(fakeAlpine)
     mod.ui(fakeAlpine)
+
+    assert.deepEqual(
+        directives.map(([name]) => name),
+        ['ui-anchor'],
+    )
 
     const names = registered.map(([name]) => name)
     assert.deepEqual(names, [
@@ -652,5 +665,210 @@ test('pure-container trigger and close wrappers stay unstyled and never target n
         /\[data-slot='(?:select|icon-select)-trigger'\]\s+svg/.test(selectCss),
         false,
         'select.css must exclude [data-custom-trigger] when styling trigger SVGs',
+    )
+
+    const fieldCss = readFileSync(resolve(cssDir, 'components/field.css'), 'utf8')
+    const fieldGroupBlock = fieldCss.match(/\[data-slot='field-group'\][^{]*\{[^}]*\}/)
+    assert.ok(fieldGroupBlock, 'field.css must style field-group')
+    assert.equal(
+        /container-type\s*:/.test(fieldGroupBlock[0]),
+        false,
+        'field-group must not declare unused container-type (creates a containing block for fixed ancestors)',
+    )
+})
+
+test('popover Blade templates avoid x-anchor and computeTopLayerPosition handles placements, flip, shift, and RTL', () => {
+    const viewsDir = resolve(root, 'resources/views/components')
+    const walk = (dir) => {
+        const files = []
+        for (const entry of readdirSync(dir)) {
+            const full = join(dir, entry)
+            if (statSync(full).isDirectory()) files.push(...walk(full))
+            else if (entry.endsWith('.blade.php')) files.push(full)
+        }
+        return files
+    }
+    for (const file of walk(viewsDir)) {
+        const content = readFileSync(file, 'utf8')
+        assert.equal(
+            content.includes('x-anchor'),
+            false,
+            `${file} must use uiPopover Top-Layer data-side/data-align/data-offset instead of x-anchor`,
+        )
+    }
+
+    const viewport = { width: 1280, height: 800 }
+    const trigger = { left: 284, top: 469, right: 524, bottom: 505, width: 240, height: 36 }
+    const panel = { width: 240, height: 180 }
+
+    assert.deepEqual(
+        computeTopLayerPosition(trigger, panel, viewport, {
+            side: 'bottom',
+            align: 'start',
+            offset: 6,
+        }),
+        { x: 284, y: 511, side: 'bottom' },
+    )
+
+    assert.deepEqual(
+        computeTopLayerPosition(trigger, { width: 120, height: 40 }, viewport, {
+            side: 'top',
+            align: 'center',
+            offset: 6,
+        }),
+        { x: 344, y: 423, side: 'top' },
+    )
+    assert.deepEqual(
+        computeTopLayerPosition(trigger, { width: 120, height: 40 }, viewport, {
+            side: 'bottom',
+            align: 'end',
+            offset: 8,
+        }),
+        { x: 404, y: 513, side: 'bottom' },
+    )
+
+    const lowTrigger = { left: 100, top: 720, right: 300, bottom: 756, width: 200, height: 36 }
+    assert.deepEqual(
+        computeTopLayerPosition(lowTrigger, { width: 200, height: 220 }, viewport, {
+            side: 'bottom',
+            align: 'start',
+            offset: 6,
+        }),
+        { x: 100, y: 494, side: 'top' },
+    )
+
+    const rightTrigger = { left: 1120, top: 200, right: 1260, bottom: 236, width: 140, height: 36 }
+    assert.deepEqual(
+        computeTopLayerPosition(rightTrigger, { width: 180, height: 120 }, viewport, {
+            side: 'right',
+            align: 'start',
+            offset: 4,
+        }),
+        { x: 936, y: 200, side: 'left' },
+    )
+
+    assert.deepEqual(
+        computeTopLayerPosition(rightTrigger, { width: 240, height: 100 }, viewport, {
+            side: 'bottom',
+            align: 'start',
+            offset: 6,
+        }),
+        { x: 1032, y: 242, side: 'bottom' },
+    )
+
+    assert.deepEqual(
+        computeTopLayerPosition(trigger, { width: 120, height: 40 }, viewport, {
+            side: 'bottom',
+            align: 'start',
+            offset: 6,
+            rtl: true,
+        }),
+        { x: 404, y: 511, side: 'bottom' },
+    )
+
+    assert.deepEqual(
+        computeTopLayerPosition(lowTrigger, { width: 200, height: 220 }, viewport, {
+            side: 'bottom',
+            align: 'start',
+            offset: 6,
+            allowFlip: false,
+        }),
+        { x: 100, y: 762, side: 'bottom' },
+    )
+
+    assert.deepEqual(parseAnchorModifiers(['bottom-start', 'offset', '10', 'fixed']), {
+        side: 'bottom',
+        align: 'start',
+        offset: 10,
+        allowFlip: true,
+        unstyled: false,
+    })
+    assert.deepEqual(parseAnchorModifiers(['top-end', 'noflip', 'no-style']), {
+        side: 'top',
+        align: 'end',
+        offset: 6,
+        allowFlip: false,
+        unstyled: true,
+    })
+
+    for (const rel of [
+        'tooltip/index.blade.php',
+        'hover-card/index.blade.php',
+        'media-preview.blade.php',
+    ]) {
+        const tpl = readFileSync(resolve(viewsDir, rel), 'utf8')
+        assert.equal(
+            /x-on:keydown[^=]*\.window/.test(tpl),
+            false,
+            `${rel} must not statically register per-instance window keydown listeners`,
+        )
+    }
+})
+
+test('uiCalendar caches days/weeks/activeDayIso and lazily mounts popover grids; uiTree computes O(N) selection and filter sets accurately', () => {
+    const picker = uiCalendar({ value: '2026-05-15', popover: true })
+    picker.$root = { matches: () => false }
+    assert.equal(picker.panelMounted, false)
+    assert.deepEqual(picker.weeks, [])
+    picker.panelMounted = true
+    const firstDays = picker.days
+    const secondDays = picker.days
+    assert.equal(firstDays, secondDays, 'uiCalendar.days must reuse cached array for same month')
+    assert.equal(picker.weeks.length, 6)
+    assert.equal(picker.activeDayIso, '2026-05-15')
+    assert.equal(picker.dayTabIndex({ iso: '2026-05-15', disabled: false }), 0)
+    assert.equal(picker.dayTabIndex({ iso: '2026-05-16', disabled: false }), -1)
+
+    const tree = uiTree({
+        checkable: true,
+        multiple: true,
+        cascade: true,
+        value: ['leaf-1'],
+        nodes: {
+            root: {
+                value: 'root',
+                label: 'Engineering',
+                parent: null,
+                children: ['sub', 'leaf-3'],
+            },
+            sub: {
+                value: 'sub',
+                label: 'Frontend',
+                parent: 'root',
+                children: ['leaf-1', 'leaf-2'],
+            },
+            'leaf-1': { value: 'leaf-1', label: 'Alpine', parent: 'sub', children: [] },
+            'leaf-2': { value: 'leaf-2', label: 'Tailwind', parent: 'sub', children: [] },
+            'leaf-3': {
+                value: 'leaf-3',
+                label: 'Laravel',
+                parent: 'root',
+                children: [],
+                disabled: true,
+            },
+        },
+    })
+
+    assert.equal(tree.isSelected('leaf-1'), true)
+    assert.equal(tree.isSelected('leaf-2'), false)
+    assert.equal(tree.isIndeterminate('sub'), true)
+    assert.equal(tree.isIndeterminate('root'), true)
+    assert.equal(tree.isIndeterminate('leaf-1'), false)
+
+    tree.query = 'tail'
+    assert.equal(tree.matchesFilter('leaf-2'), true)
+    assert.equal(tree.matchesFilter('sub'), true)
+    assert.equal(tree.matchesFilter('root'), true)
+    assert.equal(tree.matchesFilter('leaf-1'), false)
+    assert.equal(tree.visibleNodeCount, 3)
+
+    const treeNodeTpl = readFileSync(
+        resolve(root, 'resources/views/partials/tree-node.blade.php'),
+        'utf8',
+    )
+    assert.equal(
+        treeNodeTpl.includes('@if ($hasChildren) x-effect="$el.indeterminate = isIndeterminate('),
+        true,
+        'tree-node partial must only attach indeterminate x-effect to non-leaf nodes',
     )
 })

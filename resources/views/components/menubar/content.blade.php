@@ -4,7 +4,9 @@
     popover="auto"
     role="menu"
     tabindex="-1"
-    x-anchor.bottom-start.offset.8.fixed="$refs.trigger"
+    data-side="bottom"
+    data-align="start"
+    data-offset="8"
     x-on:toggle="onToggle($event)"
     x-on:keydown="onMenuKeydown($event)"
     {{ $attributes->merge(['data-slot' => 'menubar-content']) }}

@@ -13,6 +13,7 @@ export function uiTour(config = {}) {
     let destroyed = false
     let returnFocusEl = null
     let started = false
+    let listenersBound = false
 
     return {
         open: Boolean(config.open),
@@ -48,20 +49,20 @@ export function uiTour(config = {}) {
                     this.prev()
                 }
             }
-            window.addEventListener('resize', this._onReposition)
-            window.addEventListener('scroll', this._onReposition, true)
-            window.addEventListener('keydown', this._onKeydown)
-
             this.$watch('open', (next) => {
                 if (destroyed) return
                 if (next) {
+                    this._bindWindowListeners()
                     if (!started) this.start(this.index)
-                } else if (started) {
-                    started = false
-                    this.hasTarget = false
-                    this.spotlightStyle = ''
-                    this.cardStyle = ''
-                    this._restoreFocus()
+                } else {
+                    this._unbindWindowListeners()
+                    if (started) {
+                        started = false
+                        this.hasTarget = false
+                        this.spotlightStyle = ''
+                        this.cardStyle = ''
+                        this._restoreFocus()
+                    }
                 }
             })
 
@@ -70,11 +71,25 @@ export function uiTour(config = {}) {
             })
         },
 
-        destroy() {
-            destroyed = true
+        _bindWindowListeners() {
+            if (listenersBound || typeof window === 'undefined') return
+            listenersBound = true
+            window.addEventListener('resize', this._onReposition, { passive: true })
+            window.addEventListener('scroll', this._onReposition, { capture: true, passive: true })
+            window.addEventListener('keydown', this._onKeydown)
+        },
+
+        _unbindWindowListeners() {
+            if (!listenersBound || typeof window === 'undefined') return
+            listenersBound = false
             window.removeEventListener('resize', this._onReposition)
             window.removeEventListener('scroll', this._onReposition, true)
             window.removeEventListener('keydown', this._onKeydown)
+        },
+
+        destroy() {
+            destroyed = true
+            this._unbindWindowListeners()
             returnFocusEl = null
         },
 
@@ -130,6 +145,7 @@ export function uiTour(config = {}) {
             )
             this._syncTargetFlag()
             started = true
+            this._bindWindowListeners()
             this.open = true
             this.$nextTick(() => {
                 if (!destroyed && this.open) this._position({ scroll: true })
@@ -159,6 +175,7 @@ export function uiTour(config = {}) {
 
         skip() {
             started = false
+            this._unbindWindowListeners()
             this.open = false
             this.hasTarget = false
             this.spotlightStyle = ''
@@ -169,6 +186,7 @@ export function uiTour(config = {}) {
 
         finish() {
             started = false
+            this._unbindWindowListeners()
             this.open = false
             this.hasTarget = false
             this.spotlightStyle = ''

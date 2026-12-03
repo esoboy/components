@@ -68,22 +68,28 @@ export function uiFileUpload(config = {}) {
                 focusTarget: () => this.$refs.dropzone,
                 message: this.messages.required ?? '',
             })
-            if (typeof window !== 'undefined') {
-                onWindowDragReset = () => {
-                    dragDepth = 0
-                    this.dragging = false
-                }
-                window.addEventListener('dragend', onWindowDragReset)
-                window.addEventListener('drop', onWindowDragReset)
+        },
+
+        _bindDragReset() {
+            if (onWindowDragReset || typeof window === 'undefined') return
+            onWindowDragReset = () => {
+                dragDepth = 0
+                this.dragging = false
+                this._unbindDragReset()
             }
+            window.addEventListener('dragend', onWindowDragReset)
+            window.addEventListener('drop', onWindowDragReset)
+        },
+
+        _unbindDragReset() {
+            if (!onWindowDragReset || typeof window === 'undefined') return
+            window.removeEventListener('dragend', onWindowDragReset)
+            window.removeEventListener('drop', onWindowDragReset)
+            onWindowDragReset = null
         },
 
         destroy() {
-            if (typeof window !== 'undefined' && onWindowDragReset) {
-                window.removeEventListener('dragend', onWindowDragReset)
-                window.removeEventListener('drop', onWindowDragReset)
-                onWindowDragReset = null
-            }
+            this._unbindDragReset()
             this._revokeAll()
             validator?.destroy()
         },
@@ -138,21 +144,27 @@ export function uiFileUpload(config = {}) {
             if (this._isDisabled()) return
             dragDepth += 1
             this.dragging = true
+            this._bindDragReset()
         },
 
         onDragOver() {
             if (this._isDisabled()) return
             this.dragging = true
+            this._bindDragReset()
         },
 
         onDragLeave() {
             dragDepth = Math.max(0, dragDepth - 1)
-            if (dragDepth === 0) this.dragging = false
+            if (dragDepth === 0) {
+                this.dragging = false
+                this._unbindDragReset()
+            }
         },
 
         onDrop(event) {
             dragDepth = 0
             this.dragging = false
+            this._unbindDragReset()
             if (this._isDisabled()) return
             const dropped = Array.from(event.dataTransfer?.files ?? [])
             if (!dropped.length) return

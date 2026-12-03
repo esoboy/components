@@ -19,8 +19,9 @@ export function uiSelect({
     displayValue = '',
 } = {}) {
     let destroyed = false
-    let cleanupChipsResize = () => {}
+    let cleanupChipsResize = null
     let lastChipsWidth = -1
+    let fontsHooked = false
     const popover = uiPopover()
     const selection = uiSelection({
         value,
@@ -51,25 +52,43 @@ export function uiSelect({
                 if (destroyed) return
                 this.syncIconPreview()
                 this.updateVisibleChips()
+                this._syncChipsObserver()
                 this.$watch('value', () => {
                     this.syncIconPreview()
+                    this._syncChipsObserver()
                     this.$nextTick(() => this.updateVisibleChips())
                 })
-                if (this.multiple && this.$refs.chips) {
-                    cleanupChipsResize = observeElementResize(this.$refs.chips, () => {
-                        if (destroyed) return
-                        const width = Math.round(this.$refs.chips.clientWidth)
-                        if (width === lastChipsWidth) return
-                        lastChipsWidth = width
-                        this.updateVisibleChips()
-                    })
+            })
+        },
+
+        _syncChipsObserver() {
+            if (destroyed || !this.multiple || !this.$refs.chips) {
+                cleanupChipsResize?.()
+                cleanupChipsResize = null
+                return
+            }
+            const needsObserver = this.selectedValues().length > 1
+            if (needsObserver && !cleanupChipsResize) {
+                cleanupChipsResize = observeElementResize(this.$refs.chips, () => {
+                    if (destroyed) return
+                    const width = Math.round(this.$refs.chips.clientWidth)
+                    if (width === lastChipsWidth) return
+                    lastChipsWidth = width
+                    this.updateVisibleChips()
+                })
+                if (!fontsHooked) {
+                    fontsHooked = true
                     document.fonts?.ready?.then(() => {
                         if (!destroyed && this.multiple && this.selectedValues().length > 1) {
                             this.updateVisibleChips()
                         }
                     })
                 }
-            })
+            } else if (!needsObserver && cleanupChipsResize) {
+                cleanupChipsResize()
+                cleanupChipsResize = null
+                lastChipsWidth = -1
+            }
         },
 
         visibleSelectedValues() {
@@ -399,7 +418,8 @@ export function uiSelect({
 
         destroy() {
             destroyed = true
-            cleanupChipsResize()
+            cleanupChipsResize?.()
+            cleanupChipsResize = null
             selection.destroy.call(this)
             popover.destroy.call(this)
         },

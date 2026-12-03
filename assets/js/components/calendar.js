@@ -42,9 +42,19 @@ export function uiCalendar({
     const overlay = popover ? uiPopover() : null
     let validator = null
     let destroyed = false
+    let daysCache = { key: null, days: [], weeks: [] }
+    let activeDayCache = { key: null, iso: '' }
 
     return {
         ...(overlay ?? {}),
+        ...(overlay
+            ? {
+                  show() {
+                      if (!this.panelMounted) this.panelMounted = true
+                      overlay.show.call(this)
+                  },
+              }
+            : {}),
         value: cloneInitial(value),
         mode,
         min: min || null,
@@ -54,6 +64,7 @@ export function uiCalendar({
         withSeconds: Boolean(withSeconds),
         disabled: Boolean(disabled),
         required: Boolean(required),
+        panelMounted: !popover,
         viewYear: seed ? seed.year : now.getFullYear(),
         viewMonth: seed ? seed.month : now.getMonth(),
         focusedIso: '',
@@ -97,13 +108,16 @@ export function uiCalendar({
                 if (!destroyed) syncFromValue(this.value)
             })
             this.$watch('value', (next) => syncFromValue(next))
-            if (overlay && this.withTime) {
+            if (overlay) {
                 this.$watch('open', (isOpen) => {
                     if (isOpen) {
-                        syncFromValue(this.value)
-                        this.$nextTick(() => {
-                            if (!destroyed) this.scrollTimeColumns(true)
-                        })
+                        if (!this.panelMounted) this.panelMounted = true
+                        if (this.withTime) {
+                            syncFromValue(this.value)
+                            this.$nextTick(() => {
+                                if (!destroyed) this.scrollTimeColumns(true)
+                            })
+                        }
                     }
                 })
             }
@@ -119,6 +133,11 @@ export function uiCalendar({
 
         get days() {
             const today = getTodayIso()
+            const cacheKey = `${this.viewYear}|${this.viewMonth}|${this.weekStartsOn}|${this.min ?? ''}|${this.max ?? ''}|${today}`
+            if (daysCache.key === cacheKey) {
+                return daysCache.days
+            }
+
             const firstOfMonth = new Date(this.viewYear, this.viewMonth, 1)
             const startOffset = (firstOfMonth.getDay() - this.weekStartsOn + 7) % 7
             const gridStart = new Date(this.viewYear, this.viewMonth, 1 - startOffset)
@@ -143,29 +162,47 @@ export function uiCalendar({
                     disabled: this.isDateDisabled(iso),
                 })
             }
+
+            const rows = []
+            for (let i = 0; i < cells.length; i += 7) {
+                rows.push(cells.slice(i, i + 7))
+            }
+
+            daysCache = { key: cacheKey, days: cells, weeks: rows }
             return cells
         },
 
         get weeks() {
-            const all = this.days
-            const rows = []
-            for (let i = 0; i < all.length; i += 7) {
-                rows.push(all.slice(i, i + 7))
-            }
-            return rows
+            if (!this.panelMounted) return []
+            void this.days
+            return daysCache.weeks
         },
 
-        dayTabIndex(cell) {
-            if (!cell || cell.disabled || this._isDisabled()) return -1
+        get activeDayIso() {
             const all = this.days
+            const val = this.value
+            const valKey = Array.isArray(val) ? val.join('\u001F') : String(val ?? '')
+            const cacheKey = `${daysCache.key}|${this.focusedIso}|${valKey}`
+            if (activeDayCache.key === cacheKey) {
+                return activeDayCache.iso
+            }
+
             const active =
                 (this.focusedIso &&
                     all.find((c) => c.iso === this.focusedIso && !c.disabled)?.iso) ||
                 all.find((c) => this.isSelected(c.iso) && !c.disabled)?.iso ||
                 all.find((c) => c.today && !c.outside && !c.disabled)?.iso ||
                 all.find((c) => !c.outside && !c.disabled)?.iso ||
-                all.find((c) => !c.disabled)?.iso
-            return cell.iso === active ? 0 : -1
+                all.find((c) => !c.disabled)?.iso ||
+                ''
+
+            activeDayCache = { key: cacheKey, iso: active }
+            return active
+        },
+
+        dayTabIndex(cell) {
+            if (!cell || cell.disabled || this._isDisabled()) return -1
+            return cell.iso === this.activeDayIso ? 0 : -1
         },
 
         onGridKeydown(event, iso) {

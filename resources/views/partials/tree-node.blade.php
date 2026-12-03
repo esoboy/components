@@ -45,7 +45,7 @@
                     data-slot="checkbox"
                     data-size="sm"
                     x-bind:checked="isSelected({{ $nodeIdJs }})"
-                    x-effect="$el.indeterminate = isIndeterminate({{ $nodeIdJs }})"
+                    @if ($hasChildren) x-effect="$el.indeterminate = isIndeterminate({{ $nodeIdJs }})" @endif
                     x-on:click.stop="select({{ $nodeIdJs }})"
                     x-on:change.stop
                     @if ($nodeDisabled) disabled @endif

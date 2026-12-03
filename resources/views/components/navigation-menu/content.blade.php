@@ -2,7 +2,9 @@
 <div
     x-ref="panel"
     popover="auto"
-    x-anchor.bottom-start.offset.8.fixed="$refs.trigger"
+    data-side="bottom"
+    data-align="start"
+    data-offset="8"
     x-on:toggle="onToggle($event)"
     x-on:pointerenter="show()"
     x-on:pointerleave="scheduleClose()"

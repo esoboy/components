@@ -69,8 +69,7 @@ export function uiCarousel(config = {}) {
             )
         },
 
-        _slideOffset(viewport, slide) {
-            const vpRect = viewport.getBoundingClientRect()
+        _slideOffset(viewport, slide, vpRect = viewport.getBoundingClientRect()) {
             const slideRect = slide.getBoundingClientRect()
             if (this.orientation === 'vertical') {
                 return slideRect.top - vpRect.top + viewport.scrollTop
@@ -97,10 +96,11 @@ export function uiCarousel(config = {}) {
             }
 
             const pos = this.orientation === 'vertical' ? viewport.scrollTop : viewport.scrollLeft
+            const vpRect = viewport.getBoundingClientRect()
             let closest = 0
             let bestDist = Infinity
             slides.forEach((slide, i) => {
-                const offset = this._slideOffset(viewport, slide)
+                const offset = this._slideOffset(viewport, slide, vpRect)
                 const dist = Math.abs(offset - pos)
                 if (dist < bestDist) {
                     bestDist = dist

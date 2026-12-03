@@ -88,7 +88,7 @@ it('renders Group 2A modal dialogs, alert dialogs, sheets, and drawers with wire
         ->and($centered)->not->toContain('class=');
 });
 
-it('renders Group 2B popovers, tooltips, hover-cards, and menus with native Popover API and x-anchor.fixed', function (): void {
+it('renders Group 2B popovers, tooltips, hover-cards, and menus with native Popover API and Top-Layer anchor attributes', function (): void {
     $html = Blade::render(<<<'BLADE'
         <x-ui::popover>
             <x-ui::popover.trigger><x-ui::button>Pop</x-ui::button></x-ui::popover.trigger>
@@ -159,8 +159,13 @@ it('renders Group 2B popovers, tooltips, hover-cards, and menus with native Popo
     BLADE);
 
     expect($html)
-        ->toContain('x-anchor.bottom-start.offset.8.fixed="$refs.trigger"')
-        ->toContain('x-anchor.top.offset.6.fixed="$refs.trigger"')
+        ->toContain('data-side="bottom"')
+        ->toContain('data-align="start"')
+        ->toContain('data-offset="8"')
+        ->toContain('data-side="top"')
+        ->toContain('data-align="center"')
+        ->toContain('data-offset="6"')
+        ->not->toContain('x-anchor')
         ->toContain('popover="auto"')
         ->toContain('popover="manual"')
         ->toContain('role="tooltip"')

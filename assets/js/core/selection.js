@@ -30,6 +30,7 @@ export function uiSelection({
     let validator = null
     let emitter = null
     let destroyed = false
+    let optionsDirty = true
     const typeahead = createTypeahead()
 
     const highlight = createHighlightMethods({
@@ -59,8 +60,14 @@ export function uiSelection({
 
             this.$nextTick(() => {
                 if (destroyed) return
-                this.syncLabels()
-                this.filterOptions()
+                const isClosedPopover = this.open === false
+                if (!isClosedPopover || (this.selectedValues().length > 0 && !this.displayValue)) {
+                    this.syncLabels()
+                }
+                if (!isClosedPopover) {
+                    this.filterOptions()
+                    optionsDirty = false
+                }
                 validator = attachStepValidation(this, {
                     required: this.required,
                     isEmpty: () => this.selectedValues().length === 0,
@@ -69,10 +76,26 @@ export function uiSelection({
                 const listEl = this.$refs.list ?? this.$root
                 cleanupObserver = observeListMutations(listEl, () => {
                     if (destroyed) return
-                    this.syncLabels()
-                    this.filterOptions()
+                    const closed = this.open === false
+                    if (!closed || (this.selectedValues().length > 0 && !this.displayValue)) {
+                        this.syncLabels()
+                    }
+                    if (closed) {
+                        optionsDirty = true
+                    } else {
+                        this.filterOptions()
+                        optionsDirty = false
+                    }
                     onOptionsMutated?.call(this)
                 })
+                if (typeof this.open === 'boolean') {
+                    this.$watch('open', (isOpen) => {
+                        if (destroyed || !isOpen || !optionsDirty) return
+                        this.syncLabels()
+                        this.filterOptions()
+                        optionsDirty = false
+                    })
+                }
                 this.$watch('query', (term) => this.onQueryChange(term))
                 this.$watch('value', () => {
                     this.displayValue = ''
@@ -204,6 +227,7 @@ export function uiSelection({
                 separatorSelector,
             })
 
+            optionsDirty = false
             this.syncHighlight({ preferSelected: !needle })
         },
 

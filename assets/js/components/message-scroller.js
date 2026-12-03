@@ -5,6 +5,8 @@ export function uiMessageScroller(config = {}) {
     let cleanupResize = () => {}
     let viewportEl = null
     let onViewportKeydown = null
+    let mutationRaf = null
+    let pendingAddedContent = false
 
     return {
         threshold: Number(config.threshold ?? 48),
@@ -39,18 +41,14 @@ export function uiMessageScroller(config = {}) {
                 viewport.addEventListener('keydown', onViewportKeydown)
 
                 if (typeof MutationObserver !== 'undefined') {
-                    this._observer = new MutationObserver((mutations) => {
-                        if (destroyed) return
+                    const flushMutation = () => {
+                        mutationRaf = null
+                        if (destroyed || !viewport.isConnected) return
+                        const addedContent = pendingAddedContent
+                        pendingAddedContent = false
                         const prevHeight = this._lastScrollHeight
                         const nextHeight = viewport.scrollHeight
                         this._lastScrollHeight = nextHeight
-                        const addedContent = mutations.some((m) =>
-                            Array.from(m.addedNodes).some(
-                                (n) =>
-                                    n.nodeType === 1 ||
-                                    (n.nodeType === 3 && n.textContent.trim() !== ''),
-                            ),
-                        )
 
                         if (this.autoScroll && (this.atBottom || this._scrollingToBottom)) {
                             this.scrollToBottom('instant')
@@ -59,6 +57,25 @@ export function uiMessageScroller(config = {}) {
                                 this.hasNew = true
                             }
                             this.measure()
+                        }
+                    }
+
+                    this._observer = new MutationObserver((mutations) => {
+                        if (destroyed) return
+                        if (
+                            !pendingAddedContent &&
+                            mutations.some((m) =>
+                                Array.from(m.addedNodes).some(
+                                    (n) =>
+                                        n.nodeType === 1 ||
+                                        (n.nodeType === 3 && n.textContent.trim() !== ''),
+                                ),
+                            )
+                        ) {
+                            pendingAddedContent = true
+                        }
+                        if (mutationRaf === null) {
+                            mutationRaf = requestAnimationFrame(flushMutation)
                         }
                     })
                     this._observer.observe(viewport, {
@@ -83,6 +100,10 @@ export function uiMessageScroller(config = {}) {
         destroy() {
             destroyed = true
             clearTimeout(this._scrollTimer)
+            if (mutationRaf !== null) {
+                cancelAnimationFrame(mutationRaf)
+                mutationRaf = null
+            }
             this._observer?.disconnect()
             this._observer = null
             cleanupResize()

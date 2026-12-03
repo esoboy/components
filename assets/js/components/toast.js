@@ -109,6 +109,7 @@ export function uiToaster({
     let onDocumentPointerDown = null
     let onToasterPointerMove = null
     let onWindowResize = null
+    let globalListenersBound = false
 
     return {
         items: [],
@@ -129,6 +130,41 @@ export function uiToaster({
         init() {
             toasters.set(toasterMeta.id, toasterMeta)
             rootEl = this.$el
+
+            if (rootEl) {
+                onToasterPointerMove = (event) => {
+                    if (destroyed) return
+                    if (event?.pointerType) lastPointerType = event.pointerType
+                    if (event?.pointerType === 'touch' || this.hovered) return
+                    if (this.activeItems().length === 0) return
+                    this.onToasterEnter(event)
+                }
+                rootEl.addEventListener('pointermove', onToasterPointerMove, { passive: true })
+            }
+
+            if (typeof window !== 'undefined') {
+                if (Array.isArray(initialCommands) && initialCommands.length > 0) {
+                    const replay = () => {
+                        if (destroyed) return
+                        for (const cmd of initialCommands) {
+                            if (!cmd || typeof cmd.event !== 'string') continue
+                            window.dispatchEvent(
+                                new CustomEvent(cmd.event, { detail: cmd.detail ?? {} }),
+                            )
+                        }
+                    }
+                    if (typeof this.$nextTick === 'function') {
+                        this.$nextTick(replay)
+                    } else {
+                        queueMicrotask(replay)
+                    }
+                }
+            }
+        },
+
+        _bindGlobalListeners() {
+            if (globalListenersBound || destroyed) return
+            globalListenersBound = true
 
             if (typeof document !== 'undefined') {
                 onVisibilityChange = () => {
@@ -152,17 +188,6 @@ export function uiToaster({
                 document.addEventListener('pointerdown', onDocumentPointerDown)
             }
 
-            if (rootEl) {
-                onToasterPointerMove = (event) => {
-                    if (destroyed) return
-                    if (event?.pointerType) lastPointerType = event.pointerType
-                    if (event?.pointerType === 'touch' || this.hovered) return
-                    if (this.activeItems().length === 0) return
-                    this.onToasterEnter(event)
-                }
-                rootEl.addEventListener('pointermove', onToasterPointerMove, { passive: true })
-            }
-
             if (typeof window !== 'undefined') {
                 onWindowResize = () => {
                     if (destroyed || resizeRaf !== null) return
@@ -175,23 +200,30 @@ export function uiToaster({
                     })
                 }
                 window.addEventListener('resize', onWindowResize, { passive: true })
+            }
+        },
 
-                if (Array.isArray(initialCommands) && initialCommands.length > 0) {
-                    const replay = () => {
-                        if (destroyed) return
-                        for (const cmd of initialCommands) {
-                            if (!cmd || typeof cmd.event !== 'string') continue
-                            window.dispatchEvent(
-                                new CustomEvent(cmd.event, { detail: cmd.detail ?? {} }),
-                            )
-                        }
-                    }
-                    if (typeof this.$nextTick === 'function') {
-                        this.$nextTick(replay)
-                    } else {
-                        queueMicrotask(replay)
-                    }
+        _unbindGlobalListeners() {
+            if (!globalListenersBound) return
+            globalListenersBound = false
+
+            if (resizeRaf !== null) {
+                cancelAnimationFrame(resizeRaf)
+                resizeRaf = null
+            }
+            if (typeof document !== 'undefined') {
+                if (onVisibilityChange) {
+                    document.removeEventListener('visibilitychange', onVisibilityChange)
+                    onVisibilityChange = null
                 }
+                if (onDocumentPointerDown) {
+                    document.removeEventListener('pointerdown', onDocumentPointerDown)
+                    onDocumentPointerDown = null
+                }
+            }
+            if (typeof window !== 'undefined' && onWindowResize) {
+                window.removeEventListener('resize', onWindowResize)
+                onWindowResize = null
             }
         },
 
@@ -362,6 +394,7 @@ export function uiToaster({
             }
 
             this.items = [item, ...this.items]
+            this._bindGlobalListeners()
             this.enforceMax()
             this.resetTimer(item)
             return id
@@ -868,6 +901,7 @@ export function uiToaster({
             }
             if (this.items.length === 0) {
                 lastToasterHeight = 0
+                this._unbindGlobalListeners()
             }
         },
 
@@ -918,6 +952,7 @@ export function uiToaster({
             this.touchedExpand = false
             lastToasterHeight = 0
             drag = null
+            this._unbindGlobalListeners()
         },
 
         clearTimer(id) {
@@ -931,25 +966,12 @@ export function uiToaster({
         destroy() {
             destroyed = true
             toasters.delete(toasterMeta.id)
-            if (typeof document !== 'undefined') {
-                if (onVisibilityChange) {
-                    document.removeEventListener('visibilitychange', onVisibilityChange)
-                    onVisibilityChange = null
-                }
-                if (onDocumentPointerDown) {
-                    document.removeEventListener('pointerdown', onDocumentPointerDown)
-                    onDocumentPointerDown = null
-                }
-            }
+            this._unbindGlobalListeners()
             if (rootEl && onToasterPointerMove) {
                 rootEl.removeEventListener('pointermove', onToasterPointerMove)
                 onToasterPointerMove = null
             }
             rootEl = null
-            if (typeof window !== 'undefined' && onWindowResize) {
-                window.removeEventListener('resize', onWindowResize)
-                onWindowResize = null
-            }
             this.clear()
         },
     }

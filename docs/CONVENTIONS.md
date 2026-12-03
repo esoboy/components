@@ -74,7 +74,7 @@
   - `QrCode` 基于 `bacon/bacon-qr-code` 服务端生成 SVG；`RichText` 与 `Editor` 坚持零服务端内容处理职责。
   - `MediaPreview` 接受结构化 `:items`（或 `src`），并在 Blade 服务端按文件类型直接渲染 `<img>`/`<video>`/`<audio>` 节点，不将 PHP 文件列表传给 Alpine 判断。
   - 树形/选项结构化组件统一 `:options`（不使用 `:nodes`），时间组件统一 `with-seconds`（不使用 `seconds`）。
-- **弹层与 Livewire Morph 保护**：所有 `<dialog>` 壳层在根标签声明 `wire:ignore.self` 以避免 Livewire Morph 剥离原生 `open` 属性（内部内容正常 Morph）；所有 `[popover][data-slot]` 依赖 `base.css` 重置浏览器居中 UA 样式，并统一使用 Livewire 4 内置 `x-anchor.*.fixed`（`fixed` 策略匹配 top-layer 视口坐标系）确保滚动页面下的精确定位。
+- **弹层与 Livewire Morph 保护**：所有 `<dialog>` 壳层在根标签声明 `wire:ignore.self` 以避免 Livewire Morph 剥离原生 `open` 属性（内部内容正常 Morph）；所有 `[popover][data-slot]` 依赖 `base.css` 重置浏览器居中 UA 样式，并统一由 `assets/js/core/anchor.js` 的模块级单例调度器（供 `uiPopover` 读取 `data-side` / `data-align` / `data-offset` / `data-anchor` 与独立 Alpine 插件指令 `x-ui-anchor` 共享）按需基于视口坐标计算 Top Layer `position: fixed` 位置（含自动翻转、视口边缘平移、RTL 对齐与单帧 rAF 读写批处理），既避免 `@alpinejs/anchor` 底层 Floating UI 将带 `container-type` / `transform` / `filter` / `backdrop-filter` / `contain` 的祖先误判为 Top Layer 包含块而偏移，又保证关闭态 **0 滚动/缩放监听、0 `ResizeObserver`、0 `IntersectionObserver`**；手动浮层（`Tooltip` / `HoverCard`）通过 `overlay.js` 共享单一 `window` Escape 监听，禁止在高频重复弹层模板上静态挂载 `.window` 监听。
 - **无全局配置文件**：不提供 `config/ui.php`。
 
 ## 4. Blade、CSS 与 Alpine 编写红线

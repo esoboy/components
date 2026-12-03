@@ -113,6 +113,7 @@ export function uiDataTable(config = {}) {
     let defaultHidden = []
     let cleanupBodyObserver = () => {}
     let cleanupScrollResize = () => {}
+    let scrollRaf = null
     let destroyed = false
     let pendingShift = false
 
@@ -136,15 +137,21 @@ export function uiDataTable(config = {}) {
                 this.discoverColumns(true)
                 this.refreshPageRows()
                 this.applyColumnLayout()
-                this.onScroll()
+                this._syncScrollEdges()
 
                 const tbody = this.$refs.tbody || rootEl?.querySelector('tbody')
                 if (tbody && typeof MutationObserver !== 'undefined') {
+                    let bodyScheduled = false
                     const observer = new MutationObserver(() => {
-                        if (destroyed) return
-                        this.refreshPageRows()
-                        this.applyColumnLayout()
-                        this.onScroll()
+                        if (destroyed || bodyScheduled) return
+                        bodyScheduled = true
+                        queueMicrotask(() => {
+                            bodyScheduled = false
+                            if (destroyed) return
+                            this.refreshPageRows()
+                            this.applyColumnLayout()
+                            this._syncScrollEdges()
+                        })
                     })
                     observer.observe(tbody, { childList: true })
                     cleanupBodyObserver = () => observer.disconnect()
@@ -160,6 +167,10 @@ export function uiDataTable(config = {}) {
 
         destroy() {
             destroyed = true
+            if (scrollRaf !== null) {
+                cancelAnimationFrame(scrollRaf)
+                scrollRaf = null
+            }
             cleanupBodyObserver()
             cleanupScrollResize()
         },
@@ -179,16 +190,16 @@ export function uiDataTable(config = {}) {
 
         get allPageSelected() {
             if (this.pageRowKeys.length === 0) return false
-            const sel = normalizeList(this.selected)
-            return this.pageRowKeys.every((k) => sel.includes(k))
+            const sel = new Set(normalizeList(this.selected))
+            return this.pageRowKeys.every((k) => sel.has(k))
         },
 
         get somePageSelected() {
             if (this.pageRowKeys.length === 0) return false
-            const sel = normalizeList(this.selected)
+            const sel = new Set(normalizeList(this.selected))
             let count = 0
             for (const k of this.pageRowKeys) {
-                if (sel.includes(k)) count += 1
+                if (sel.has(k)) count += 1
             }
             return count > 0 && count < this.pageRowKeys.length
         },
@@ -585,7 +596,7 @@ export function uiDataTable(config = {}) {
             this.clearSelection()
         },
 
-        onScroll() {
+        _syncScrollEdges() {
             const el = this.$refs.scroll
             if (!el) {
                 this.scrolledStart = false
@@ -594,6 +605,14 @@ export function uiDataTable(config = {}) {
             }
             this.scrolledStart = el.scrollLeft > 1
             this.scrolledEnd = el.scrollLeft + el.clientWidth < el.scrollWidth - 1
+        },
+
+        onScroll() {
+            if (scrollRaf !== null) return
+            scrollRaf = requestAnimationFrame(() => {
+                scrollRaf = null
+                if (!destroyed) this._syncScrollEdges()
+            })
         },
 
         onRowClick(event, href, navigate = false) {

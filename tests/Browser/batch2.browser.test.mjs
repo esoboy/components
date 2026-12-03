@@ -88,7 +88,7 @@ test('DropdownMenu opens with keyboard focus navigation and restores focus on Es
                 </span>
                 <div id="menu-panel" x-ref="panel" popover="auto" role="menu" tabindex="-1"
                     data-slot="dropdown-menu-content"
-                    x-anchor.bottom-start.offset.6.fixed="$refs.trigger"
+                    data-side="bottom" data-align="start" data-offset="6"
                     x-on:toggle="onToggle($event)"
                     x-on:keydown="onMenuKeydown($event)">
                     <button id="mi-1" type="button" role="menuitem" tabindex="-1" data-slot="menu-item" x-on:click="selectItem()">Edit</button>
@@ -833,7 +833,7 @@ test('Menubar matches shadcn layout dimensions and switches menus on hover & arr
                             x-on:keydown="onTriggerKeydown($event)"
                             data-slot="menubar-trigger">File</button>
                         <div id="mb-file-panel" x-ref="panel" popover="auto" role="menu" tabindex="-1"
-                            x-anchor.bottom-start.offset.8.fixed="$refs.trigger"
+                            data-side="bottom" data-align="start" data-offset="8"
                             x-on:toggle="onToggle($event)"
                             x-on:keydown="onMenuKeydown($event)"
                             data-slot="menubar-content">
@@ -848,7 +848,7 @@ test('Menubar matches shadcn layout dimensions and switches menus on hover & arr
                             x-on:keydown="onTriggerKeydown($event)"
                             data-slot="menubar-trigger">Edit</button>
                         <div id="mb-edit-panel" x-ref="panel" popover="auto" role="menu" tabindex="-1"
-                            x-anchor.bottom-start.offset.8.fixed="$refs.trigger"
+                            data-side="bottom" data-align="start" data-offset="8"
                             x-on:toggle="onToggle($event)"
                             x-on:keydown="onMenuKeydown($event)"
                             data-slot="menubar-content">

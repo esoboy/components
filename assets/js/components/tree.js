@@ -8,7 +8,7 @@ import {
     matchesSearch,
     normalizeQuery,
 } from '../core/search.js'
-import { hasScalarValue, hasValue, normalizeList } from '../core/value.js'
+import { hasScalarValue, normalizeList } from '../core/value.js'
 
 const ITEM_SELECTOR = '[role="treeitem"]'
 
@@ -23,11 +23,17 @@ export function uiTree(config = {}) {
     }
 
     const nodes = config.nodes ?? {}
+    const rootIds = Object.keys(nodes).filter(
+        (id) => !nodes[id]?.parent || !nodes[nodes[id].parent],
+    )
+    const totalNodeCount = Object.keys(nodes).length
     const initialExpanded = config.defaultExpandAll
         ? Object.keys(nodes).filter((id) => (nodes[id]?.children ?? []).length > 0)
         : normalizeList(config.expanded ?? [])
     const overlay = config.popover ? uiPopover() : null
     let destroyed = false
+    let selectionCache = { key: null, selected: new Set(), indeterminate: new Set() }
+    let filterCache = { key: '', visible: null }
 
     const highlight = createHighlightMethods({
         getContainer: (ctx) => ctx.$refs.tree ?? ctx.$refs.panel ?? ctx.$el,
@@ -98,12 +104,63 @@ export function uiTree(config = {}) {
             }
         },
 
-        isSelected(id) {
-            const key = String(id)
-            if (this.multiple) {
-                return hasValue(this.value, key)
+        _selectionState() {
+            const val = this.value
+            const key = Array.isArray(val)
+                ? val.map(String).join('\u001F')
+                : hasScalarValue(val)
+                  ? String(val)
+                  : ''
+            if (selectionCache.key === key) {
+                return selectionCache
             }
-            return hasScalarValue(this.value) && String(this.value) === key
+
+            const selected = new Set(
+                this.multiple ? normalizeList(val) : hasScalarValue(val) ? [String(val)] : [],
+            )
+            const indeterminate = new Set()
+
+            if (this.checkable && this.cascade && this.multiple) {
+                const visited = new Set()
+                const walk = (id) => {
+                    if (visited.has(id)) return { total: 0, checked: 0 }
+                    visited.add(id)
+                    const node = this.nodes[id]
+                    const children = node?.children ?? []
+                    let descTotal = 0
+                    let descChecked = 0
+                    for (const childId of children) {
+                        const childNode = this.nodes[childId]
+                        if (!childNode) continue
+                        if (!childNode.disabled) {
+                            descTotal += 1
+                            if (selected.has(childId)) descChecked += 1
+                        }
+                        const sub = walk(childId)
+                        descTotal += sub.total
+                        descChecked += sub.checked
+                    }
+                    if (
+                        descTotal > 0 &&
+                        descChecked > 0 &&
+                        descChecked < descTotal &&
+                        !selected.has(id)
+                    ) {
+                        indeterminate.add(id)
+                    }
+                    return { total: descTotal, checked: descChecked }
+                }
+                for (const rootId of rootIds) {
+                    walk(rootId)
+                }
+            }
+
+            selectionCache = { key, selected, indeterminate }
+            return selectionCache
+        },
+
+        isSelected(id) {
+            return this._selectionState().selected.has(String(id))
         },
 
         _allDescendants(id) {
@@ -123,26 +180,9 @@ export function uiTree(config = {}) {
             return this._allDescendants(id).filter((d) => !this.nodes[d]?.disabled)
         },
 
-        _hasMatchingAncestor(id) {
-            let parentId = this.nodes[String(id)]?.parent ?? null
-            while (parentId) {
-                const parent = this.nodes[parentId]
-                if (!parent) break
-                if (matchesSearch(parent.label, this.query)) return true
-                parentId = parent.parent ?? null
-            }
-            return false
-        },
-
         isIndeterminate(id) {
             if (!this.checkable || !this.cascade || !this.multiple) return false
-            const descendants = this._descendants(id)
-            if (!descendants.length) return false
-            const selected = new Set(normalizeList(this.value))
-            const checkedCount = descendants.filter((d) => selected.has(d)).length
-            return (
-                checkedCount > 0 && checkedCount < descendants.length && !selected.has(String(id))
-            )
+            return this._selectionState().indeterminate.has(String(id))
         },
 
         select(id) {
@@ -194,27 +234,49 @@ export function uiTree(config = {}) {
             this.$dispatch('change', { value: this.value })
         },
 
-        matchesFilter(id) {
+        _visibleFilterSet() {
             const q = normalizeQuery(this.query)
-            if (!q) return true
+            if (!q) return null
+            if (filterCache.key === q && filterCache.visible) {
+                return filterCache.visible
+            }
+
+            const visible = new Set()
+            const visited = new Set()
+            const walk = (id, ancestorMatched) => {
+                if (visited.has(id)) return false
+                visited.add(id)
+                const node = this.nodes[id]
+                if (!node) return false
+                const selfMatched = ancestorMatched || matchesSearch(node.label, this.query)
+                let childMatched = false
+                for (const childId of node.children ?? []) {
+                    if (walk(childId, selfMatched)) childMatched = true
+                }
+                if (selfMatched || childMatched) {
+                    visible.add(id)
+                    return true
+                }
+                return false
+            }
+
+            for (const rootId of rootIds) {
+                walk(rootId, false)
+            }
+
+            filterCache = { key: q, visible }
+            return visible
+        },
+
+        matchesFilter(id) {
             const key = String(id)
-            const node = this.nodes[key]
-            if (!node) return false
-            if (matchesSearch(node.label, this.query)) return true
-            if (this._hasMatchingAncestor(key)) return true
-            return this._allDescendants(key).some((d) =>
-                matchesSearch(this.nodes[d]?.label ?? '', this.query),
-            )
+            const visible = this._visibleFilterSet()
+            return visible === null ? Boolean(this.nodes[key]) : visible.has(key)
         },
 
         get visibleNodeCount() {
-            const keys = Object.keys(this.nodes)
-            if (!normalizeQuery(this.query)) return keys.length
-            let count = 0
-            for (const key of keys) {
-                if (this.matchesFilter(key)) count += 1
-            }
-            return count
+            const visible = this._visibleFilterSet()
+            return visible === null ? totalNodeCount : visible.size
         },
 
         get hasSelection() {

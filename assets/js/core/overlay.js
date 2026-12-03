@@ -1,4 +1,12 @@
-import { focusElement, isDisabled, resolveFocusableTarget, waitAnimations } from './dom.js'
+import {
+    computeTopLayerPosition,
+    positionAnchoredElement,
+    syncAnchorWidth,
+    trackAnchoredElement,
+} from './anchor.js'
+import { focusElement, isDisabled, isRtl, resolveFocusableTarget, waitAnimations } from './dom.js'
+
+export { computeTopLayerPosition }
 
 const activeModals = new Set()
 let savedOverflow = ''
@@ -24,6 +32,34 @@ function unlockBodyScroll(panel) {
     const root = document.documentElement
     root.style.overflow = savedOverflow
     root.style.paddingRight = savedPaddingRight
+}
+
+// Module-level shared Escape listener for open `popover="manual"` popovers
+// (Tooltip, HoverCard, Mentions). 0 open => 0 window listeners; N open => 1 listener.
+const activeManualPopovers = new Set()
+let manualEscapeBound = false
+
+function onManualPopoverEscape(event) {
+    if (event.key !== 'Escape' || !activeManualPopovers.size) return
+    for (const closeFn of Array.from(activeManualPopovers)) {
+        closeFn()
+    }
+}
+
+function registerManualPopoverEscape(closeFn) {
+    activeManualPopovers.add(closeFn)
+    if (!manualEscapeBound && typeof window !== 'undefined') {
+        manualEscapeBound = true
+        window.addEventListener('keydown', onManualPopoverEscape)
+    }
+}
+
+function unregisterManualPopoverEscape(closeFn) {
+    if (!activeManualPopovers.delete(closeFn)) return
+    if (!activeManualPopovers.size && manualEscapeBound && typeof window !== 'undefined') {
+        manualEscapeBound = false
+        window.removeEventListener('keydown', onManualPopoverEscape)
+    }
 }
 
 function isOutsidePanel(panel, event) {
@@ -205,20 +241,55 @@ export function uiPopover({ open = false, hoverDelay = 150, closeDelay = 100 } =
     let closeToken = 0
     let hoverTimer = null
     let showing = false
-    let resizeObserver = null
+    let stopAnchorTracking = () => {}
+    let trackedDirectivePanel = null
+    let escapeHandler = null
     let syncedOpen = false
     let destroyed = false
 
-    const stopResizeObserver = () => {
-        resizeObserver?.disconnect()
-        resizeObserver = null
+    const resolveAnchor = (ctx, panel) => {
+        const refName = panel?.dataset?.anchor || 'trigger'
+        return ctx.$refs?.[refName] ?? null
     }
 
-    const syncAnchorWidth = (trigger, panel) => {
-        if (!trigger?.isConnected || !panel?.isConnected) return
-        const width = Math.round(trigger.getBoundingClientRect().width * 100) / 100
-        if (width > 0) {
-            panel.style.setProperty('--anchor-width', `${width}px`)
+    const hasAnchorConfig = (panel) =>
+        Boolean(
+            panel &&
+            (panel.hasAttribute('data-side') ||
+                panel.hasAttribute('data-align') ||
+                panel.hasAttribute('data-offset') ||
+                panel.hasAttribute('data-anchor')),
+        )
+
+    const buildAnchorConfig = (ctx, panel) => {
+        const shouldPosition = hasAnchorConfig(panel)
+        return {
+            getAnchor: () => resolveAnchor(ctx, ctx.$refs.panel),
+            getOptions: (currentPanel) => {
+                const rawOffset = Number.parseFloat(currentPanel.dataset.offset ?? '6')
+                return {
+                    side: currentPanel.dataset.side || 'bottom',
+                    align: currentPanel.dataset.align || 'center',
+                    offset: Number.isFinite(rawOffset) ? Math.max(0, rawOffset) : 6,
+                    rtl: isRtl(currentPanel),
+                }
+            },
+            syncWidth: true,
+            position: shouldPosition,
+            requirePopoverOpen: true,
+        }
+    }
+
+    const stopTracking = () => {
+        stopAnchorTracking()
+        stopAnchorTracking = () => {}
+        if (trackedDirectivePanel) {
+            trackedDirectivePanel._x_ui_anchor_stop?.()
+            trackedDirectivePanel = null
+        }
+        if (escapeHandler) {
+            unregisterManualPopoverEscape(escapeHandler)
+            escapeHandler = null
         }
     }
 
@@ -255,6 +326,19 @@ export function uiPopover({ open = false, hoverDelay = 150, closeDelay = 100 } =
             this.open ? this.hide() : this.show()
         },
 
+        reposition() {
+            if (destroyed || !this.open) return
+            const panel = this.$refs.panel
+            if (!panel?.isConnected) return
+            if (typeof panel._x_ui_anchor_sync === 'function') {
+                panel._x_ui_anchor_sync()
+                return
+            }
+            if (hasAnchorConfig(panel)) {
+                positionAnchoredElement(panel, buildAnchorConfig(this, panel))
+            }
+        },
+
         scheduleOpen(delay = hoverDelay) {
             clearTimeout(hoverTimer)
             hoverTimer = setTimeout(() => {
@@ -289,18 +373,9 @@ export function uiPopover({ open = false, hoverDelay = 150, closeDelay = 100 } =
                     return
                 }
                 closeToken++
-                const trigger = this.$refs.trigger
-                if (trigger) {
-                    syncAnchorWidth(trigger, panel)
-                    if (typeof ResizeObserver !== 'undefined') {
-                        stopResizeObserver()
-                        resizeObserver = new ResizeObserver(() => {
-                            if (!destroyed && this.open) {
-                                syncAnchorWidth(this.$refs.trigger, this.$refs.panel)
-                            }
-                        })
-                        resizeObserver.observe(trigger)
-                    }
+                const anchor = resolveAnchor(this, panel)
+                if (anchor) {
+                    syncAnchorWidth(anchor, panel)
                 }
                 panel.removeAttribute('data-closed')
                 panel.setAttribute('data-open', '')
@@ -310,18 +385,35 @@ export function uiPopover({ open = false, hoverDelay = 150, closeDelay = 100 } =
                         panel.showPopover()
                     } catch {
                         panel.removeAttribute('data-open')
-                        stopResizeObserver()
+                        stopTracking()
                         syncedOpen = false
                         return
                     } finally {
                         showing = false
                     }
                 }
+                if (typeof panel._x_ui_anchor_sync === 'function') {
+                    trackedDirectivePanel = panel
+                    panel._x_ui_anchor_sync()
+                } else if (anchor) {
+                    const config = buildAnchorConfig(this, panel)
+                    if (config.position) {
+                        positionAnchoredElement(panel, config)
+                    }
+                    stopAnchorTracking()
+                    stopAnchorTracking = trackAnchoredElement(panel, config)
+                }
+                if (panel.getAttribute('popover') === 'manual' && !escapeHandler) {
+                    escapeHandler = () => {
+                        if (!destroyed && this.open) this.hide()
+                    }
+                    registerManualPopoverEscape(escapeHandler)
+                }
                 syncedOpen = true
                 this.$dispatch('ui-open')
             } else if (panel.matches(':popover-open')) {
                 syncedOpen = false
-                stopResizeObserver()
+                stopTracking()
                 const token = ++closeToken
                 panel.removeAttribute('data-open')
                 panel.setAttribute('data-closed', '')
@@ -335,13 +427,13 @@ export function uiPopover({ open = false, hoverDelay = 150, closeDelay = 100 } =
                 this.$dispatch('ui-close')
             } else if (panel.hasAttribute('data-open') || panel.hasAttribute('data-closed')) {
                 syncedOpen = false
-                stopResizeObserver()
+                stopTracking()
                 panel.removeAttribute('data-open')
                 panel.removeAttribute('data-closed')
                 this.$dispatch('ui-close')
             } else {
                 syncedOpen = false
-                stopResizeObserver()
+                stopTracking()
             }
         },
 
@@ -350,7 +442,7 @@ export function uiPopover({ open = false, hoverDelay = 150, closeDelay = 100 } =
             syncedOpen = false
             closeToken++
             clearTimeout(hoverTimer)
-            stopResizeObserver()
+            stopTracking()
             const panel = this.$refs.panel
             if (panel?.matches(':popover-open')) {
                 try {

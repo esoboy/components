@@ -20,7 +20,7 @@ test('Select filters locally, selects option, syncs hidden input, and dispatches
                     <button id="sel-trigger" type="button" x-ref="trigger" data-slot="select-trigger" x-on:click="togglePanel()">
                         <span id="sel-val" data-slot="select-value" x-text="summary('Pick one')"></span>
                     </button>
-                    <div id="sel-panel" x-ref="panel" popover="auto" role="listbox" x-anchor.bottom-start.offset.6.fixed="$refs.trigger" x-on:toggle="onToggle($event)" data-slot="select-content">
+                    <div id="sel-panel" x-ref="panel" popover="auto" role="listbox" data-side="bottom" data-align="start" data-offset="6" x-on:toggle="onToggle($event)" data-slot="select-content">
                         <input id="sel-search" x-ref="search" x-model="query" />
                         <div x-ref="list" data-slot="select-list">
                             <button id="opt-a" type="button" role="option" data-slot="select-option" data-value="laravel" x-on:click="choose('laravel', 'Laravel')">Laravel</button>
@@ -212,7 +212,7 @@ test('Combobox keeps exact popup width after filtering and selecting options in 
                             <button type="button" data-slot="select-clear" x-show="selectedValues().length > 0" x-cloak x-on:click.stop="clear()">X</button>
                         </span>
                     </div>
-                    <div id="cb-panel" x-ref="panel" popover="auto" role="listbox" x-anchor.bottom-start.offset.6.fixed="$refs.trigger" x-on:toggle="onToggle($event)" data-slot="combobox-content">
+                    <div id="cb-panel" x-ref="panel" popover="auto" role="listbox" data-side="bottom" data-align="start" data-offset="6" x-on:toggle="onToggle($event)" data-slot="combobox-content">
                         <div x-ref="list" data-slot="combobox-list">
                             <button id="cb-opt-1" type="button" role="option" data-slot="combobox-option" data-value="a" x-bind:aria-selected="String(isSelected('a'))" x-on:click="choose('a', 'Short'); query = ''"><span>Short</span><svg x-show="isSelected('a')" x-cloak viewBox="0 0 16 16"></svg></button>
                             <button id="cb-opt-2" type="button" role="option" data-slot="combobox-option" data-value="b" x-bind:aria-selected="String(isSelected('b'))" x-on:click="choose('b', 'Very Long Option Name That Exceeds Anchor Width Easily'); query = ''"><span>Very Long Option Name That Exceeds Anchor Width Easily</span><svg x-show="isSelected('b')" x-cloak viewBox="0 0 16 16"></svg></button>
@@ -226,7 +226,7 @@ test('Combobox keeps exact popup width after filtering and selecting options in 
                             <input id="cbs-search" x-ref="search" type="text" role="combobox" x-model="query" x-on:focus="onSearchFocus()" x-on:input="if (!open) openPanel()" data-slot="combobox-input" />
                         </div>
                     </div>
-                    <div id="cbs-panel" x-ref="panel" popover="auto" role="listbox" x-anchor.bottom-start.offset.6.fixed="$refs.trigger" x-on:toggle="onToggle($event)" data-slot="combobox-content">
+                    <div id="cbs-panel" x-ref="panel" popover="auto" role="listbox" data-side="bottom" data-align="start" data-offset="6" x-on:toggle="onToggle($event)" data-slot="combobox-content">
                         <div x-ref="list" data-slot="combobox-list">
                             <button id="cbs-opt-1" type="button" role="option" data-slot="combobox-option" data-value="x" x-bind:aria-selected="String(isSelected('x'))" x-on:click="choose('x', 'Alpha'); query = ''"><span>Alpha</span><svg x-show="isSelected('x')" x-cloak viewBox="0 0 16 16"></svg></button>
                             <button id="cbs-opt-2" type="button" role="option" data-slot="combobox-option" data-value="y" x-bind:aria-selected="String(isSelected('y'))" x-on:click="choose('y', 'A Much Longer Label For Testing Stability'); query = ''"><span>A Much Longer Label For Testing Stability</span><svg x-show="isSelected('y')" x-cloak viewBox="0 0 16 16"></svg></button>
@@ -298,7 +298,7 @@ test('Select and Combobox preserve trigger, chip, popup, and option widths after
             <button id="ms-trigger" type="button" x-ref="trigger" data-slot="select-trigger" x-on:click="togglePanel()">
                 <span data-slot="select-value" x-text="summary('Select')">Select</span>
             </button>
-            <div id="ms-panel" x-ref="panel" popover="auto" role="listbox" x-anchor.bottom-start.offset.6.fixed="$refs.trigger" x-on:toggle="onToggle($event)" data-slot="select-content">
+            <div id="ms-panel" x-ref="panel" popover="auto" role="listbox" data-side="bottom" data-align="start" data-offset="6" x-on:toggle="onToggle($event)" data-slot="select-content">
                 <div x-ref="list" data-slot="select-list">
                     <button id="ms-opt-1" type="button" role="option" data-slot="select-option" data-value="a" x-bind:aria-selected="String(isSelected('a'))" x-on:click="choose('a', 'Short')"><span>Short</span></button>
                     <button id="ms-opt-2" type="button" role="option" data-slot="select-option" data-value="b" x-bind:aria-selected="String(isSelected('b'))" x-on:click="choose('b', '${longLabel}')"><span>${longLabel}</span></button>
@@ -317,7 +317,7 @@ test('Select and Combobox preserve trigger, chip, popup, and option widths after
                     <input id="mc-search" x-ref="search" type="text" role="combobox" x-model="query" x-on:focus="onSearchFocus()" x-on:input="if (!open) openPanel()" data-slot="combobox-input" />
                 </div>
             </div>
-            <div id="mc-panel" x-ref="panel" popover="auto" role="listbox" x-anchor.bottom-start.offset.6.fixed="$refs.trigger" x-on:toggle="onToggle($event)" data-slot="combobox-content">
+            <div id="mc-panel" x-ref="panel" popover="auto" role="listbox" data-side="bottom" data-align="start" data-offset="6" x-on:toggle="onToggle($event)" data-slot="combobox-content">
                 <div x-ref="list" data-slot="combobox-list">
                     <button id="mc-opt-1" type="button" role="option" data-slot="combobox-option" data-value="a" x-bind:aria-selected="String(isSelected('a'))" x-on:click="choose('a', 'Short'); query = ''"><span>Short</span></button>
                     <button id="mc-opt-2" type="button" role="option" data-slot="combobox-option" data-value="b" x-bind:aria-selected="String(isSelected('b'))" x-on:click="choose('b', '${longLabel}'); query = ''"><span>${longLabel}</span></button>
@@ -339,7 +339,7 @@ test('Select and Combobox preserve trigger, chip, popup, and option widths after
                             <button id="fl-s-trigger" type="button" x-ref="trigger" data-slot="select-trigger" x-on:click="togglePanel()">
                                 <span id="fl-s-val" data-slot="select-value" x-text="summary('Select')">Select</span>
                             </button>
-                            <div id="fl-s-panel" x-ref="panel" popover="auto" role="listbox" x-anchor.bottom-start.offset.6.fixed="$refs.trigger" x-on:toggle="onToggle($event)" data-slot="select-content">
+                            <div id="fl-s-panel" x-ref="panel" popover="auto" role="listbox" data-side="bottom" data-align="start" data-offset="6" x-on:toggle="onToggle($event)" data-slot="select-content">
                                 <div x-ref="list" data-slot="select-list">
                                     <button id="fl-s-opt" type="button" role="option" data-slot="select-option" data-value="long" x-on:click="choose('long', '${longLabel}')"><span>${longLabel}</span></button>
                                 </div>
@@ -356,7 +356,7 @@ test('Select and Combobox preserve trigger, chip, popup, and option widths after
                                     <input x-ref="search" type="text" role="combobox" x-model="query" x-on:focus="onSearchFocus()" x-on:input="if (!open) openPanel()" data-slot="combobox-input" />
                                 </div>
                             </div>
-                            <div id="fl-c-panel" x-ref="panel" popover="auto" role="listbox" x-anchor.bottom-start.offset.6.fixed="$refs.trigger" x-on:toggle="onToggle($event)" data-slot="combobox-content">
+                            <div id="fl-c-panel" x-ref="panel" popover="auto" role="listbox" data-side="bottom" data-align="start" data-offset="6" x-on:toggle="onToggle($event)" data-slot="combobox-content">
                                 <div x-ref="list" data-slot="combobox-list">
                                     <button id="fl-c-opt" type="button" role="option" data-slot="combobox-option" data-value="long" x-on:click="choose('long', '${longLabel}'); query = ''"><span>${longLabel}</span></button>
                                 </div>
@@ -371,7 +371,7 @@ test('Select and Combobox preserve trigger, chip, popup, and option widths after
                             <button id="fd-s-trigger" type="button" x-ref="trigger" data-slot="select-trigger" x-on:click="togglePanel()">
                                 <span data-slot="select-value" x-text="summary('Select')">Select</span>
                             </button>
-                            <div id="fd-s-panel" x-ref="panel" popover="auto" role="listbox" x-anchor.bottom-start.offset.6.fixed="$refs.trigger" x-on:toggle="onToggle($event)" data-slot="select-content">
+                            <div id="fd-s-panel" x-ref="panel" popover="auto" role="listbox" data-side="bottom" data-align="start" data-offset="6" x-on:toggle="onToggle($event)" data-slot="select-content">
                                 <div x-ref="list" data-slot="select-list">
                                     <button id="fd-s-opt" type="button" role="option" data-slot="select-option" data-value="long" x-on:click="choose('long', '${longLabel}')"><span>${longLabel}</span></button>
                                 </div>
@@ -388,7 +388,7 @@ test('Select and Combobox preserve trigger, chip, popup, and option widths after
                                     <input x-ref="search" type="text" role="combobox" x-model="query" x-on:focus="onSearchFocus()" x-on:input="if (!open) openPanel()" data-slot="combobox-input" />
                                 </div>
                             </div>
-                            <div id="fd-c-panel" x-ref="panel" popover="auto" role="listbox" x-anchor.bottom-start.offset.6.fixed="$refs.trigger" x-on:toggle="onToggle($event)" data-slot="combobox-content">
+                            <div id="fd-c-panel" x-ref="panel" popover="auto" role="listbox" data-side="bottom" data-align="start" data-offset="6" x-on:toggle="onToggle($event)" data-slot="combobox-content">
                                 <div x-ref="list" data-slot="combobox-list">
                                     <button id="fd-c-opt" type="button" role="option" data-slot="combobox-option" data-value="long" x-on:click="choose('long', '${longLabel}'); query = ''"><span>${longLabel}</span></button>
                                 </div>
@@ -403,7 +403,7 @@ test('Select and Combobox preserve trigger, chip, popup, and option widths after
                             <button id="gr-s-trigger" type="button" x-ref="trigger" data-slot="select-trigger" x-on:click="togglePanel()">
                                 <span data-slot="select-value" x-text="summary('Select')">Select</span>
                             </button>
-                            <div id="gr-s-panel" x-ref="panel" popover="auto" role="listbox" x-anchor.bottom-start.offset.6.fixed="$refs.trigger" x-on:toggle="onToggle($event)" data-slot="select-content">
+                            <div id="gr-s-panel" x-ref="panel" popover="auto" role="listbox" data-side="bottom" data-align="start" data-offset="6" x-on:toggle="onToggle($event)" data-slot="select-content">
                                 <div x-ref="list" data-slot="select-list">
                                     <button id="gr-s-opt" type="button" role="option" data-slot="select-option" data-value="long" x-on:click="choose('long', '${longLabel}')"><span>${longLabel}</span></button>
                                 </div>
@@ -420,7 +420,7 @@ test('Select and Combobox preserve trigger, chip, popup, and option widths after
                                     <input x-ref="search" type="text" role="combobox" x-model="query" x-on:focus="onSearchFocus()" x-on:input="if (!open) openPanel()" data-slot="combobox-input" />
                                 </div>
                             </div>
-                            <div id="gr-c-panel" x-ref="panel" popover="auto" role="listbox" x-anchor.bottom-start.offset.6.fixed="$refs.trigger" x-on:toggle="onToggle($event)" data-slot="combobox-content">
+                            <div id="gr-c-panel" x-ref="panel" popover="auto" role="listbox" data-side="bottom" data-align="start" data-offset="6" x-on:toggle="onToggle($event)" data-slot="combobox-content">
                                 <div x-ref="list" data-slot="combobox-list">
                                     <button id="gr-c-opt" type="button" role="option" data-slot="combobox-option" data-value="long" x-on:click="choose('long', '${longLabel}'); query = ''"><span>${longLabel}</span></button>
                                 </div>
@@ -577,7 +577,7 @@ test('DateTimePicker and TimePicker selectNow helpers work inside optional foote
             <div style="display: flex; gap: 32px; padding: 24px;">
                 <div x-data="uiCalendar({ value: '', withTime: true, withSeconds: true, popover: true })" data-slot="datetime-picker">
                     <button id="dt-trigger" type="button" x-ref="trigger" x-on:click="toggle()">Open</button>
-                    <div id="dt-panel" x-ref="panel" popover="auto" x-anchor.bottom-start.offset.6.fixed="$refs.trigger" x-on:toggle="onToggle($event)" data-slot="picker-content">
+                    <div id="dt-panel" x-ref="panel" popover="auto" data-side="bottom" data-align="start" data-offset="6" x-on:toggle="onToggle($event)" data-slot="picker-content">
                         <div data-slot="picker-body"><div data-slot="calendar"></div></div>
                         <div id="dt-footer" data-slot="datetime-picker-footer">
                             <button id="dt-now" type="button" x-on:click="selectNow()">Now</button>
@@ -588,7 +588,7 @@ test('DateTimePicker and TimePicker selectNow helpers work inside optional foote
                 </div>
                 <div x-data="uiTimePicker({ value: '', withSeconds: false })" data-slot="time-picker">
                     <button id="tp-trigger" type="button" x-ref="trigger" x-on:click="toggle()">Open Time</button>
-                    <div id="tp-panel" x-ref="panel" popover="auto" x-anchor.bottom-start.offset.6.fixed="$refs.trigger" x-on:toggle="onToggle($event)" data-slot="picker-content" data-time-only>
+                    <div id="tp-panel" x-ref="panel" popover="auto" data-side="bottom" data-align="start" data-offset="6" x-on:toggle="onToggle($event)" data-slot="picker-content" data-time-only>
                         <div data-slot="picker-body"><div data-slot="time-columns"></div></div>
                         <div id="tp-footer" data-slot="time-picker-footer">
                             <button id="tp-now" type="button" x-on:click="selectNow()">Now</button>
@@ -639,7 +639,7 @@ test('Unified Search keeps focus in input, hides empty groups & separators, supp
                     <button id="us-trigger" type="button" x-ref="trigger" data-slot="select-trigger" x-on:click="togglePanel()">
                         <span id="us-val" data-slot="select-value" x-text="summary('Select')"></span>
                     </button>
-                    <div id="us-panel" x-ref="panel" popover="auto" role="listbox" x-anchor.bottom-start.offset.6.fixed="$refs.trigger" x-on:toggle="onToggle($event)" x-on:keydown="onPanelKeydown($event)" data-slot="select-content">
+                    <div id="us-panel" x-ref="panel" popover="auto" role="listbox" data-side="bottom" data-align="start" data-offset="6" x-on:toggle="onToggle($event)" x-on:keydown="onPanelKeydown($event)" data-slot="select-content">
                         <div id="us-search-box" data-slot="search-box" data-variant="embedded" data-size="sm">
                             <span id="us-search-icon" data-slot="search-icon" aria-hidden="true"><svg data-slot="icon" data-size="sm" viewBox="0 0 24 24"></svg></span>
                             <input id="us-search" x-ref="search" type="text" role="combobox" x-model="query" x-on:keydown="onSearchKeydown($event)" data-slot="search-input" />
@@ -833,7 +833,7 @@ test('TimePicker supports hour/minute/second three-column selection, optional se
                     <button id="tp-hms-trigger" type="button" x-ref="trigger" data-slot="picker-trigger" x-on:click="togglePanel()" x-on:keydown="onTriggerKeydown($event)">
                         <span id="tp-hms-val" x-text="value"></span>
                     </button>
-                    <div id="tp-hms-panel" x-ref="panel" popover="auto" x-anchor.bottom-start.offset.6.fixed="$refs.trigger" x-on:toggle="onToggle($event)" x-on:keydown="onPanelKeydown($event)" data-slot="picker-content" data-time-only>
+                    <div id="tp-hms-panel" x-ref="panel" popover="auto" data-side="bottom" data-align="start" data-offset="6" x-on:toggle="onToggle($event)" x-on:keydown="onPanelKeydown($event)" data-slot="picker-content" data-time-only>
                         <div data-slot="picker-body">
                             <div data-slot="time-columns">
                                 <div data-slot="time-column" data-unit="hour"><div data-slot="time-column-label">H</div><div x-ref="hourList" data-slot="time-column-list">${hOpts}</div></div>
@@ -848,7 +848,7 @@ test('TimePicker supports hour/minute/second three-column selection, optional se
                     <button id="tp-hm-trigger" type="button" x-ref="trigger" data-slot="picker-trigger" x-on:click="togglePanel()">
                         <span id="tp-hm-val" x-text="value"></span>
                     </button>
-                    <div id="tp-hm-panel" x-ref="panel" popover="auto" x-anchor.bottom-start.offset.6.fixed="$refs.trigger" x-on:toggle="onToggle($event)" x-on:keydown="onPanelKeydown($event)" data-slot="picker-content" data-time-only>
+                    <div id="tp-hm-panel" x-ref="panel" popover="auto" data-side="bottom" data-align="start" data-offset="6" x-on:toggle="onToggle($event)" x-on:keydown="onPanelKeydown($event)" data-slot="picker-content" data-time-only>
                         <div data-slot="picker-body">
                             <div data-slot="time-columns">
                                 <div data-slot="time-column" data-unit="hour"><div data-slot="time-column-label">H</div><div x-ref="hourList" data-slot="time-column-list">${hOpts}</div></div>
@@ -1250,7 +1250,7 @@ test('Combobox collapses overflowing multiple chips on a single line with +N cou
                                 <button type="button" data-slot="select-clear" x-show="!query && selectedValues().length > 0" x-cloak x-on:click.stop="clear()"><svg viewBox="0 0 16 16"></svg></button>
                             </span>
                         </div>
-                        <div id="cb-many-panel" x-ref="panel" popover="auto" role="listbox" x-anchor.bottom-start.offset.6.fixed="$refs.trigger" x-on:toggle="onToggle($event)" data-slot="combobox-content">
+                        <div id="cb-many-panel" x-ref="panel" popover="auto" role="listbox" data-side="bottom" data-align="start" data-offset="6" x-on:toggle="onToggle($event)" data-slot="combobox-content">
                             <div x-ref="list" data-slot="combobox-list">${manyOptions}</div>
                         </div>
                     </div>
@@ -1270,7 +1270,7 @@ test('Combobox collapses overflowing multiple chips on a single line with +N cou
                                 <input id="cb-dyn-search" x-ref="search" type="text" role="combobox" x-model="query" x-on:focus="onSearchFocus()" x-on:input="if (!open) openPanel()" data-slot="combobox-input" />
                             </div>
                         </div>
-                        <div id="cb-dyn-panel" x-ref="panel" popover="auto" role="listbox" x-anchor.bottom-start.offset.6.fixed="$refs.trigger" x-on:toggle="onToggle($event)" data-slot="combobox-content">
+                        <div id="cb-dyn-panel" x-ref="panel" popover="auto" role="listbox" data-side="bottom" data-align="start" data-offset="6" x-on:toggle="onToggle($event)" data-slot="combobox-content">
                             <div x-ref="list" data-slot="combobox-list">
                                 <button id="dyn-opt-1" type="button" role="option" data-slot="combobox-option" data-value="alpha" x-on:click="choose('alpha', 'Alpha')"><span>Alpha</span></button>
                                 <button id="dyn-opt-2" type="button" role="option" data-slot="combobox-option" data-value="beta" x-on:click="choose('beta', 'Beta')"><span>Beta</span></button>

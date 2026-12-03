@@ -54,19 +54,39 @@ export function uiMentions(config = {}) {
 
             this.$nextTick(() => {
                 if (destroyed) return
-                this._filterItems()
-                if (this.$refs.panel) {
-                    cleanupObserver = observeListMutations(this.$refs.panel, () => {
-                        if (!destroyed) this._filterItems()
-                    })
+                this.$watch('open', (isOpen) => {
+                    if (destroyed) return
+                    if (isOpen) {
+                        this._startListObserver()
+                    } else {
+                        this._stopListObserver()
+                    }
+                })
+                if (this.open) {
+                    this._filterItems()
+                    this._startListObserver()
                 }
             })
+        },
+
+        _startListObserver() {
+            this._stopListObserver()
+            if (this.$refs.panel) {
+                cleanupObserver = observeListMutations(this.$refs.panel, () => {
+                    if (!destroyed && this.open) this._filterItems()
+                })
+            }
+        },
+
+        _stopListObserver() {
+            cleanupObserver()
+            cleanupObserver = () => {}
         },
 
         destroy() {
             destroyed = true
             emitter?.cancel()
-            cleanupObserver()
+            this._stopListObserver()
             validator?.destroy()
             overlay.destroy.call(this)
         },

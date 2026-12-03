@@ -22,7 +22,7 @@ test('MediaPreview opens Blade-rendered img/video/audio in native dialog, zooms/
 
     const session = await harness.open({
         body: `
-            <div x-data='uiMediaPreview({ count: 3 })' x-on:keydown.window="onKeydown($event)" data-slot="media-preview">
+            <div x-data='uiMediaPreview({ count: 3 })' data-slot="media-preview">
                 <button id="mp-open" type="button" x-on:click="openAt(0)">Open</button>
                 <dialog id="mp-dialog" x-ref="panel" data-slot="media-preview-dialog"
                     x-on:click="onBackdropClick($event)"
@@ -707,7 +707,7 @@ test('MediaPreview and Tour do not hijack browser modifier shortcuts or text inp
     const session = await harness.open({
         body: `
             <div style="padding: 24px;">
-                <div id="mp-mod" x-data="uiMediaPreview({ count: 1 })" x-on:keydown.window="onKeydown($event)" data-slot="media-preview">
+                <div id="mp-mod" x-data="uiMediaPreview({ count: 1 })" data-slot="media-preview">
                     <dialog x-ref="panel" data-slot="media-preview-dialog">
                         <div x-ref="stage" data-slot="media-preview-stage">
                             <img data-slot="media-preview-media" data-media-type="image" data-media-index="0" src="/sample.png" alt="Sample" />

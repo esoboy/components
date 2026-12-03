@@ -250,25 +250,72 @@ test('uiDialog manages native <dialog> showModal, Escape close, focus restore, a
     }
 })
 
-test('uiPopover anchors accurately with Livewire 4 built-in x-anchor and native Popover API', async () => {
+test('uiPopover anchors accurately in Top Layer across scroll, field-group, and containing-block ancestors', async () => {
     const session = await harness.open({
         body: `
             <div style="height: 400px"></div>
             <div x-data="uiPopover()" style="padding-left: 120px;">
                 <button id="pop-trigger" x-ref="trigger" type="button" x-on:click="toggle()">Trigger</button>
                 <div id="pop-panel" x-ref="panel" popover="auto" data-slot="popover-content"
-                    x-anchor.bottom-start.offset.8.fixed="$refs.trigger"
+                    data-side="bottom" data-align="start" data-offset="8"
                     x-on:toggle="onToggle($event)"
-                    style="width: 160px; height: 60px; background: white;">
+                    style="width: 160px; height: 60px;">
                     Popover Body
                 </div>
             </div>
+
+            <div id="cb-field-group" data-slot="field-group" style="margin: 120px 0 0 284px; width: 260px;">
+                <div data-slot="field">
+                    <div x-data="uiPopover()">
+                        <button id="fg-trigger" x-ref="trigger" type="button" x-on:click="toggle()" style="width: 240px; height: 36px;">FieldGroup Trigger</button>
+                        <div id="fg-panel" x-ref="panel" popover="auto" data-slot="popover-content"
+                            data-side="bottom" data-align="start" data-offset="6"
+                            x-on:toggle="onToggle($event)"
+                            style="width: 240px; height: 80px;">
+                            In FieldGroup
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div style="margin: 40px 0 0 284px; width: 260px; container-type: inline-size;">
+                <div x-data="uiPopover()">
+                    <button id="cq-trigger" x-ref="trigger" type="button" x-on:click="toggle()" style="width: 240px; height: 36px;">Container Query Trigger</button>
+                    <div id="cq-panel" x-ref="panel" popover="auto" data-slot="popover-content"
+                        data-side="bottom" data-align="start" data-offset="6"
+                        x-on:toggle="onToggle($event)"
+                        style="width: 240px; height: 80px;">
+                        In container-type: inline-size
+                    </div>
+                </div>
+            </div>
+
+            <div style="margin: 40px 0 0 120px; width: 260px; transform: translate(164px, 24px); backdrop-filter: blur(8px); filter: brightness(0.99); contain: layout paint;">
+                <div x-data="uiPopover()">
+                    <button id="tf-trigger" x-ref="trigger" type="button" x-on:click="toggle()" style="width: 240px; height: 36px;">Transformed Trigger</button>
+                    <div id="tf-panel" x-ref="panel" popover="auto" data-slot="popover-content"
+                        data-side="bottom" data-align="start" data-offset="6"
+                        x-on:toggle="onToggle($event)"
+                        style="width: 240px; height: 80px;">
+                        In transform + backdrop-filter + contain
+                    </div>
+                </div>
+            </div>
+
             <div style="height: 1000px"></div>
         `,
     })
 
     try {
         const { page } = session
+
+        // 1. Verify field-group no longer declares container-type: inline-size
+        const fgContainerType = await page.evaluate(
+            () => getComputedStyle(document.getElementById('cb-field-group')).containerType,
+        )
+        assert.equal(fgContainerType, 'normal')
+
+        // 2. Scrolled page positioning
         await page.evaluate(() => window.scrollTo(0, 250))
         await page.click('#pop-trigger')
         await page.waitForFunction(() =>
@@ -294,14 +341,52 @@ test('uiPopover anchors accurately with Livewire 4 built-in x-anchor and native 
             `Expected panel.left (${pos.panel.left}) near trigger.left (${pos.trigger.left})`,
         )
         assert.ok(
-            pos.panel.top >= pos.trigger.bottom && pos.panel.top <= pos.trigger.bottom + 14,
-            `Expected panel.top (${pos.panel.top}) just below trigger.bottom (${pos.trigger.bottom})`,
+            Math.abs(pos.panel.top - (pos.trigger.bottom + 8)) <= 2,
+            `Expected panel.top (${pos.panel.top}) at trigger.bottom + 8 (${pos.trigger.bottom + 8})`,
         )
 
         await page.keyboard.press('Escape')
         await page.waitForFunction(
             () => !document.getElementById('pop-panel').matches(':popover-open'),
         )
+
+        // 3. Inside field-group, explicit container-type: inline-size, and transform+backdrop-filter+contain
+        for (const [triggerId, panelId] of [
+            ['fg-trigger', 'fg-panel'],
+            ['cq-trigger', 'cq-panel'],
+            ['tf-trigger', 'tf-panel'],
+        ]) {
+            await page.locator(`#${triggerId}`).scrollIntoViewIfNeeded()
+            await page.click(`#${triggerId}`)
+            await page.waitForFunction(
+                (id) => document.getElementById(id).matches(':popover-open'),
+                panelId,
+            )
+
+            const rectPair = await page.evaluate(
+                ([tId, pId]) => ({
+                    trigger: document.getElementById(tId).getBoundingClientRect(),
+                    panel: document.getElementById(pId).getBoundingClientRect(),
+                }),
+                [triggerId, panelId],
+            )
+
+            assert.ok(
+                Math.abs(rectPair.panel.left - rectPair.trigger.left) <= 2,
+                `${panelId}: expected panel.left (${rectPair.panel.left}) near trigger.left (${rectPair.trigger.left})`,
+            )
+            assert.ok(
+                Math.abs(rectPair.panel.top - (rectPair.trigger.bottom + 6)) <= 2,
+                `${panelId}: expected panel.top (${rectPair.panel.top}) near trigger.bottom + 6 (${rectPair.trigger.bottom + 6})`,
+            )
+
+            await page.keyboard.press('Escape')
+            await page.waitForFunction(
+                (id) => !document.getElementById(id).matches(':popover-open'),
+                panelId,
+            )
+        }
+
         assert.deepEqual(session.errors, [])
     } finally {
         await session.close()
@@ -351,6 +436,346 @@ test('uiButtonLoading respects prevented submits and activates loading on valid 
             document.getElementById('valid-btn').hasAttribute('data-loading'),
         )
         assert.equal(await page.evaluate(() => document.getElementById('valid-btn').disabled), true)
+        assert.deepEqual(session.errors, [])
+    } finally {
+        await session.close()
+    }
+})
+
+test('100 closed popovers register zero scroll/resize/keydown listeners and zero observers until opened', async () => {
+    const rows = Array.from({ length: 20 }, (_, i) => {
+        const tips = Array.from(
+            { length: 3 },
+            (_, j) => `
+                <div x-data="uiPopover({ hoverDelay: 0, closeDelay: 0 })" data-slot="tooltip">
+                    <div x-ref="trigger" id="tip-t-${i}-${j}" x-on:click="toggle()">T${i}-${j}</div>
+                    <div x-ref="panel" id="tip-p-${i}-${j}" popover="manual" role="tooltip"
+                        data-slot="tooltip-content" data-side="top" data-align="center" data-offset="6">
+                        Tip ${i}-${j}
+                    </div>
+                </div>
+            `,
+        ).join('')
+
+        return `
+            <tr>
+                <td>${tips}</td>
+                <td>
+                    <div x-data="uiMenu()" data-slot="dropdown-menu">
+                        <div x-ref="trigger" id="dd-t-${i}" x-on:click="toggle()">Menu ${i}</div>
+                        <div x-ref="panel" id="dd-p-${i}" popover="auto" role="menu"
+                            data-slot="dropdown-menu-content" data-side="bottom" data-align="start" data-offset="6"
+                            x-on:toggle="onToggle($event)">
+                            <button type="button" role="menuitem">Edit</button>
+                        </div>
+                    </div>
+                </td>
+                <td>
+                    <div x-data="uiSelect({ multiple: true })" data-slot="combobox">
+                        <div x-ref="trigger" id="sel-t-${i}" x-on:click="togglePanel()">
+                            <div x-ref="chips"></div>
+                        </div>
+                        <div x-ref="panel" id="sel-p-${i}" popover="auto" role="listbox"
+                            data-slot="combobox-content" data-side="bottom" data-align="start" data-offset="6"
+                            x-on:toggle="onToggle($event)">
+                            <div x-ref="list">
+                                <button type="button" data-slot="combobox-option" data-value="a">Alpha</button>
+                            </div>
+                        </div>
+                    </div>
+                </td>
+            </tr>
+        `
+    }).join('')
+
+    const session = await harness.open({
+        initScript: () => {
+            const counts = {
+                scroll: 0,
+                resize: 0,
+                keydown: 0,
+                dragend: 0,
+                drop: 0,
+                resizeObservers: 0,
+                intersectionObservers: 0,
+            }
+            const listenerMap = new Map()
+            const keyFor = (target, type, fn, capture) =>
+                `${target === window ? 'w' : 'vv'}:${type}:${capture ? 1 : 0}`
+
+            const patchTarget = (target) => {
+                if (!target) return
+                const origAdd = target.addEventListener.bind(target)
+                const origRemove = target.removeEventListener.bind(target)
+                target.addEventListener = function (type, fn, opts) {
+                    if (
+                        type === 'scroll' ||
+                        type === 'resize' ||
+                        type === 'keydown' ||
+                        type === 'dragend' ||
+                        type === 'drop'
+                    ) {
+                        const capture = typeof opts === 'boolean' ? opts : Boolean(opts?.capture)
+                        const k = keyFor(target, type, fn, capture)
+                        let set = listenerMap.get(k)
+                        if (!set) {
+                            set = new Set()
+                            listenerMap.set(k, set)
+                        }
+                        if (!set.has(fn)) {
+                            set.add(fn)
+                            counts[type] += 1
+                        }
+                    }
+                    return origAdd(type, fn, opts)
+                }
+                target.removeEventListener = function (type, fn, opts) {
+                    if (
+                        type === 'scroll' ||
+                        type === 'resize' ||
+                        type === 'keydown' ||
+                        type === 'dragend' ||
+                        type === 'drop'
+                    ) {
+                        const capture = typeof opts === 'boolean' ? opts : Boolean(opts?.capture)
+                        const k = keyFor(target, type, fn, capture)
+                        const set = listenerMap.get(k)
+                        if (set && set.delete(fn)) {
+                            counts[type] -= 1
+                        }
+                    }
+                    return origRemove(type, fn, opts)
+                }
+            }
+
+            patchTarget(window)
+
+            const OrigRO = window.ResizeObserver
+            window.ResizeObserver = class extends OrigRO {
+                constructor(cb) {
+                    super(cb)
+                    this._active = true
+                    counts.resizeObservers += 1
+                }
+                disconnect() {
+                    if (this._active) {
+                        this._active = false
+                        counts.resizeObservers -= 1
+                    }
+                    return super.disconnect()
+                }
+            }
+
+            const OrigIO = window.IntersectionObserver
+            window.IntersectionObserver = class extends OrigIO {
+                constructor(cb, opts) {
+                    super(cb, opts)
+                    this._active = true
+                    counts.intersectionObservers += 1
+                }
+                disconnect() {
+                    if (this._active) {
+                        this._active = false
+                        counts.intersectionObservers -= 1
+                    }
+                    return super.disconnect()
+                }
+            }
+
+            window.__perfCounts = counts
+        },
+        body: `
+            <div style="overflow-x: auto; max-height: 400px; overflow-y: auto;">
+                <table><tbody>${rows}</tbody></table>
+            </div>
+            <div x-data="uiTour()" data-slot="tour">
+                <div data-slot="tour-step" data-target="#tip-t-0-0" data-title="Step 1">Desc</div>
+            </div>
+            <div x-data="uiMediaPreview({ count: 1 })" data-slot="media-preview">
+                <dialog x-ref="panel" data-slot="media-preview-dialog">
+                    <div x-ref="stage"><img data-slot="media-preview-media" src="/a.png" /></div>
+                </dialog>
+            </div>
+            <div x-data="uiToaster()" data-slot="toaster"></div>
+            <div x-data="uiFileUpload()" data-slot="file-upload">
+                <div x-ref="dropzone"></div>
+                <input x-ref="input" type="file" />
+            </div>
+            <div x-data="uiCalendar({ popover: true })" data-slot="date-picker">
+                <div x-ref="trigger" id="dp-idle-trigger" x-on:click="toggle()">Pick date</div>
+                <div x-ref="panel" id="dp-idle-panel" popover="auto" data-side="bottom" data-align="start" data-offset="6" x-on:toggle="onToggle($event)">
+                    <template x-for="(week, weekIdx) in weeks" :key="weekIdx">
+                        <div>
+                            <template x-for="cell in week" :key="cell.iso">
+                                <button type="button" data-slot="calendar-day" x-text="cell.day"></button>
+                            </template>
+                        </div>
+                    </template>
+                </div>
+            </div>
+        `,
+    })
+
+    try {
+        const { page } = session
+
+        const idleCounts = await page.evaluate(() => ({ ...window.__perfCounts }))
+        assert.deepEqual(idleCounts, {
+            scroll: 0,
+            resize: 0,
+            keydown: 0,
+            dragend: 0,
+            drop: 0,
+            resizeObservers: 0,
+            intersectionObservers: 0,
+        })
+
+        // Closed DatePicker must not mount 42 calendar-day buttons until opened.
+        assert.equal(
+            await page.evaluate(
+                () => document.querySelectorAll('#dp-idle-panel [data-slot="calendar-day"]').length,
+            ),
+            0,
+        )
+        await page.click('#dp-idle-trigger')
+        await page.waitForFunction(
+            () =>
+                document.getElementById('dp-idle-panel').matches(':popover-open') &&
+                document.querySelectorAll('#dp-idle-panel [data-slot="calendar-day"]').length ===
+                    42,
+        )
+        await page.keyboard.press('Escape')
+        await page.waitForFunction(
+            () => !document.getElementById('dp-idle-panel').matches(':popover-open'),
+        )
+
+        // Open 1 manual tooltip + 1 auto dropdown simultaneously; they must share 1 singleton tracker.
+        await page.click('#tip-t-0-0')
+        await page.waitForFunction(() =>
+            document.getElementById('tip-p-0-0').matches(':popover-open'),
+        )
+        await page.click('#dd-t-0')
+        await page.waitForFunction(() => document.getElementById('dd-p-0').matches(':popover-open'))
+
+        const openCounts = await page.evaluate(() => ({ ...window.__perfCounts }))
+        assert.equal(openCounts.scroll, 1)
+        assert.equal(openCounts.resize, 1)
+        assert.equal(openCounts.keydown, 1)
+        assert.equal(openCounts.resizeObservers, 1)
+        assert.equal(openCounts.intersectionObservers, 0)
+
+        // Pressing Escape dismisses both the auto dropdown and the manual tooltip via the shared listener.
+        await page.keyboard.press('Escape')
+        await page.waitForFunction(
+            () =>
+                !document.getElementById('tip-p-0-0').matches(':popover-open') &&
+                !document.getElementById('dd-p-0').matches(':popover-open'),
+        )
+
+        const afterCloseCounts = await page.evaluate(() => ({ ...window.__perfCounts }))
+        assert.deepEqual(afterCloseCounts, {
+            scroll: 0,
+            resize: 0,
+            keydown: 0,
+            dragend: 0,
+            drop: 0,
+            resizeObservers: 0,
+            intersectionObservers: 0,
+        })
+        assert.deepEqual(session.errors, [])
+    } finally {
+        await session.close()
+    }
+})
+
+test('x-ui-anchor Alpine plugin directive lazily anchors standalone popovers and cleans up on close', async () => {
+    const session = await harness.open({
+        initScript: () => {
+            const counts = { scroll: 0, resizeObservers: 0 }
+            const origAdd = window.addEventListener.bind(window)
+            const origRemove = window.removeEventListener.bind(window)
+            window.addEventListener = function (type, fn, opts) {
+                if (type === 'scroll') counts.scroll += 1
+                return origAdd(type, fn, opts)
+            }
+            window.removeEventListener = function (type, fn, opts) {
+                if (type === 'scroll') counts.scroll -= 1
+                return origRemove(type, fn, opts)
+            }
+            const OrigRO = window.ResizeObserver
+            window.ResizeObserver = class extends OrigRO {
+                constructor(cb) {
+                    super(cb)
+                    this._active = true
+                    counts.resizeObservers += 1
+                }
+                disconnect() {
+                    if (this._active) {
+                        this._active = false
+                        counts.resizeObservers -= 1
+                    }
+                    return super.disconnect()
+                }
+            }
+            window.__anchorDirectiveCounts = counts
+        },
+        body: `
+            <div style="height: 300px"></div>
+            <div x-data style="padding-left: 140px;">
+                <button id="dir-trigger" x-ref="trigger" type="button" popovertarget="dir-panel" style="width: 120px; height: 32px;">
+                    Native Popover Trigger
+                </button>
+                <div id="dir-panel" popover="auto" data-slot="popover-content"
+                    x-ui-anchor.bottom-start.offset.8.fixed="$refs.trigger"
+                    style="width: 180px; height: 60px;">
+                    Standalone Anchored Popover
+                </div>
+            </div>
+            <div style="height: 900px"></div>
+        `,
+    })
+
+    try {
+        const { page } = session
+
+        assert.deepEqual(await page.evaluate(() => ({ ...window.__anchorDirectiveCounts })), {
+            scroll: 0,
+            resizeObservers: 0,
+        })
+
+        await page.evaluate(() => window.scrollTo(0, 120))
+        await page.click('#dir-trigger')
+        await page.waitForFunction(() =>
+            document.getElementById('dir-panel').matches(':popover-open'),
+        )
+        await page.waitForFunction(() => {
+            const t = document.getElementById('dir-trigger').getBoundingClientRect()
+            const p = document.getElementById('dir-panel').getBoundingClientRect()
+            return Math.abs(p.left - t.left) <= 2 && Math.abs(p.top - (t.bottom + 8)) <= 2
+        })
+
+        assert.deepEqual(await page.evaluate(() => ({ ...window.__anchorDirectiveCounts })), {
+            scroll: 1,
+            resizeObservers: 1,
+        })
+
+        // Scroll while open and verify the panel tracks the trigger.
+        await page.evaluate(() => window.scrollTo(0, 220))
+        await page.waitForFunction(() => {
+            const t = document.getElementById('dir-trigger').getBoundingClientRect()
+            const p = document.getElementById('dir-panel').getBoundingClientRect()
+            return Math.abs(p.top - (t.bottom + 8)) <= 2
+        })
+
+        await page.keyboard.press('Escape')
+        await page.waitForFunction(
+            () => !document.getElementById('dir-panel').matches(':popover-open'),
+        )
+
+        assert.deepEqual(await page.evaluate(() => ({ ...window.__anchorDirectiveCounts })), {
+            scroll: 0,
+            resizeObservers: 0,
+        })
         assert.deepEqual(session.errors, [])
     } finally {
         await session.close()

@@ -1,3 +1,4 @@
+import { registerAnchorDirective } from './core/anchor.js'
 import { uiButtonLoading } from './core/button.js'
 import { uiDialog, uiPopover } from './core/overlay.js'
 import { uiAvatarImage } from './components/avatar.js'
@@ -58,6 +59,10 @@ export function ui(Alpine) {
                 to.style.setProperty('--anchor-width', anchorWidth)
             }
 
+            if (from._x_ui_anchor && !to._x_ui_anchor) {
+                to._x_ui_anchor = from._x_ui_anchor
+            }
+
             if (from.matches?.(':popover-open')) {
                 if (from.hasAttribute('data-open')) to.setAttribute('data-open', '')
                 if (from.hasAttribute('data-closed')) to.setAttribute('data-closed', '')
@@ -70,6 +75,8 @@ export function ui(Alpine) {
             }
         })
     }
+
+    registerAnchorDirective(Alpine)
 
     Alpine.data('uiDialog', uiDialog)
     Alpine.data('uiDrawer', uiDrawer)

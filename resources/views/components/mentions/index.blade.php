@@ -52,7 +52,10 @@
         x-ref="panel"
         popover="manual"
         role="listbox"
-        x-anchor.bottom-start.offset.6.fixed="$refs.textarea"
+        data-side="bottom"
+        data-align="start"
+        data-offset="6"
+        data-anchor="textarea"
         x-on:pointermove="onListPointerMove($event)"
         data-slot="mentions-content"
     >

@@ -57,7 +57,9 @@
     <div
         x-ref="panel"
         popover="auto"
-        x-anchor.bottom-start.offset.6.fixed="$refs.trigger"
+        data-side="bottom"
+        data-align="start"
+        data-offset="6"
         x-on:toggle="onToggle($event)"
         x-on:keydown="onPanelKeydown($event)"
         data-slot="cascader-content"

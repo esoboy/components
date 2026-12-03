@@ -78,6 +78,17 @@ it('builds canonical slot and control data-* attributes without emitting class',
         allowedSizes: ComponentSize::BUTTON,
     );
 
+    expect(UiAttributes::anchor('bottom', 'start', 8))->toBe([
+        'data-side' => 'bottom',
+        'data-align' => 'start',
+        'data-offset' => '8',
+    ])->and(UiAttributes::anchor('top', 'invalid', -4, '$refs.textarea'))->toBe([
+        'data-side' => 'top',
+        'data-align' => 'center',
+        'data-offset' => '0',
+        'data-anchor' => 'textarea',
+    ]);
+
     expect($button)->toBe([
         'data-slot' => 'button',
         'data-variant' => 'outline',

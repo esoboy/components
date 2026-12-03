@@ -60,7 +60,6 @@
 @endphp
 <div
     x-data="uiMediaPreview({{ $config }})"
-    x-on:keydown.window="onKeydown($event)"
     {{ $attributes->merge(['data-slot' => 'media-preview']) }}
 >
     {{ $slot }}

@@ -53,7 +53,7 @@ final class UiAttributes
     }
 
     /**
-     * Build Popover x-anchor.*.fixed and data-side attributes.
+     * Build Top-Layer popover anchor attributes (`data-side`, `data-align`, `data-offset`, and optional `data-anchor`).
      *
      * @return array<string, string>
      */
@@ -64,16 +64,20 @@ final class UiAttributes
         string $target = '$refs.trigger',
     ): array {
         $resolvedSide = in_array($side, ['top', 'right', 'bottom', 'left'], true) ? $side : 'bottom';
-        $placement = match ($align) {
-            'start' => $resolvedSide.'-start',
-            'end' => $resolvedSide.'-end',
-            default => $resolvedSide,
-        };
+        $resolvedAlign = in_array($align, ['start', 'center', 'end'], true) ? $align : 'center';
+        $anchorRef = str_starts_with($target, '$refs.') ? substr($target, 6) : $target;
 
-        return [
+        $attrs = [
             'data-side' => $resolvedSide,
-            'x-anchor.'.$placement.'.offset.'.max(0, $offset).'.fixed' => $target,
+            'data-align' => $resolvedAlign,
+            'data-offset' => (string) max(0, $offset),
         ];
+
+        if ($anchorRef !== '' && $anchorRef !== 'trigger') {
+            $attrs['data-anchor'] = $anchorRef;
+        }
+
+        return $attrs;
     }
 
     /**

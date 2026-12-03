@@ -76,6 +76,7 @@ export async function createBrowserHarness() {
             htmlClass = '',
             lang = 'en',
             loadEditor = false,
+            initScript = null,
         }) {
             const hostCss = `
                 @import "tailwindcss";
@@ -118,6 +119,9 @@ export async function createBrowserHarness() {
 
             const context = await browser.newContext({ viewport: { width: 1280, height: 800 } })
             const page = await context.newPage()
+            if (initScript) {
+                await page.addInitScript(initScript)
+            }
             const errors = []
             page.on('pageerror', (err) => errors.push(`pageerror: ${err.message}`))
             page.on('console', (msg) => {
