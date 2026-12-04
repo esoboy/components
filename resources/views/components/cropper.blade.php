@@ -64,15 +64,18 @@
     <div
         x-ref="stage"
         data-slot="cropper-stage"
-        wire:ignore
-        aria-label="{{ __('ui::ui.crop') }}"
+        @if ($split['ariaLabelledBy'])
+            aria-labelledby="{{ $split['ariaLabelledBy'] }}"
+        @else
+            aria-label="{{ $split['ariaLabel'] ?? __('ui::ui.crop') }}"
+        @endif
         x-on:pointerdown="onStagePointerDown($event)"
         x-on:pointermove="onStagePointerMove($event)"
         x-on:pointerup="onStagePointerUp($event)"
         x-on:pointercancel="onStagePointerUp($event)"
         x-on:wheel.prevent="onWheel($event)"
     >
-        <canvas x-ref="canvas" data-slot="cropper-canvas"></canvas>
+        <canvas x-ref="canvas" wire:ignore data-slot="cropper-canvas"></canvas>
 
         <div
             data-slot="cropper-box"

@@ -124,12 +124,12 @@
         @if ($isLengthAware)
             @foreach ($elements as $element)
                 @if (is_string($element))
-                    <x-ui::pagination.item>
+                    <x-ui::pagination.item wire:key="paginator-{{ $resolvedPageName }}-ellipsis-{{ $loop->index }}">
                         <x-ui::pagination.ellipsis />
                     </x-ui::pagination.item>
                 @elseif (is_array($element))
                     @foreach ($element as $page => $url)
-                        <x-ui::pagination.item>
+                        <x-ui::pagination.item wire:key="paginator-{{ $resolvedPageName }}-page-{{ $page }}">
                             @if ($livewire)
                                 <x-ui::pagination.link
                                     :active="(int) $page === $current"

@@ -225,7 +225,8 @@ export class PopoverManager {
             class: `editor-popover ${className}`.trim(),
             role: 'dialog',
             'aria-label': label,
-        })
+            popover: 'manual',
+        }) as HTMLDivElement & { showPopover?: () => void; hidePopover?: () => void }
         const cleanups: Array<() => void> = []
         panel.append(
             render(
@@ -238,6 +239,13 @@ export class PopoverManager {
         }
         const mountTarget = trigger.closest<HTMLElement>('.editor-mount') ?? this.container
         mountTarget.append(panel)
+        if (typeof panel.showPopover === 'function') {
+            try {
+                panel.showPopover()
+            } catch {
+                // Fallback to fixed z-index positioning when Top Layer popover is unavailable.
+            }
+        }
 
         trigger.setAttribute('aria-expanded', 'true')
         this.activeTrigger = trigger
@@ -279,6 +287,7 @@ export class PopoverManager {
         }
         this.onKeyDown = (event: KeyboardEvent) => {
             if (event.key === 'Escape') {
+                event.preventDefault()
                 event.stopPropagation()
                 this.close(true)
             }
@@ -301,6 +310,14 @@ export class PopoverManager {
         if (this.onKeyDown) {
             document.removeEventListener('keydown', this.onKeyDown, true)
             this.onKeyDown = null
+        }
+        const closingPanel = this.panel as (HTMLDivElement & { hidePopover?: () => void }) | null
+        if (closingPanel && typeof closingPanel.hidePopover === 'function') {
+            try {
+                if (closingPanel.matches(':popover-open')) closingPanel.hidePopover()
+            } catch {
+                // ignore
+            }
         }
         this.panel?.remove()
         this.panel = null

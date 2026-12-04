@@ -37,6 +37,7 @@ export function uiTimePicker({
         hour: initialParts.hour,
         minute: initialParts.minute,
         second: initialParts.second,
+        panelMounted: false,
 
         init() {
             popover.init.call(this)
@@ -51,6 +52,7 @@ export function uiTimePicker({
             this.$watch('value', (next) => this.syncParts(next))
             this.$watch('open', (isOpen) => {
                 if (isOpen) {
+                    this.panelMounted = true
                     this.syncParts(this.value)
                     this.$nextTick(() => {
                         if (!destroyed) this.scrollToSelected(true)
@@ -100,6 +102,7 @@ export function uiTimePicker({
 
         openPanel() {
             if (this._isDisabled()) return
+            this.panelMounted = true
             this.syncParts(this.value)
             this.show()
             this._sync(true)

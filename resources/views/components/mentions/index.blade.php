@@ -43,6 +43,8 @@
         @if ($fieldId) id="{{ $fieldId }}" @endif
         @if ($placeholder !== null) placeholder="{{ $placeholder }}" @endif
         @if ($describedBy) aria-describedby="{{ $describedBy }}" @endif
+        @if ($split['ariaLabel']) aria-label="{{ $split['ariaLabel'] }}" @endif
+        @if ($split['ariaLabelledBy']) aria-labelledby="{{ $split['ariaLabelledBy'] }}" @endif
         @if ($isInvalid) data-invalid aria-invalid="true" @endif
         @if ($isDisabled) disabled @endif
         @if ($isRequired) required @endif

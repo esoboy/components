@@ -22,11 +22,11 @@
         min-width: 0;
     }
 
-    [data-slot='bubble'][data-variant='ghost'] [data-slot='bubble-body'] {
+    [data-slot='bubble'][data-variant='ghost'] > [data-slot='bubble-body'] {
         max-width: 100%;
     }
 
-    [data-slot='bubble'][data-placement='end'] [data-slot='bubble-body'] {
+    [data-slot='bubble'][data-placement='end'] > [data-slot='bubble-body'] {
         align-items: flex-end;
     }
 
@@ -57,44 +57,57 @@
     }
 
     [data-slot='bubble'][data-variant='default'][data-placement='end']:not([data-status])
-        [data-slot='bubble-content'] {
+        > [data-slot='bubble-body']
+        > [data-slot='bubble-content'] {
         background-color: var(--color-primary);
         color: var(--color-primary-foreground);
     }
 
     [data-slot='bubble'][data-variant='default'][data-placement='end']:not([data-status])
+        > [data-slot='bubble-body']
+        > [data-slot='bubble-content']
         [data-slot='marker']:not([data-status]) {
         background-color: color-mix(in oklab, var(--color-primary-foreground) 16%, transparent);
         color: var(--color-primary-foreground);
     }
 
-    [data-slot='bubble'][data-variant='secondary'] [data-slot='bubble-content'] {
+    [data-slot='bubble'][data-variant='secondary']
+        > [data-slot='bubble-body']
+        > [data-slot='bubble-content'] {
         background-color: var(--color-surface-subtle);
         color: var(--color-foreground);
     }
 
-    [data-slot='bubble'][data-variant='outline'] [data-slot='bubble-content'] {
+    [data-slot='bubble'][data-variant='outline']
+        > [data-slot='bubble-body']
+        > [data-slot='bubble-content'] {
         background-color: transparent;
         border: 1px solid var(--color-border);
     }
 
-    [data-slot='bubble'][data-variant='ghost'] [data-slot='bubble-content'] {
+    [data-slot='bubble'][data-variant='ghost']
+        > [data-slot='bubble-body']
+        > [data-slot='bubble-content'] {
         background-color: transparent;
         padding-inline: 0;
     }
 
-    [data-slot='bubble'][data-status] [data-slot='bubble-content'] {
+    [data-slot='bubble'][data-status] > [data-slot='bubble-body'] > [data-slot='bubble-content'] {
         background-color: var(--ui-status-soft);
         color: var(--ui-status-ink);
         border: 1px solid var(--ui-status-border);
     }
 
-    [data-slot='bubble'][data-status][data-variant='outline'] [data-slot='bubble-content'] {
+    [data-slot='bubble'][data-status][data-variant='outline']
+        > [data-slot='bubble-body']
+        > [data-slot='bubble-content'] {
         background-color: transparent;
         border-color: var(--ui-status-border);
     }
 
-    [data-slot='bubble'][data-status][data-variant='ghost'] [data-slot='bubble-content'] {
+    [data-slot='bubble'][data-status][data-variant='ghost']
+        > [data-slot='bubble-body']
+        > [data-slot='bubble-content'] {
         background-color: transparent;
         border-color: transparent;
     }

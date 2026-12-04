@@ -86,6 +86,7 @@ export function setHighlightedItem(
     }
 
     if (!items.length || index < 0 || index >= items.length) {
+        container?.removeAttribute('data-has-highlight')
         inputEl?.removeAttribute('aria-activedescendant')
         return -1
     }
@@ -93,6 +94,7 @@ export function setHighlightedItem(
     const target = items[index]
     target.setAttribute('data-highlighted', '')
     if (extraAttr) target.setAttribute(extraAttr, '')
+    container?.setAttribute('data-has-highlight', '')
     target.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })
     if (inputEl) {
         inputEl.setAttribute('aria-activedescendant', ensureOptionId(target))
@@ -154,7 +156,14 @@ export function createHighlightMethods({
 
         onListPointerMove(event) {
             const item = event.target?.closest?.(itemSelector)
-            if (!item || isDisabled(item) || item.hasAttribute('data-hidden')) return
+            if (
+                !item ||
+                isDisabled(item) ||
+                item.hasAttribute('data-hidden') ||
+                item.hasAttribute('data-highlighted')
+            ) {
+                return
+            }
             const container = getContainer(this)
             if (!container) return
             const items = getItems(this, container)

@@ -36,8 +36,7 @@
         display: none;
     }
 
-    [data-slot='mentions-content']:not(:has([data-highlighted], [data-active]))
-        [data-slot='mentions-item']:hover,
+    [data-slot='mentions-content']:not([data-has-highlight]) [data-slot='mentions-item']:hover,
     [data-slot='mentions-item'][data-highlighted],
     [data-slot='mentions-item'][data-active] {
         background-color: var(--color-fill);

@@ -9,7 +9,14 @@ use Illuminate\View\ComponentAttributeBag;
 final class UiAttributes
 {
     /** @var list<string> Internal control attributes stripped before rendering HTML */
-    public const array INTERNAL_CONTROL_ATTRS = ['invalid', 'error-key', 'error-bag'];
+    public const array INTERNAL_CONTROL_ATTRS = [
+        'invalid',
+        'error-key',
+        'error-bag',
+        'aria-describedby',
+        'disabled',
+        'required',
+    ];
 
     /** @var list<string> Attributes moved from composite root containers to the inner focusable control */
     public const array COMPOSITE_ROOT_EXCEPT = [
@@ -22,6 +29,8 @@ final class UiAttributes
         'disabled',
         'aria-describedby',
         'aria-invalid',
+        'aria-label',
+        'aria-labelledby',
     ];
 
     public static function resolveBool(mixed $value): bool
@@ -199,6 +208,9 @@ final class UiAttributes
         $isInvalid = $explicitInvalid
             ?? (FieldError::isInvalid($attributes, null, $resolvedKey, $resolvedBag) ? true : ($fieldInvalid ?? false));
 
+        $attrRequired = $attributes->has('required') ? self::resolveBool($attributes->get('required')) : null;
+        $resolvedRequired = $attrRequired ?? $fieldRequired;
+
         $inherited = [];
 
         if (! $attributes->has('id') && $fieldId !== null && $fieldId !== '') {
@@ -209,18 +221,30 @@ final class UiAttributes
             $inherited['name'] = $fieldName;
         }
 
-        if ($fieldDescribedBy !== null && $fieldDescribedBy !== '') {
-            $existing = $attributes->get('aria-describedby');
-            $inherited['aria-describedby'] = is_string($existing) && $existing !== ''
-                ? trim($existing.' '.$fieldDescribedBy)
-                : $fieldDescribedBy;
+        $describedByParts = [];
+        $existingDescribedBy = $attributes->get('aria-describedby');
+        if (is_string($existingDescribedBy) && trim($existingDescribedBy) !== '') {
+            $describedByParts = preg_split('/\s+/', trim($existingDescribedBy)) ?: [];
+        }
+        if ($fieldDescribedBy !== null && trim($fieldDescribedBy) !== '') {
+            $describedByParts = [
+                ...$describedByParts,
+                ...(preg_split('/\s+/', trim($fieldDescribedBy)) ?: []),
+            ];
+        }
+        $describedByParts = array_values(array_unique(array_filter(
+            $describedByParts,
+            static fn (string $token): bool => $token !== '',
+        )));
+        if ($describedByParts !== []) {
+            $inherited['aria-describedby'] = implode(' ', $describedByParts);
         }
 
-        if (! $attributes->has('required') && $fieldRequired) {
+        if ($resolvedRequired) {
             $inherited['required'] = true;
         }
 
-        if (! $attributes->has('disabled') && $resolvedDisabled) {
+        if ($resolvedDisabled) {
             $inherited['disabled'] = true;
         }
 
@@ -248,6 +272,8 @@ final class UiAttributes
      *     control: array<string, string|bool>,
      *     id: ?string,
      *     describedBy: ?string,
+     *     ariaLabel: ?string,
+     *     ariaLabelledBy: ?string,
      *     disabled: bool,
      *     invalid: bool,
      *     required: bool,
@@ -293,11 +319,19 @@ final class UiAttributes
             ? $meta['aria-describedby']
             : (is_string($explicitDescribedBy) && $explicitDescribedBy !== '' ? $explicitDescribedBy : null);
 
+        $explicitAriaLabel = $attributes->get('aria-label');
+        $ariaLabel = is_string($explicitAriaLabel) && $explicitAriaLabel !== ''
+            ? $explicitAriaLabel
+            : (is_string($meta['aria-label'] ?? null) && $meta['aria-label'] !== '' ? $meta['aria-label'] : null);
+
+        $explicitAriaLabelledBy = $attributes->get('aria-labelledby');
+        $ariaLabelledBy = is_string($explicitAriaLabelledBy) && $explicitAriaLabelledBy !== ''
+            ? $explicitAriaLabelledBy
+            : (is_string($meta['aria-labelledby'] ?? null) && $meta['aria-labelledby'] !== '' ? $meta['aria-labelledby'] : null);
+
         $isDisabled = ! empty($meta['data-disabled']);
         $isInvalid = ! empty($meta['data-invalid']);
-
-        $attrRequired = $attributes->has('required') && self::resolveBool($attributes->get('required'));
-        $isRequired = ! empty($meta['required']) || $attrRequired;
+        $isRequired = ! empty($meta['required']);
 
         $root = $meta;
         unset(
@@ -307,6 +341,8 @@ final class UiAttributes
             $root['disabled'],
             $root['aria-describedby'],
             $root['aria-invalid'],
+            $root['aria-label'],
+            $root['aria-labelledby'],
         );
 
         if ($isRequired) {
@@ -330,12 +366,20 @@ final class UiAttributes
         if ($describedBy !== null) {
             $control['aria-describedby'] = $describedBy;
         }
+        if ($ariaLabel !== null) {
+            $control['aria-label'] = $ariaLabel;
+        }
+        if ($ariaLabelledBy !== null) {
+            $control['aria-labelledby'] = $ariaLabelledBy;
+        }
 
         return [
             'root' => $root,
             'control' => $control,
             'id' => $id,
             'describedBy' => $describedBy,
+            'ariaLabel' => $ariaLabel,
+            'ariaLabelledBy' => $ariaLabelledBy,
             'disabled' => $isDisabled,
             'invalid' => $isInvalid,
             'required' => $isRequired,

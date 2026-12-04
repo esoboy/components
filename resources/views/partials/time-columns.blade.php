@@ -9,11 +9,18 @@
     $method = $pickMethod ?? 'pick';
     $checkHasValue = (bool) ($requireHasValue ?? false);
 @endphp
+<template x-if="panelMounted">
 <div data-slot="time-columns">
     @foreach ($columns as $col)
         <div data-slot="time-column" data-unit="{{ $col['unit'] }}">
             <div data-slot="time-column-label">{{ $col['label'] }}</div>
-            <div x-ref="{{ $col['ref'] }}" data-slot="time-column-list" role="listbox" aria-label="{{ $col['label'] }}">
+            <div
+                x-ref="{{ $col['ref'] }}"
+                data-slot="time-column-list"
+                role="listbox"
+                aria-label="{{ $col['label'] }}"
+                x-on:click="const btn = $event.target.closest('[data-slot=&quot;time-option&quot;]'); if (btn) {{ $method }}('{{ $col['unit'] }}', Number(btn.dataset.value))"
+            >
                 @for ($v = 0; $v < $col['max']; $v += $col['step'])
                     @php
                         $padded = str_pad((string) $v, 2, '0', STR_PAD_LEFT);
@@ -28,10 +35,10 @@
                         data-value="{{ $padded }}"
                         x-bind:aria-selected="String({{ $selectedExpr }})"
                         x-bind:data-selected="{{ $selectedExpr }} ? '' : null"
-                        x-on:click="{{ $method }}('{{ $col['unit'] }}', {{ $v }})"
                     >{{ $padded }}</button>
                 @endfor
             </div>
         </div>
     @endforeach
 </div>
+</template>

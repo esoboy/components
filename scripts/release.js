@@ -66,21 +66,23 @@ export function assembleProductionPackage({
     const root = resolve(rootDir)
     const destination = resolve(outputDir)
 
-    const resolveSourcePath = (rel) => {
-        if (rel === 'dist/editor.js' || rel === 'dist/editor.css') {
-            const editorBuild = join(root, 'editor', rel)
-            if (existsSync(editorBuild)) {
-                return editorBuild
-            }
-        }
-        return join(root, rel)
-    }
+    const resolveSourcePath = (rel) => join(root, rel)
 
     for (const rel of [...PRODUCTION_PATHS, ...REQUIRED_PRODUCTION_FILES]) {
         const abs = resolveSourcePath(rel)
         if (!existsSync(abs)) {
             throw new Error(
                 `Missing required production package asset "${rel}". Run "npm run build:editor && npm run build" first.`,
+            )
+        }
+    }
+
+    for (const rel of ['dist/editor.js', 'dist/editor.css']) {
+        const editorBuild = join(root, 'editor', rel)
+        const rootAsset = join(root, rel)
+        if (existsSync(editorBuild) && !readFileSync(editorBuild).equals(readFileSync(rootAsset))) {
+            throw new Error(
+                `Stale root asset "${rel}" does not match "editor/${rel}". Run "npm run build" before packaging.`,
             )
         }
     }

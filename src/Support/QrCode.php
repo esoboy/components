@@ -23,12 +23,23 @@ final class QrCode
         $commands = [];
 
         for ($r = 0; $r < $dim; $r++) {
-            for ($c = 0; $c < $dim; $c++) {
-                if ($matrix[$r][$c]) {
-                    $x = $c + $pad;
-                    $y = $r + $pad;
-                    $commands[] = "M{$x} {$y}h1v1h-1z";
+            $c = 0;
+            while ($c < $dim) {
+                if (! $matrix[$r][$c]) {
+                    $c++;
+
+                    continue;
                 }
+
+                $start = $c;
+                while ($c < $dim && $matrix[$r][$c]) {
+                    $c++;
+                }
+
+                $run = $c - $start;
+                $x = $start + $pad;
+                $y = $r + $pad;
+                $commands[] = "M{$x} {$y}h{$run}v1h-{$run}z";
             }
         }
 

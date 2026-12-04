@@ -85,9 +85,9 @@ it('renders Sidebar, Resizable, Carousel, Steps, Timeline, and Mentions without 
 
     expect($html)
         ->toContain('data-slot="sidebar-provider"')
-        ->toContain('x-bind:data-open="open ? \'\' : null"')
-        ->toContain('x-bind:data-closed="!open ? \'\' : null"')
-        ->toContain('x-bind:data-mobile-open="mobileOpen ? \'\' : null"')
+        ->toContain('x-bind:data-open="sidebarOpen ? \'\' : null"')
+        ->toContain('x-bind:data-closed="!sidebarOpen ? \'\' : null"')
+        ->toContain('x-bind:data-mobile-open="sidebarMobileOpen ? \'\' : null"')
         ->toContain('href="/dashboard"')
         ->toContain('wire:navigate')
         ->toContain('data-slot="resizable-group"')

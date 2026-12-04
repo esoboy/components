@@ -176,7 +176,7 @@ export function uiFileUpload(config = {}) {
             const picked = Array.from(event.target?.files ?? [])
             if (!picked.length) return
             const accepted = this.addFiles(picked, false)
-            if (!this.multiple && accepted === false) {
+            if (accepted === false) {
                 event.stopImmediatePropagation()
             }
         },
@@ -207,7 +207,7 @@ export function uiFileUpload(config = {}) {
                 accepted.push(file)
             }
 
-            if (!this.multiple && accepted.length === 0) {
+            if (accepted.length === 0) {
                 if (rejected.length > 0) {
                     this.errorMessage = rejected[0]
                     this._syncingInput = true
@@ -221,9 +221,7 @@ export function uiFileUpload(config = {}) {
             }
 
             let nextEntries = this.multiple ? [...this.files] : []
-            if (!this.multiple) {
-                this._revokeAll()
-            }
+            let addedCount = 0
 
             const candidateFiles = this.multiple ? accepted : accepted.slice(0, 1)
             for (const file of candidateFiles) {
@@ -235,6 +233,10 @@ export function uiFileUpload(config = {}) {
                         ),
                     )
                     break
+                }
+
+                if (!this.multiple && addedCount === 0) {
+                    this._revokeAll()
                 }
 
                 const kind = fileKind(file.type, file.name)
@@ -255,6 +257,20 @@ export function uiFileUpload(config = {}) {
                     previewUrl,
                     meta: metaParts.join(' · '),
                 })
+                addedCount += 1
+            }
+
+            if (addedCount === 0) {
+                if (rejected.length > 0) {
+                    this.errorMessage = rejected[0]
+                    this._syncingInput = true
+                    try {
+                        this._syncNativeInput(false)
+                    } finally {
+                        this._syncingInput = false
+                    }
+                }
+                return false
             }
 
             if (rejected.length > 0) {

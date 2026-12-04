@@ -123,13 +123,6 @@
         padding: 0;
     }
 
-    [data-slot='button-group'] [data-slot='button'][data-size='xs'],
-    [data-slot='button-group'] [data-slot='button'][data-size='sm'],
-    [data-slot='button-group'] [data-slot='button'][data-size='icon-xs'],
-    [data-slot='button-group'] [data-slot='button'][data-size='icon-sm'] {
-        border-radius: var(--radius-control);
-    }
-
     /* Variants (orthogonal with data-status) */
     [data-slot='button'][data-variant='default'] {
         background-color: var(--ui-status-solid, var(--color-primary));

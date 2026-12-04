@@ -773,7 +773,7 @@ test('popover Blade templates avoid x-anchor and computeTopLayerPosition handles
             offset: 6,
             allowFlip: false,
         }),
-        { x: 100, y: 762, side: 'bottom' },
+        { x: 100, y: 572, side: 'bottom' },
     )
 
     assert.deepEqual(parseAnchorModifiers(['bottom-start', 'offset', '10', 'fixed']), {

@@ -365,6 +365,7 @@ export function uiSelect({
             if (isComposingEvent(event)) return
 
             if (event.key === 'Escape') {
+                if (!this.open) return
                 event.preventDefault()
                 event.stopPropagation()
                 this.hide(true)
@@ -386,10 +387,12 @@ export function uiSelect({
                 return
             }
 
-            if (!this.open && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
-                event.preventDefault()
-                event.stopPropagation()
-                this.openPanel()
+            if (!this.open) {
+                if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+                    event.preventDefault()
+                    event.stopPropagation()
+                    this.openPanel()
+                }
                 return
             }
 

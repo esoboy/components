@@ -31,6 +31,7 @@
 @endphp
 <div
     x-data="uiSelect({{ $config }})"
+    x-id="['ui-combobox-list']"
     x-modelable="value"
     {{ $attributes->except($split['rootExcept'])->merge($split['root']) }}
 >
@@ -80,8 +81,11 @@
                 @if ($isRequired) aria-required="true" @endif
                 @if ($isInvalid) aria-invalid="true" @endif
                 @if ($describedBy) aria-describedby="{{ $describedBy }}" @endif
+                @if ($split['ariaLabel']) aria-label="{{ $split['ariaLabel'] }}" @endif
+                @if ($split['ariaLabelledBy']) aria-labelledby="{{ $split['ariaLabelledBy'] }}" @endif
                 x-model="query"
                 x-bind:aria-expanded="String(open)"
+                x-bind:aria-controls="$id('ui-combobox-list')"
                 x-bind:data-has-value="!multiple && selectedValues().length > 0 && !query ? '' : null"
                 x-bind:placeholder="selectedValues().length === 0 ? {{ \Illuminate\Support\Js::from($placeholderText) }} : (multiple ? '' : summary({{ \Illuminate\Support\Js::from($placeholderText) }}))"
                 x-on:focus="onSearchFocus()"
@@ -121,9 +125,7 @@
     <div
         x-ref="panel"
         popover="auto"
-        role="listbox"
         tabindex="-1"
-        aria-multiselectable="{{ $multiple ? 'true' : 'false' }}"
         data-side="bottom"
         data-align="start"
         data-offset="6"
@@ -131,7 +133,14 @@
         x-on:keydown="onPanelKeydown($event)"
         data-slot="combobox-content"
     >
-        <div x-ref="list" data-slot="combobox-list" x-on:pointermove="onListPointerMove($event)">
+        <div
+            x-ref="list"
+            x-bind:id="$id('ui-combobox-list')"
+            role="listbox"
+            aria-multiselectable="{{ $multiple ? 'true' : 'false' }}"
+            data-slot="combobox-list"
+            x-on:pointermove="onListPointerMove($event)"
+        >
             {{ $slot }}
             <div data-slot="select-empty" x-show="visibleCount === 0" x-cloak>{{ $emptyText ?? __('ui::ui.empty.matches') }}</div>
         </div>

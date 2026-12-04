@@ -11,7 +11,7 @@
         border-radius: var(--radius-control-xs);
         background-color: var(--color-fill);
         color: var(--color-foreground-secondary);
-        font-family: var(--font-sans);
+        font-family: var(--font-sans, ui-sans-serif, system-ui, sans-serif);
         font-size: var(--text-control-xs);
         font-weight: 500;
         line-height: 1;
@@ -26,7 +26,7 @@
     }
 
     [data-slot='tooltip-content'] [data-slot='kbd'] {
-        background-color: color-mix(in srgb, var(--color-tooltip-foreground) 16%, transparent);
+        background-color: color-mix(in oklab, var(--color-tooltip-foreground) 16%, transparent);
         color: var(--color-tooltip-foreground);
     }
 

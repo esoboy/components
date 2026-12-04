@@ -32,10 +32,11 @@
         $configData['initialCommands'] = $initialCommands;
     }
     $config = \Illuminate\Support\Js::from($configData);
+    $ignoreAttr = $slot->isEmpty() ? 'wire:ignore' : 'wire:ignore.self';
     $meta = \Esoboy\Ui\Support\UiAttributes::slot(
         slot: 'toaster',
         extra: [
-            'wire:ignore.self' => true,
+            $ignoreAttr => true,
             'x-data' => 'uiToaster('.$config.')',
             'x-on:ui-toast.window' => 'onToast($event.detail)',
             'x-on:ui-toast-dismiss.window' => 'onDismiss($event.detail)',

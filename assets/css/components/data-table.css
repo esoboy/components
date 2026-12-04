@@ -340,8 +340,16 @@
         box-shadow: inset -1px 0 0 var(--color-border-strong);
     }
 
+    [data-slot='data-table-container'][data-scrolled-start]:dir(rtl) [data-pin='start'] {
+        box-shadow: inset 1px 0 0 var(--color-border-strong);
+    }
+
     [data-slot='data-table-container'][data-scrolled-end] [data-pin='end'] {
         box-shadow: inset 1px 0 0 var(--color-border-strong);
+    }
+
+    [data-slot='data-table-container'][data-scrolled-end]:dir(rtl) [data-pin='end'] {
+        box-shadow: inset -1px 0 0 var(--color-border-strong);
     }
 
     /* Sortable Column Button */
@@ -413,11 +421,15 @@
     }
 
     :where([data-slot='data-table'][data-striped])
-        [data-slot='data-table-row']:where(:nth-child(even)):not([data-skeleton]):hover,
+        [data-slot='data-table-row']:where(:nth-child(even)):not([data-skeleton]):hover {
+        background-color: var(--color-fill);
+    }
+
     :where([data-slot='data-table'][data-striped])
         [data-slot='data-table-row']:where(:nth-child(even)):not([data-skeleton]):hover
         [data-pin] {
-        background-color: var(--color-fill);
+        background-color: var(--color-surface);
+        background-image: linear-gradient(var(--color-fill), var(--color-fill));
     }
 
     [data-slot='data-table-row'][data-selected],
@@ -499,7 +511,7 @@
     [data-slot='data-table-selection-anchor'] {
         position: sticky;
         inset-block-end: 1rem;
-        z-index: calc(var(--z-sidebar) - 1);
+        z-index: calc(var(--z-sticky) + 10);
         margin-block-start: 0.25rem;
         display: flex;
         justify-content: center;
@@ -513,21 +525,22 @@
         align-items: center;
         gap: 0.5rem;
         max-width: calc(100% - 1rem);
-        padding: 0.375rem 0.5rem 0.375rem 0.75rem;
+        padding-block: 0.375rem;
+        padding-inline: 0.75rem 0.5rem;
         border-radius: var(--radius-full);
         border: 1px solid var(--color-border);
-        background-color: color-mix(in srgb, var(--color-popover) 94%, transparent);
+        background-color: color-mix(in oklab, var(--color-popover) 94%, transparent);
         backdrop-filter: blur(12px) saturate(1.2);
         color: var(--color-foreground);
         box-shadow:
             var(--shadow-dialog),
-            0 0 0 1px color-mix(in srgb, var(--color-border-subtle) 70%, transparent);
+            0 0 0 1px color-mix(in oklab, var(--color-border-subtle) 70%, transparent);
         font-size: var(--text-control-xs);
     }
 
     [data-slot='data-table-selection-bar'][data-variant='inverted'] {
         border-color: var(--color-border-strong);
-        background-color: color-mix(in srgb, var(--color-tooltip) 95%, transparent);
+        background-color: color-mix(in oklab, var(--color-tooltip) 95%, transparent);
         color: var(--color-tooltip-foreground);
     }
 
@@ -619,7 +632,7 @@
 
     [data-slot='data-table-selection-bar'][data-variant='inverted']
         [data-slot='data-table-selection-btn']:hover:not(:disabled) {
-        background-color: color-mix(in srgb, var(--color-tooltip-foreground) 14%, transparent);
+        background-color: color-mix(in oklab, var(--color-tooltip-foreground) 14%, transparent);
         color: var(--color-tooltip-foreground);
         opacity: 1;
     }
@@ -638,7 +651,7 @@
 
     [data-slot='data-table-selection-bar'][data-variant='inverted']
         [data-slot='data-table-selection-divider'] {
-        background-color: color-mix(in srgb, var(--color-tooltip-foreground) 22%, transparent);
+        background-color: color-mix(in oklab, var(--color-tooltip-foreground) 22%, transparent);
     }
 
     [data-slot='data-table-selection-actions'] {
@@ -648,7 +661,7 @@
         gap: 0.375rem;
     }
 
-    [data-slot='data-table-selection-actions'] [data-slot='button'] {
+    [data-slot='data-table-selection-actions'] > [data-slot='button'] {
         border-radius: var(--radius-full);
     }
 

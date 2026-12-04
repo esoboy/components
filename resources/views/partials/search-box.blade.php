@@ -28,6 +28,7 @@
         x-on:change.stop
         @if (is_string($keydownExpr) && $keydownExpr !== '') x-on:keydown="{{ $keydownExpr }}" @endif
         placeholder="{{ $placeholderText }}"
+        @if (! empty($ariaControls)) x-bind:aria-controls="{{ $ariaControls }}" @endif
         @if (is_string($labelText) && $labelText !== '') aria-label="{{ $labelText }}" @endif
         @if ($extraAttrs instanceof \Illuminate\View\ComponentAttributeBag)
             {{ $extraAttrs->merge(['data-slot' => $inputSlotName]) }}

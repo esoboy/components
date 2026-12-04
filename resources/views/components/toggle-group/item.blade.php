@@ -2,17 +2,11 @@
 @props([
     'value',
 ])
-@aware([
-    'disabled' => false,
-])
 @php
     $field = \Esoboy\Ui\Support\FieldContext::current();
-    $rawOwnDisabled = $attributes->get('disabled');
-    $ownDisabled = $attributes->has('disabled')
-        && $rawOwnDisabled !== false
-        && $rawOwnDisabled !== null
-        && ! (is_string($rawOwnDisabled) && strtolower(trim($rawOwnDisabled)) === 'false');
-    $isDisabled = $ownDisabled || (bool) $disabled || ($field?->disabled ?? false);
+    $isDisabled = $attributes->has('disabled')
+        ? \Esoboy\Ui\Support\UiAttributes::resolveBool($attributes->get('disabled'))
+        : ($field?->disabled ?? false);
     $valJs = \Illuminate\Support\Js::from((string) $value);
 @endphp
 <button

@@ -603,8 +603,10 @@ export function uiDataTable(config = {}) {
                 this.scrolledEnd = false
                 return
             }
-            this.scrolledStart = el.scrollLeft > 1
-            this.scrolledEnd = el.scrollLeft + el.clientWidth < el.scrollWidth - 1
+            const maxX = Math.max(0, el.scrollWidth - el.clientWidth)
+            const scrolledX = Math.abs(el.scrollLeft)
+            this.scrolledStart = scrolledX > 1
+            this.scrolledEnd = scrolledX < maxX - 1
         },
 
         onScroll() {

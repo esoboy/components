@@ -29,4 +29,4 @@
         'stroke-linejoin' => 'round',
         ...$a11y,
     ]) }}
->{!! \Esoboy\Ui\Support\Icons::svg('loader-circle') ?? '' !!}</svg>
+>{!! '<path d="M21 12a9 9 0 1 1-6.219-8.56"/>' !!}</svg>

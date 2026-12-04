@@ -8,8 +8,13 @@
         slot: 'native-select',
         size: $size,
     );
-    $wrapperAttrs = $attributes->only(['class', 'style']);
-    $selectAttrs = $attributes->except([...(\Esoboy\Ui\Support\UiAttributes::INTERNAL_CONTROL_ATTRS), 'class', 'style']);
+    $wrapperKeys = array_values(array_filter(
+        array_keys($attributes->getAttributes()),
+        static fn (string $key): bool => in_array($key, ['class', 'style', 'wire:key', 'x-show', 'x-cloak', 'hidden'], true)
+            || str_starts_with($key, 'x-transition'),
+    ));
+    $wrapperAttrs = $attributes->only($wrapperKeys);
+    $selectAttrs = $attributes->except([...(\Esoboy\Ui\Support\UiAttributes::INTERNAL_CONTROL_ATTRS), ...$wrapperKeys]);
 @endphp
 <div {{ $wrapperAttrs->merge([
     'data-slot' => 'native-select-wrapper',

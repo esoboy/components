@@ -40,10 +40,17 @@ const activeManualPopovers = new Set()
 let manualEscapeBound = false
 
 function onManualPopoverEscape(event) {
-    if (event.key !== 'Escape' || !activeManualPopovers.size) return
-    for (const closeFn of Array.from(activeManualPopovers)) {
-        closeFn()
+    if (event.key !== 'Escape' || event.defaultPrevented || !activeManualPopovers.size) return
+    if (
+        typeof document !== 'undefined' &&
+        document.querySelector('[popover="auto"]:popover-open, [popover=""]:popover-open')
+    ) {
+        return
     }
+    event.preventDefault()
+    const stack = Array.from(activeManualPopovers)
+    const top = stack[stack.length - 1]
+    top?.()
 }
 
 function registerManualPopoverEscape(closeFn) {
@@ -293,13 +300,41 @@ export function uiPopover({ open = false, hoverDelay = 150, closeDelay = 100 } =
         }
     }
 
+    const syncTriggerAria = (ctx, isOpen) => {
+        const trigger = ctx.$refs?.trigger
+        if (!trigger || trigger.tagName !== 'DIV' || trigger.hasAttribute('role')) return
+        const target = resolveFocusableTarget(trigger)
+        if (!target || target === trigger) return
+
+        if (trigger.hasAttribute('data-aria-expanded-proxy')) {
+            target.setAttribute('aria-expanded', String(Boolean(isOpen)))
+        }
+        const haspopup = trigger.getAttribute('data-aria-haspopup-proxy')
+        if (haspopup && !target.hasAttribute('aria-haspopup')) {
+            target.setAttribute('aria-haspopup', haspopup)
+        }
+        const describedBy = trigger.getAttribute('data-aria-describedby-proxy')
+        if (describedBy) {
+            const existing = (target.getAttribute('aria-describedby') ?? '')
+                .split(/\s+/)
+                .filter(Boolean)
+            if (!existing.includes(describedBy)) {
+                target.setAttribute('aria-describedby', [...existing, describedBy].join(' '))
+            }
+        }
+    }
+
     return {
         open: Boolean(open),
 
         init() {
             this.$nextTick(() => {
                 if (destroyed) return
-                this.$watch('open', (value) => this._sync(Boolean(value)))
+                syncTriggerAria(this, this.open)
+                this.$watch('open', (value) => {
+                    syncTriggerAria(this, Boolean(value))
+                    this._sync(Boolean(value))
+                })
                 if (this.open) this._sync(true)
             })
         },

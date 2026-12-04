@@ -6,8 +6,13 @@ import { ALLOWED_HTML_TAGS, EDITOR_SCHEMA, parseURL, readFrame } from './schema'
 export type InputFormat = 'auto' | 'html' | 'markdown'
 export type OutputFormat = 'html' | 'markdown'
 
-export function detectInputType(value: string, type: InputFormat = 'auto'): 'html' | 'markdown' {
+export function detectInputType(
+    value: string,
+    type: InputFormat = 'auto',
+    outputHint?: OutputFormat,
+): 'html' | 'markdown' {
     if (type !== 'auto') return type
+    if (outputHint === 'markdown') return 'markdown'
     return /^\s*<(?:[a-z][a-z0-9-]*(?:\s[^>]*|\/?)>|!--)/i.test(value) ? 'html' : 'markdown'
 }
 
@@ -90,8 +95,11 @@ export function sanitizeHTML(value: string): string {
 }
 
 function serializeNodeHTML(editor: Editor, node: PMNode): string {
-    const container = document.createElement('div')
-    container.append(DOMSerializer.fromSchema(editor.schema).serializeNode(node))
+    const inertDoc = document.implementation.createHTMLDocument()
+    const container = inertDoc.createElement('div')
+    container.append(
+        DOMSerializer.fromSchema(editor.schema).serializeNode(node, { document: inertDoc }),
+    )
     // GFM otherwise treats audio, video, and attachment anchors as inline HTML.
     return ['audio', 'video', 'file'].includes(node.type.name)
         ? `<div>${container.innerHTML}</div>`
@@ -103,21 +111,25 @@ export function parseContent(
     value: string,
     type: InputFormat,
     t: TranslateFn,
+    outputHint?: OutputFormat,
 ): PMNode {
     if (typeof value !== 'string') {
         throw new TypeError(t('contentTypeError'))
     }
 
-    const resolvedType = detectInputType(value, type)
+    const resolvedType = detectInputType(value, type, outputHint)
     const html =
         resolvedType === 'html'
             ? value
             : (() => {
                   const manager = editor.storage.markdown.manager
                   const parsed = editor.schema.nodeFromJSON(manager.parse(value))
-                  const container = document.createElement('div')
+                  const inertDoc = document.implementation.createHTMLDocument()
+                  const container = inertDoc.createElement('div')
                   container.append(
-                      DOMSerializer.fromSchema(editor.schema).serializeFragment(parsed.content),
+                      DOMSerializer.fromSchema(editor.schema).serializeFragment(parsed.content, {
+                          document: inertDoc,
+                      }),
                   )
                   return container.innerHTML
               })()
@@ -131,10 +143,11 @@ export function setEditorContent(
     type: InputFormat,
     t: TranslateFn,
     addToHistory: boolean,
+    outputHint?: OutputFormat,
 ): void {
     editor
         .chain()
-        .setContent(parseContent(editor, value, type, t), { emitUpdate: false })
+        .setContent(parseContent(editor, value, type, t, outputHint), { emitUpdate: false })
         .setMeta('addToHistory', addToHistory)
         .run()
 }
@@ -283,6 +296,27 @@ function stripEphemeralAttrs(node: PMNode): PMNode {
     return node.type.create(attrs, children, node.marks)
 }
 
+const SIMPLE_MD_UNSAFE_RE = /[*_`~[\]#>+-|\\<]/
+
+function serializeSimpleTextBlock(node: PMNode): string | null {
+    if (node.type.name !== 'paragraph' && node.type.name !== 'heading') return null
+    if (node.attrs.textAlign != null) return null
+    if (node.childCount === 0) return node.type.name === 'paragraph' ? '' : null
+    if (node.childCount !== 1 || !node.firstChild?.isText) return null
+    if (node.firstChild.marks.length > 0) return null
+
+    const text = node.firstChild.text ?? ''
+    if (!text || text.trim() !== text || /[\r\n]/.test(text) || SIMPLE_MD_UNSAFE_RE.test(text)) {
+        return null
+    }
+
+    if (node.type.name === 'heading') {
+        const level = Math.max(1, Math.min(6, Number(node.attrs.level) || 1))
+        return `${'#'.repeat(level)} ${text}`
+    }
+    return text
+}
+
 /**
  * Strategy A (Lossless Hybrid Markdown):
  * Standard GFM blocks serialize to clean Markdown when round-trip verified;
@@ -290,25 +324,46 @@ function stripEphemeralAttrs(node: PMNode): PMNode {
  * details, styled spans, aligned blocks, resized images) embed sanitized HTML.
  */
 export function createSerializer(editor: Editor): (type: OutputFormat) => string {
-    const cache = new WeakMap<PMNode, string>()
+    const blockCache = new WeakMap<PMNode, string>()
+    let lastDoc: PMNode | null = null
+    let lastType: OutputFormat | null = null
+    let lastOutput = ''
 
     return (type: OutputFormat): string => {
+        const doc = editor.state.doc
+        if (doc === lastDoc && type === lastType) {
+            return lastOutput
+        }
+
         const emptyDoc = editor.schema.topNodeType.createAndFill()
-        if (emptyDoc && editor.state.doc.eq(emptyDoc)) return ''
-        if (type === 'html') return editor.getHTML()
+        if (emptyDoc && doc.eq(emptyDoc)) {
+            lastDoc = doc
+            lastType = type
+            lastOutput = ''
+            return ''
+        }
+
+        if (type === 'html') {
+            lastDoc = doc
+            lastType = type
+            lastOutput = editor.getHTML()
+            return lastOutput
+        }
 
         const blocks: string[] = []
         const manager = editor.storage.markdown.manager
 
-        editor.state.doc.forEach((node) => {
-            if (!cache.has(node)) {
-                let serialized: string | null = null
-                if (!hasRichOnlyFeatures(node)) {
+        doc.forEach((node) => {
+            if (!blockCache.has(node)) {
+                let serialized = serializeSimpleTextBlock(node)
+                if (serialized === null && !hasRichOnlyFeatures(node)) {
                     try {
-                        const candidate = manager.serialize({
-                            type: 'doc',
-                            content: [node.toJSON()],
-                        }).trim()
+                        const candidate = manager
+                            .serialize({
+                                type: 'doc',
+                                content: [node.toJSON()],
+                            })
+                            .trim()
                         const parsed = editor.schema.nodeFromJSON(manager.parse(candidate))
                         if (
                             parsed.childCount === 1 &&
@@ -321,11 +376,14 @@ export function createSerializer(editor: Editor): (type: OutputFormat) => string
                         // Fall back to lossless embedded HTML for non-round-trippable nodes.
                     }
                 }
-                cache.set(node, serialized ?? serializeNodeHTML(editor, node))
+                blockCache.set(node, serialized ?? serializeNodeHTML(editor, node))
             }
-            blocks.push(cache.get(node)!)
+            blocks.push(blockCache.get(node)!)
         })
 
-        return blocks.join('\n\n')
+        lastDoc = doc
+        lastType = type
+        lastOutput = blocks.join('\n\n')
+        return lastOutput
     }
 }

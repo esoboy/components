@@ -29,6 +29,7 @@
 @endphp
 <div
     x-data="uiSelect({{ $config }})"
+    x-id="['ui-select-list']"
     x-modelable="value"
     {{ $attributes->except($split['rootExcept'])->merge($split['root']) }}
 >
@@ -38,6 +39,8 @@
         'trigger' => $trigger ?? null,
         'fieldId' => $split['id'],
         'describedBy' => $split['describedBy'],
+        'ariaLabel' => $split['ariaLabel'],
+        'ariaLabelledBy' => $split['ariaLabelledBy'],
         'isDisabled' => $split['disabled'],
         'isRequired' => $split['required'],
         'isInvalid' => $split['invalid'],
@@ -56,9 +59,7 @@
     <div
         x-ref="panel"
         popover="auto"
-        role="listbox"
         tabindex="-1"
-        aria-multiselectable="{{ $multiple ? 'true' : 'false' }}"
         data-side="bottom"
         data-align="start"
         data-offset="6"
@@ -70,11 +71,19 @@
             @include('ui::partials.search-box', [
                 'variant' => 'embedded',
                 'size' => 'sm',
-                'role' => 'combobox',
+                'role' => 'searchbox',
+                'ariaControls' => "\$id('ui-select-list')",
                 'keydown' => 'onSearchKeydown($event)',
             ])
         @endif
-        <div x-ref="list" data-slot="select-list" x-on:pointermove="onListPointerMove($event)">
+        <div
+            x-ref="list"
+            x-bind:id="$id('ui-select-list')"
+            role="listbox"
+            aria-multiselectable="{{ $multiple ? 'true' : 'false' }}"
+            data-slot="select-list"
+            x-on:pointermove="onListPointerMove($event)"
+        >
             {{ $slot }}
             <div data-slot="select-empty" x-show="visibleCount === 0" x-cloak>{{ $emptyText ?? __('ui::ui.empty.matches') }}</div>
         </div>

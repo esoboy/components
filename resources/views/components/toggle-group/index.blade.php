@@ -5,6 +5,7 @@
     'value' => null,
     'multiple' => false,
     'orientation' => 'horizontal',
+    'disabled' => false,
 ])
 @php
     $orientation = $orientation === 'vertical' ? 'vertical' : 'horizontal';
@@ -13,6 +14,7 @@
         slot: 'toggle-group',
         size: $size,
         allowedSizes: \Esoboy\Ui\Support\ComponentSize::BUTTON,
+        disabled: \Esoboy\Ui\Support\UiAttributes::resolveBool($disabled),
         extra: [
             'data-variant' => \Esoboy\Ui\Support\ComponentVariant::resolve($variant, 'default', ['default', 'outline']),
             'role' => 'group',

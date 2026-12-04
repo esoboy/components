@@ -81,6 +81,32 @@
         --ed-active-fg: var(--color-primary-text, var(--ed-accent));
     }
 
+    @media (prefers-color-scheme: dark) {
+        esoboy-editor:not(:where(.light, .light *, [data-theme='light'], [data-theme='light'] *)) {
+            --ed-fg: var(--editor-fg, var(--color-foreground, rgb(255 255 255 / 0.92)));
+            --ed-paper: var(--editor-paper, var(--color-surface, #232324));
+            --ed-panel: var(--editor-panel, var(--color-popover, #373739));
+            --ed-line: var(--editor-line, var(--color-border, rgb(255 255 255 / 0.11)));
+            --ed-muted: var(--editor-muted, var(--color-muted-foreground, rgb(255 255 255 / 0.6)));
+            --ed-wash: var(--editor-wash, var(--color-fill, rgb(255 255 255 / 0.08)));
+            --ed-toolbar-bg: var(
+                --color-surface-subtle,
+                color-mix(in srgb, var(--ed-wash) 52%, var(--ed-paper))
+            );
+            --ed-accent: var(--editor-accent, var(--color-primary, #f2f3f5));
+            --ed-accent-fg: var(--editor-accent-fg, var(--color-primary-foreground, #17171a));
+            --ed-ring: var(--editor-ring, var(--color-ring, rgb(255 255 255 / 0.36)));
+            --ed-warning: var(--editor-warning, var(--color-warning, #ff9626));
+            --ed-danger: var(--editor-danger, var(--color-danger, #f76965));
+            --ed-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23929293' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+            --ed-active-bg: var(
+                --color-primary-subtle,
+                color-mix(in srgb, var(--ed-accent) 16%, var(--ed-panel))
+            );
+            --ed-active-fg: var(--color-primary-text, var(--ed-accent));
+        }
+    }
+
     esoboy-editor *,
     esoboy-editor *::before,
     esoboy-editor *::after {
@@ -1066,6 +1092,12 @@
         background: color-mix(in srgb, var(--ed-accent) 16%, transparent);
     }
 
+    esoboy-editor .editor-document mark {
+        color: #18181b;
+        border-radius: 2px;
+        padding-inline: 0.1em;
+    }
+
     esoboy-editor .editor-document .find-and-replace-result {
         background: #fef08a;
         color: #18181b;
@@ -1148,14 +1180,17 @@
 
     esoboy-editor .editor-popover {
         position: fixed;
+        inset: auto;
+        margin: 0;
         visibility: hidden;
-        z-index: 45;
+        z-index: 80;
         padding: 12px;
         width: max-content;
         max-width: calc(100vw - 16px);
         max-height: min(70vh, 32rem);
         overflow-y: auto;
         background: var(--ed-panel);
+        color: var(--ed-fg);
         border: 1px solid var(--ed-line);
         border-radius: var(--radius-control, 0.5rem);
         box-shadow: var(--ed-shadow-popover);

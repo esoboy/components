@@ -162,8 +162,6 @@ export class EsoboyEditorElement extends HTMLElement implements EditorMediaHost 
             getBubbleReference: shell.getBubbleReference,
             onBubbleShow: shell.onBubbleShow,
             onBubbleHide: shell.onBubbleHide,
-            isScrollConstrained: () => shell.isScrollConstrained(),
-            onOutline: (items) => shell.setOutline(items),
             onDropFiles: (files, position) => {
                 this.triggerMediaRequest(mediaBatchKind(files), {
                     source: 'drop',
@@ -282,7 +280,7 @@ export class EsoboyEditorElement extends HTMLElement implements EditorMediaHost 
                 if (this.hasAttribute('value')) {
                     this.replace(this.getAttribute('value') ?? '', undefined, { addToHistory: false })
                 } else {
-                    this.syncFormValue()
+                    this.syncFormValue(value)
                     this.emit('input', value)
                 }
                 this.emit('value-changed', value)
@@ -509,11 +507,11 @@ export class EsoboyEditorElement extends HTMLElement implements EditorMediaHost 
         return attrs
     }
 
-    private syncFormValue(): void {
+    private syncFormValue(precomputed?: string): void {
         if (!this.editor) return
         const missing =
             this.hasAttribute('required') && this.editor.isEditable && this.editor.isEmpty
-        this.internals.setFormValue(this.value)
+        this.internals.setFormValue(precomputed ?? this.value)
         this.internals.setValidity(
             missing ? { valueMissing: true } : {},
             missing ? this.getMessage('requiredContent') : '',
@@ -622,8 +620,13 @@ export class EsoboyEditorElement extends HTMLElement implements EditorMediaHost 
         this._sourceType = type
         if (this.editor) {
             try {
-                this.resetMedia()
-                setEditorContent(this.editor, value, type, this.getMessage, addToHistory)
+                const outputType = this.getOutputType()
+                const currentValue = this.serializeFn(outputType)
+                const shouldResetMedia = value !== currentValue
+                if (shouldResetMedia) {
+                    this.resetMedia()
+                }
+                setEditorContent(this.editor, value, type, this.getMessage, addToHistory, outputType)
                 this.syncFormValue()
                 this.shell?.onDocumentReplaced()
             } catch (error) {

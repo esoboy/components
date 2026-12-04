@@ -16,7 +16,7 @@
         text-align: start;
     }
 
-    [data-slot='alert']:has([data-slot='alert-action']) {
+    [data-slot='alert']:has(> [data-slot='alert-action']) {
         padding-inline-end: 4.5rem;
     }
 
@@ -48,10 +48,10 @@
         line-height: 1.375;
     }
 
-    [data-slot='alert']:has(> [data-slot='icon']) [data-slot='alert-title'],
-    [data-slot='alert']:has(> svg) [data-slot='alert-title'],
-    [data-slot='alert']:has(> [data-slot='icon']) [data-slot='alert-description'],
-    [data-slot='alert']:has(> svg) [data-slot='alert-description'] {
+    [data-slot='alert']:has(> [data-slot='icon']) > [data-slot='alert-title'],
+    [data-slot='alert']:has(> svg) > [data-slot='alert-title'],
+    [data-slot='alert']:has(> [data-slot='icon']) > [data-slot='alert-description'],
+    [data-slot='alert']:has(> svg) > [data-slot='alert-description'] {
         grid-column-start: 2;
     }
 
@@ -61,7 +61,8 @@
         text-wrap: pretty;
     }
 
-    [data-slot='alert'][data-status]:not([data-status='neutral']) [data-slot='alert-description'] {
+    [data-slot='alert'][data-status]:not([data-status='neutral'])
+        > [data-slot='alert-description'] {
         color: color-mix(in oklab, var(--ui-status-ink) 88%, transparent);
     }
 

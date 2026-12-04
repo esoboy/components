@@ -39,9 +39,7 @@ import BubbleMenu, { type BubbleMenuOptions } from '@tiptap/extension-bubble-men
 import DragHandle from '@tiptap/extension-drag-handle'
 import FileHandler from '@tiptap/extension-file-handler'
 import FindAndReplace from '@tiptap/extension-find-and-replace'
-import TableOfContents, { type TableOfContentData } from '@tiptap/extension-table-of-contents'
 import Typography from '@tiptap/extension-typography'
-import UniqueID from '@tiptap/extension-unique-id'
 import {
     CharacterCount,
     Dropcursor,
@@ -89,8 +87,6 @@ export interface BuildExtensionsConfig {
     getBubbleReference: BubbleMenuOptions['getReferencedVirtualElement']
     onBubbleShow?: () => void
     onBubbleHide?: () => void
-    isScrollConstrained: () => boolean
-    onOutline: (items: TableOfContentData) => void
     onDropFiles: (files: File[], position: number) => void
     getPlaceholder: () => string
     t: TranslateFn
@@ -108,8 +104,6 @@ export function buildExtensions(config: BuildExtensionsConfig): AnyExtension[] {
         getBubbleReference,
         onBubbleShow,
         onBubbleHide,
-        isScrollConstrained,
-        onOutline,
         onDropFiles,
         getPlaceholder,
         t,
@@ -214,13 +208,6 @@ export function buildExtensions(config: BuildExtensionsConfig): AnyExtension[] {
             injectCSS: false,
             searchDebounceMs: 80,
         }),
-        UniqueID.configure({
-            types: ['heading'],
-        }),
-        TableOfContents.configure({
-            onUpdate: onOutline,
-            scrollParent: () => (isScrollConstrained() ? canvas : window),
-        }),
         FileHandler.configure({
             onDrop: (_editor, files, position) => {
                 if (files.length) onDropFiles(files, position)
@@ -250,7 +237,7 @@ export function buildExtensions(config: BuildExtensionsConfig): AnyExtension[] {
                 offset: 8,
                 flip: { boundary: canvas, padding: 8 },
                 shift: { boundary: canvas, padding: 8 },
-                scrollTarget: contentMount,
+                scrollTarget: canvas,
                 onShow: onBubbleShow,
                 onHide: onBubbleHide,
                 onDestroy: onBubbleHide,

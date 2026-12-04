@@ -47,6 +47,8 @@
         @if ($isRequired) aria-required="true" @endif
         @if ($isInvalid) aria-invalid="true" @endif
         @if ($describedBy) aria-describedby="{{ $describedBy }}" @endif
+        @if ($split['ariaLabel']) aria-label="{{ $split['ariaLabel'] }}" @endif
+        @if ($split['ariaLabelledBy']) aria-labelledby="{{ $split['ariaLabelledBy'] }}" @endif
         x-model="draft"
         x-on:change.stop
         x-on:keydown="onKeydown($event)"

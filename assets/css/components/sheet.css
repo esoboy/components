@@ -97,7 +97,7 @@
 
     [data-slot='sheet-content'][data-side='top'][data-size],
     [data-slot='sheet-content'][data-side='bottom'][data-size] {
-        height: min(85dvh, var(--sheet-height, fit-content));
+        height: var(--sheet-height, fit-content);
     }
 
     [data-slot='sheet-content'][data-side='top'][data-size='full'],
@@ -152,7 +152,7 @@
         gap: 0.125rem;
     }
 
-    [data-slot='sheet-content']:has(> [data-dismiss]) [data-slot='sheet-header'] {
+    [data-slot='sheet-content']:has(> [data-dismiss]) > [data-slot='sheet-header'] {
         padding-inline-end: 2rem;
     }
 

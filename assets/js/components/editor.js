@@ -43,6 +43,12 @@ const CONFIG_ATTR_MAP = [
     ['data-placeholder', 'placeholder'],
     ['data-toolbar-collapsed', 'toolbar-collapsed'],
     ['data-maxlength', 'maxlength'],
+    ['data-upload-pasted', 'upload-pasted'],
+    ['data-upload-remote-images', 'upload-remote-images'],
+    ['data-lang', 'lang'],
+    ['data-aria-label', 'aria-label'],
+    ['data-aria-labelledby', 'aria-labelledby'],
+    ['data-aria-errormessage', 'aria-errormessage'],
 ]
 
 export function uiEditor(config = {}) {
@@ -82,14 +88,35 @@ export function uiEditor(config = {}) {
                 }
             }
 
+            const recentEmitted = new Set()
+            const rememberEmitted = (val) => {
+                recentEmitted.delete(val)
+                recentEmitted.add(val)
+                if (recentEmitted.size > 16) {
+                    const oldest = recentEmitted.values().next().value
+                    if (oldest !== undefined) recentEmitted.delete(oldest)
+                }
+            }
+
+            const isEditorFocused = () => {
+                if (!editor || typeof document === 'undefined') return false
+                const active = document.activeElement
+                return Boolean(active && (active === editor || editor.contains(active)))
+            }
+
             const syncValueToEditor = (next) => {
                 if (destroyed || !editor) return
                 const normalized = String(next ?? '')
                 if (normalized === this._lastEditorValue) return
                 if (!isEditorUpgraded(editor)) return
+                if (isEditorFocused() && recentEmitted.has(normalized)) {
+                    return
+                }
                 if (editor.value !== normalized) {
-                    this._lastEditorValue = normalized
                     editor.value = normalized
+                    this._lastEditorValue = String(editor.value ?? normalized)
+                } else {
+                    this._lastEditorValue = normalized
                 }
             }
 
@@ -103,6 +130,7 @@ export function uiEditor(config = {}) {
                           ? event.detail.value
                           : String(editor?.value ?? '')
                 this._lastEditorValue = next
+                rememberEmitted(next)
                 if (next === this.value) return
                 this.value = next
                 if (emitChange) {
@@ -284,7 +312,15 @@ export function uiEditor(config = {}) {
 
                 syncOuterStateToHost()
                 if (isEditorUpgraded(editor)) {
-                    this.$nextTick(() => syncValueToEditor(this.value))
+                    const currentEditorVal = String(editor.value ?? '')
+                    if (this.value === initialValue && currentEditorVal !== '') {
+                        this._lastEditorValue = currentEditorVal
+                    }
+                    this.$nextTick(() => {
+                        if (this.value !== initialValue || this._lastEditorValue === null) {
+                            syncValueToEditor(this.value)
+                        }
+                    })
                 } else if (typeof customElements?.whenDefined === 'function') {
                     const tag = editor.tagName.toLowerCase()
                     customElements.whenDefined(tag).then(() => {

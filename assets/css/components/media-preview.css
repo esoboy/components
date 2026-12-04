@@ -29,7 +29,7 @@
 
     [data-slot='media-preview-dialog']::backdrop {
         background-color: color-mix(in oklab, var(--color-media-backdrop) 88%, transparent);
-        backdrop-filter: blur(4px);
+        backdrop-filter: none;
     }
 
     [data-slot='media-preview-toolbar'] {

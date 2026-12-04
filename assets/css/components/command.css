@@ -68,7 +68,7 @@
         pointer-events: none;
     }
 
-    [data-slot='command-list']:not(:has([data-highlighted])) [data-slot='command-item']:hover,
+    [data-slot='command-list']:not([data-has-highlight]) [data-slot='command-item']:hover,
     [data-slot='command-item'][data-highlighted],
     [data-slot='command-item']:focus-visible {
         background-color: var(--color-fill);

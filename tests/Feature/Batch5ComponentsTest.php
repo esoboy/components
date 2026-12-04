@@ -11,7 +11,7 @@ it('encodes valid ISO QR code SVG data across ECC levels', function (): void {
     $svg = QrCode::svgData('https://esoboy.dev', 'M', 2);
 
     expect($svg['size'])->toBeGreaterThanOrEqual(25)
-        ->and($svg['path'])->toContain('M2 2h1v1h-1z');
+        ->and($svg['path'])->toContain('M2 2h7v1h-7z');
 
     foreach (['L', 'M', 'Q', 'H'] as $level) {
         $matrix = QrCode::encode(str_repeat('Laravel13+', 9), $level);

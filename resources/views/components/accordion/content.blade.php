@@ -7,6 +7,8 @@
 @endphp
 <div
     role="region"
+    x-bind:id="$id('ui-accordion') + '-content'"
+    x-bind:aria-labelledby="$id('ui-accordion') + '-trigger'"
     x-show="isOpen({{ $valJs }})"
     x-collapse
     x-cloak

@@ -79,7 +79,9 @@
         flex-shrink: 0;
     }
 
-    [data-slot='resizable-group'][data-direction='vertical'] [data-slot='resizable-grip'] {
+    [data-slot='resizable-group'][data-direction='vertical']
+        > [data-slot='resizable-handle']
+        > [data-slot='resizable-grip'] {
         width: 1.5rem;
         height: 0.875rem;
     }

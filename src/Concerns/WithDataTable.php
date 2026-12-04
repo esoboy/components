@@ -17,7 +17,7 @@ trait WithDataTable
 
     public string $sortDirection = 'asc';
 
-    public int $perPage = 15;
+    public int $perPage = 0;
 
     /** @var list<string> */
     public array $selected = [];
@@ -79,7 +79,11 @@ trait WithDataTable
 
     public function mountWithDataTable(): void
     {
-        $this->perPage = $this->defaultPerPage();
+        $allowed = $this->perPageOptions();
+
+        if ($this->perPage <= 0 || ($allowed !== [] && ! in_array($this->perPage, $allowed, true))) {
+            $this->perPage = $this->defaultPerPage();
+        }
     }
 
     public function sort(string $column): void
@@ -126,35 +130,40 @@ trait WithDataTable
         $this->selectAllMatching = false;
     }
 
-    public function updatedPerPage(mixed $value): void
+    public function updatedWithDataTable(string $property, mixed $value): void
     {
-        $intValue = is_numeric($value) ? (int) $value : 0;
-        $allowed = $this->perPageOptions();
+        $rootProperty = explode('.', $property, 2)[0];
 
-        if ($allowed !== [] && ! in_array($intValue, $allowed, true)) {
-            $this->perPage = $allowed[0];
-        } else {
-            $this->perPage = max(1, $intValue);
-        }
+        if ($rootProperty === 'perPage') {
+            $intValue = is_numeric($value) ? (int) $value : 0;
+            $allowed = $this->perPageOptions();
 
-        $this->selectAllMatching = false;
-        $this->resetDataTablePage();
-    }
-
-    public function updatedSelected(): void
-    {
-        $normalized = [];
-        foreach ($this->selected as $item) {
-            $str = trim((string) $item);
-            if ($str !== '' && ! in_array($str, $normalized, true)) {
-                $normalized[] = $str;
+            if ($allowed !== [] && ! in_array($intValue, $allowed, true)) {
+                $this->perPage = $allowed[0];
+            } else {
+                $this->perPage = max(1, $intValue);
             }
+
+            $this->selectAllMatching = false;
+            $this->resetDataTablePage();
+
+            return;
         }
 
-        $this->selected = $normalized;
+        if ($rootProperty === 'selected') {
+            $normalized = [];
+            foreach ($this->selected as $item) {
+                $str = trim((string) $item);
+                if ($str !== '' && ! in_array($str, $normalized, true)) {
+                    $normalized[] = $str;
+                }
+            }
 
-        if ($this->selected === []) {
-            $this->selectAllMatching = false;
+            $this->selected = $normalized;
+
+            if ($this->selected === []) {
+                $this->selectAllMatching = false;
+            }
         }
     }
 

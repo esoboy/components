@@ -16,7 +16,7 @@
 ])
 @php
     $mapped = \Esoboy\Ui\Support\DataMapper::tree($options, $optionValue, $optionLabel, $optionChildren, $optionDisabled);
-    $flat = \Esoboy\Ui\Support\DataMapper::flattenTree($mapped);
+    $flat = \Esoboy\Ui\Support\DataMapper::flattenTreeByPath($mapped);
     $levels = \Esoboy\Ui\Support\DataMapper::treeLevels($mapped);
     $split = \Esoboy\Ui\Support\UiAttributes::splitControl(attributes: $attributes, slot: 'cascader', size: $size);
     $placeholderText = $placeholder ?? __('ui::ui.select');
@@ -36,10 +36,13 @@
     x-modelable="value"
     {{ $attributes->except($split['rootExcept'])->merge($split['root']) }}
 >
+    <script type="application/json" x-ref="optionsData">{!! json_encode($flat, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE) !!}</script>
     @include('ui::partials.picker-trigger', [
         'trigger' => $trigger ?? null,
         'fieldId' => $split['id'],
         'describedBy' => $split['describedBy'],
+        'ariaLabel' => $split['ariaLabel'],
+        'ariaLabelledBy' => $split['ariaLabelledBy'],
         'isDisabled' => $split['disabled'],
         'isRequired' => $split['required'],
         'isInvalid' => $split['invalid'],
@@ -102,17 +105,18 @@
             @endif
             <div data-slot="cascader-columns" @if ($searchable) x-show="!isSearching" @endif>
                 @foreach ($levels as $depth => $groups)
-                    <div data-slot="cascader-column" x-show="isColumnVisible({{ $depth }})">
+                    <div wire:key="cascader-col-{{ $depth }}" data-slot="cascader-column" x-show="isColumnVisible({{ $depth }})">
                         @foreach ($groups as $parentKey => $items)
                             @php
                                 $parentKeyJs = \Illuminate\Support\Js::from((string) $parentKey);
                             @endphp
-                            <div data-slot="cascader-menu" role="listbox" x-show="isGroupVisible({{ $depth }}, {{ $parentKeyJs }})">
+                            <div wire:key="cascader-grp-{{ $depth }}-{{ md5((string) $parentKey) }}" data-slot="cascader-menu" role="listbox" x-show="isGroupVisible({{ $depth }}, {{ $parentKeyJs }})">
                                 @foreach ($items as $item)
                                     @php
                                         $valJs = \Illuminate\Support\Js::from($item['value']);
                                     @endphp
                                     <button
+                                        wire:key="cascader-opt-{{ $depth }}-{{ md5((string) $parentKey) }}-{{ $item['value'] }}"
                                         type="button"
                                         role="option"
                                         data-slot="cascader-option"

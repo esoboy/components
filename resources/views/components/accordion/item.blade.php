@@ -6,7 +6,9 @@
 @php
     $valJs = \Illuminate\Support\Js::from((string) $value);
 @endphp
-<div {{ $attributes->merge([
+<div
+    x-id="['ui-accordion']"
+    {{ $attributes->merge([
     'data-slot' => 'accordion-item',
     'data-value' => (string) $value,
     'data-disabled' => $disabled ? true : null,

@@ -208,6 +208,7 @@
     }
 
     [data-slot='picker-content'] {
+        max-width: calc(100vw - 1rem);
         overflow: hidden;
     }
 
@@ -219,6 +220,17 @@
     [data-slot='picker-body'] {
         display: flex;
         flex-direction: row;
+    }
+
+    @media (max-width: 480px) {
+        [data-slot='picker-body'] {
+            flex-direction: column;
+        }
+
+        [data-slot='picker-body'] > [data-slot='time-columns'] {
+            border-inline-start: 0;
+            border-block-start: 1px solid var(--color-border);
+        }
     }
 
     [data-slot='picker-content'] [data-slot='calendar'] {

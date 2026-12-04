@@ -76,7 +76,7 @@ export const EDITOR_SCHEMA = {
         subscript: ['sub'],
         superscript: ['sup'],
     },
-    globalAttributes: ['id', 'data-id', 'data-toc-id', 'data-type', 'style'],
+    globalAttributes: ['data-id', 'data-type', 'style'],
     attributes: {
         iframe: [
             'src',
@@ -271,16 +271,54 @@ export function parseURL(value: string, base?: string): URL | null {
     }
 }
 
+export function validateUserURL(
+    raw: string,
+    allowedProtocols: readonly string[],
+    { autoHttps = false }: { autoHttps?: boolean } = {},
+): { href: string; url: URL } | null {
+    const address = raw.trim()
+    if (!address || /\s/.test(address)) return null
+
+    // Allow explicit relative paths, anchors, and query links
+    if (/^(?:\/(?!\/)|\.\/|\.\.\/|#|\?)/.test(address)) {
+        const url = parseURL(address, document.baseURI)
+        if (!url || !allowedProtocols.includes(url.protocol)) return null
+        return { href: address, url }
+    }
+
+    // Explicit scheme (http:, https:, mailto:, tel:, etc.)
+    if (/^[a-z][a-z0-9+.-]*:/i.test(address)) {
+        const url = parseURL(address)
+        if (!url || !allowedProtocols.includes(url.protocol)) return null
+        if ((url.protocol === 'http:' || url.protocol === 'https:') && !url.hostname) return null
+        return { href: address, url }
+    }
+
+    // Optional bare-domain auto-https (e.g. "example.com" or "docs.example.com/guide")
+    if (
+        autoHttps &&
+        allowedProtocols.includes('https:') &&
+        /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+(?:[:/?#].*)?$/i.test(
+            address,
+        )
+    ) {
+        const prefixed = `https://${address}`
+        const url = parseURL(prefixed)
+        if (url) return { href: prefixed, url }
+    }
+
+    return null
+}
+
 export function normalizeMediaURL(value: unknown, t: TranslateFn): string {
     if (typeof value !== 'string' || !value.trim()) {
         throw new Error(t('missingFileUrl'))
     }
-    const address = value.trim()
-    const url = parseURL(address, document.baseURI)
-    if (!url || !['http:', 'https:'].includes(url.protocol)) {
+    const validated = validateUserURL(value, ['http:', 'https:'])
+    if (!validated) {
         throw new Error(t('invalidFileUrl'))
     }
-    return /^[\w.+-]+:|^[/.]/i.test(address) ? address : url.href
+    return validated.href
 }
 
 export function nameFromURL(rawUrl: string): string {

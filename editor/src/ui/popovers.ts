@@ -12,7 +12,7 @@ import { clearFormatting } from '../formatting'
 import { createIcon } from '../icons'
 import type { TranslateFn } from '../i18n'
 import { applyMediaSize } from '../media'
-import { MEDIA_DISPLAY_SIZES, parseURL, type MediaDisplaySize } from '../schema'
+import { MEDIA_DISPLAY_SIZES, validateUserURL, type MediaDisplaySize } from '../schema'
 import { createField, createToolButton, el } from './dom'
 
 const TEXT_COLOR_SWATCHES = [
@@ -366,13 +366,15 @@ export function renderLinkPopover(
 
     form.addEventListener('submit', (event) => {
         event.preventDefault()
-        const href = hrefInput.value.trim()
-        const parsed = parseURL(href, document.baseURI)
-        if (!href || !parsed || !['http:', 'https:', 'mailto:', 'tel:'].includes(parsed.protocol)) {
+        const validated = validateUserURL(hrefInput.value, ['http:', 'https:', 'mailto:', 'tel:'], {
+            autoHttps: true,
+        })
+        if (!validated) {
             errorEl.textContent = t('invalidLink')
             errorEl.hidden = false
             return
         }
+        const href = validated.href
         const label = textInput.value.trim()
         const attrs = { href, target: targetSelect.value || null }
         const textChanged = label !== '' && label !== initialText

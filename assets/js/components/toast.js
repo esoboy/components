@@ -194,9 +194,7 @@ export function uiToaster({
                     resizeRaf = requestAnimationFrame(() => {
                         resizeRaf = null
                         if (destroyed) return
-                        for (const item of this.items) {
-                            if (!item.closing) this.measureToast(item.id)
-                        }
+                        this.measureAll()
                     })
                 }
                 window.addEventListener('resize', onWindowResize, { passive: true })
@@ -490,8 +488,41 @@ export function uiToaster({
         },
 
         measureAll() {
+            const batch = []
             for (const item of this.items) {
-                if (!item.closing) this.measureToast(item.id)
+                if (item.closing) continue
+                const el = elements.get(item.id)
+                if (!el?.isConnected) continue
+                batch.push({
+                    id: item.id,
+                    el,
+                    prevHeight: el.style.height,
+                    prevTransition: el.style.transition,
+                    measured: 0,
+                })
+            }
+            if (!batch.length) return
+
+            // Phase 1: disable transitions and unlock heights
+            for (const entry of batch) {
+                entry.el.style.transition = 'none'
+                entry.el.style.height = 'auto'
+            }
+            // Phase 2: single batched read
+            for (const entry of batch) {
+                entry.measured = Math.ceil(entry.el.offsetHeight)
+            }
+            // Phase 3: restore inline heights and flush layout once
+            for (const entry of batch) {
+                entry.el.style.height = entry.prevHeight
+            }
+            void (rootEl ?? batch[0].el).offsetHeight
+            // Phase 4: restore transitions and update reactive heights
+            for (const entry of batch) {
+                entry.el.style.transition = entry.prevTransition
+                if (entry.measured > 0 && this.heights[entry.id] !== entry.measured) {
+                    this.heights[entry.id] = entry.measured
+                }
             }
         },
 

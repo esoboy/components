@@ -176,6 +176,7 @@ export function uiMentions(config = {}) {
             const visible = this._visibleItems()
             if (event.key === 'Escape') {
                 event.preventDefault()
+                event.stopPropagation()
                 this.close()
                 return
             }

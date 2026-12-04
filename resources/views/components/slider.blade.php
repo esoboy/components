@@ -51,7 +51,11 @@
             aria-valuemin="{{ $min }}"
             aria-valuemax="{{ $max }}"
             x-bind:aria-valuenow="values()[0]"
-            aria-label="{{ __('ui::ui.slider_value', ['number' => 1]) }}"
+            @if ($split['ariaLabelledBy'] && ! $isRange)
+                aria-labelledby="{{ $split['ariaLabelledBy'] }}"
+            @else
+                aria-label="{{ ! $isRange && $split['ariaLabel'] ? $split['ariaLabel'] : __('ui::ui.slider_value', ['number' => 1]) }}"
+            @endif
             x-bind:style="`inset-inline-start: ${percent(values()[0])}%`"
             x-on:keydown="onThumbKeydown(0, $event)"
         ></button>

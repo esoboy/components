@@ -21,7 +21,7 @@ final class Field extends Component
         ?string $name = null,
         ?string $id = null,
         ?string $errorKey = null,
-        string $errorBag = 'default',
+        ?string $errorBag = 'default',
         mixed $invalid = null,
         mixed $disabled = false,
         mixed $required = false,

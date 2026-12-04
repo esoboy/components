@@ -8,6 +8,11 @@
 ])
 @php
     $tag = $href !== null ? 'a' : 'button';
+    $userClick = $attributes->get('x-on:click');
+    $selectCall = 'selectItem('.($keepOpen ? 'true' : 'false').', $event)';
+    $clickExpr = is_string($userClick) && trim($userClick) !== ''
+        ? 'if (!$el.hasAttribute(\'data-disabled\')) { '.trim($userClick).'; '.$selectCall.'; }'
+        : $selectCall;
     $meta = \Esoboy\Ui\Support\UiAttributes::slot(
         slot: 'menu-item',
         status: $status,
@@ -20,8 +25,8 @@
             'type' => $tag === 'button' ? 'button' : null,
             'disabled' => $tag === 'button' && $disabled ? true : null,
             'aria-disabled' => $disabled ? 'true' : null,
-            'x-on:click' => 'selectItem('.($keepOpen ? 'true' : 'false').')',
+            'x-on:click' => $clickExpr,
         ],
     );
 @endphp
-<{{ $tag }} {{ $attributes->merge($meta) }}>{{ $slot }}</{{ $tag }}>
+<{{ $tag }} {{ $attributes->except(['x-on:click'])->merge($meta) }}>{{ $slot }}</{{ $tag }}>

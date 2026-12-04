@@ -67,6 +67,12 @@
             'data-placeholder' => is_string($placeholder) && $placeholder !== '' ? $placeholder : null,
             'data-toolbar-collapsed' => $resolvedToolbarCollapsed,
             'data-maxlength' => $resolvedMaxLength !== null ? (string) $resolvedMaxLength : null,
+            'data-upload-pasted' => $resolvedUploadPasted ? 'true' : 'false',
+            'data-upload-remote-images' => $resolvedUploadRemote ? 'true' : 'false',
+            'data-lang' => is_string($attributes->get('lang')) && $attributes->get('lang') !== '' ? $attributes->get('lang') : null,
+            'data-aria-label' => is_string($attributes->get('aria-label')) && $attributes->get('aria-label') !== '' ? $attributes->get('aria-label') : null,
+            'data-aria-labelledby' => is_string($attributes->get('aria-labelledby')) && $attributes->get('aria-labelledby') !== '' ? $attributes->get('aria-labelledby') : null,
+            'data-aria-errormessage' => is_string($attributes->get('aria-errormessage')) && $attributes->get('aria-errormessage') !== '' ? $attributes->get('aria-errormessage') : null,
         ],
     );
 

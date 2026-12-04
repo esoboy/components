@@ -15,12 +15,13 @@
     $split = \Esoboy\Ui\Support\UiAttributes::splitControl(attributes: $attributes, slot: 'transfer', size: $size, extra: ['role' => 'group']);
     $isDisabled = $split['disabled'];
     $isRequired = $split['required'];
+    $itemsPayload = array_map(static fn (array $item): array => [
+        'value' => (string) $item['value'],
+        'label' => $item['label'],
+        'disabled' => $item['disabled'],
+    ], $mapped);
     $config = \Illuminate\Support\Js::from([
-        'items' => array_map(static fn (array $item): array => [
-            'value' => (string) $item['value'],
-            'label' => $item['label'],
-            'disabled' => $item['disabled'],
-        ], $mapped),
+        'items' => $itemsPayload,
         'value' => is_array($value) ? array_values($value) : [],
         'disabled' => $isDisabled,
         'required' => $isRequired,
@@ -32,6 +33,12 @@
     if ($split['describedBy'] !== null) {
         $rootAttrs['aria-describedby'] = $split['describedBy'];
     }
+    if ($split['ariaLabel'] !== null) {
+        $rootAttrs['aria-label'] = $split['ariaLabel'];
+    }
+    if ($split['ariaLabelledBy'] !== null) {
+        $rootAttrs['aria-labelledby'] = $split['ariaLabelledBy'];
+    }
     if ($split['invalid']) {
         $rootAttrs['aria-invalid'] = 'true';
     }
@@ -41,6 +48,7 @@
     x-modelable="value"
     {{ $attributes->except($split['rootExcept'])->merge($rootAttrs) }}
 >
+    <script type="application/json" x-ref="optionsData">{!! json_encode($itemsPayload, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE) !!}</script>
     @include('ui::partials.transfer-pane', [
         'pane' => 'source',
         'title' => $sourceTitle ?? __('ui::ui.available'),

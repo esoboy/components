@@ -20,6 +20,10 @@
             }
         }
 
+        if (preg_match('/^data:(video|audio|image)\//i', trim($url), $matches) === 1) {
+            return strtolower($matches[1]);
+        }
+
         $path = parse_url($url, PHP_URL_PATH);
         $ext = is_string($path) ? strtolower(pathinfo($path, PATHINFO_EXTENSION)) : '';
 
@@ -46,13 +50,17 @@
                 'alt' => '',
                 'type' => $detectMediaType($item),
             ];
-        } elseif (is_array($item) && isset($item['src']) && (string) $item['src'] !== '') {
-            $itemSrc = (string) $item['src'];
-            $resolvedItems[] = [
-                'src' => $itemSrc,
-                'alt' => (string) ($item['alt'] ?? ''),
-                'type' => $detectMediaType($itemSrc, $item['type'] ?? null),
-            ];
+        } elseif (is_array($item) || is_object($item)) {
+            $rawSrc = data_get($item, 'src');
+            if ((is_string($rawSrc) || is_int($rawSrc)) && (string) $rawSrc !== '') {
+                $itemSrc = (string) $rawSrc;
+                $rawAlt = data_get($item, 'alt', '');
+                $resolvedItems[] = [
+                    'src' => $itemSrc,
+                    'alt' => is_scalar($rawAlt) ? (string) $rawAlt : '',
+                    'type' => $detectMediaType($itemSrc, data_get($item, 'type')),
+                ];
+            }
         }
     }
     $itemCount = count($resolvedItems);
@@ -104,31 +112,38 @@
             @foreach ($resolvedItems as $i => $item)
                 @if ($item['type'] === 'video')
                     <video
+                        wire:key="media-preview-{{ $i }}-video"
                         data-slot="media-preview-media"
                         data-media-type="video"
                         data-media-index="{{ $i }}"
                         src="{{ $item['src'] }}"
+                        preload="none"
                         controls
                         @if ($i !== 0) hidden @endif
                         x-bind:hidden="index !== {{ $i }}"
                     ></video>
                 @elseif ($item['type'] === 'audio')
                     <audio
+                        wire:key="media-preview-{{ $i }}-audio"
                         data-slot="media-preview-media"
                         data-media-type="audio"
                         data-media-index="{{ $i }}"
                         src="{{ $item['src'] }}"
+                        preload="none"
                         controls
                         @if ($i !== 0) hidden @endif
                         x-bind:hidden="index !== {{ $i }}"
                     ></audio>
                 @else
                     <img
+                        wire:key="media-preview-{{ $i }}-image"
                         data-slot="media-preview-media"
                         data-media-type="image"
                         data-media-index="{{ $i }}"
                         src="{{ $item['src'] }}"
                         alt="{{ $item['alt'] }}"
+                        loading="lazy"
+                        decoding="async"
                         @if ($i !== 0) hidden @endif
                         x-bind:hidden="index !== {{ $i }}"
                         x-bind:style="index === {{ $i }} ? transformStyle : { transform: '' }"

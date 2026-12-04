@@ -109,6 +109,10 @@
         transition: transform var(--duration-normal) var(--ease-ui);
     }
 
+    [data-slot='trace-chevron']:dir(rtl) {
+        transform: rotate(180deg);
+    }
+
     [data-slot='trace-collapsible-trigger'][aria-expanded='true'] [data-slot='trace-chevron'] {
         transform: rotate(90deg);
     }

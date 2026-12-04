@@ -1,0 +1,266 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { resolve } from 'node:path'
+import { build as esbuild } from 'esbuild'
+import { uiCalendar } from '../../assets/js/components/calendar.js'
+import { uiCascader } from '../../assets/js/components/cascader.js'
+import { uiFileUpload } from '../../assets/js/components/file-upload.js'
+import { uiResizable } from '../../assets/js/components/resizable.js'
+import { uiSelect } from '../../assets/js/components/select.js'
+import { uiSlider } from '../../assets/js/components/slider.js'
+import { uiTree } from '../../assets/js/components/tree.js'
+
+const root = resolve(import.meta.dirname, '../..')
+
+test('uiResizable dispatches bubbling ui-resize and non-bubbling resize for compatibility', () => {
+    const dispatched = []
+    const panels = [
+        { dataset: { slot: 'resizable-panel' }, style: {} },
+        { dataset: { slot: 'resizable-panel' }, style: {} },
+    ]
+    const resizable = uiResizable({ direction: 'horizontal' })
+    resizable._root = { children: [] }
+    resizable._panels = () => panels
+    resizable.sizes = [40, 60]
+    resizable.$dispatch = (name, detail) => {
+        dispatched.push({ type: name, bubbles: true, detail })
+    }
+    resizable.$el = {
+        dispatchEvent(ev) {
+            dispatched.push({ type: ev.type, bubbles: ev.bubbles, detail: ev.detail })
+            return true
+        },
+    }
+
+    resizable._resizePair(panels, 0, 1, 10)
+
+    assert.equal(dispatched.length, 2)
+    assert.deepEqual(dispatched[0], {
+        type: 'ui-resize',
+        bubbles: true,
+        detail: { sizes: [50, 50] },
+    })
+    assert.deepEqual(dispatched[1], {
+        type: 'resize',
+        bubbles: false,
+        detail: { sizes: [50, 50] },
+    })
+})
+
+test('closed inline uiSelect combobox ignores Escape and Enter without clicking hidden options', () => {
+    const select = uiSelect({ searchable: true })
+    let clicked = false
+    select.open = false
+    select.$refs = {
+        panel: {
+            querySelector: () => ({
+                click() {
+                    clicked = true
+                },
+            }),
+        },
+    }
+
+    let preventedEscape = false
+    select.onSearchKeydown({
+        key: 'Escape',
+        isComposing: false,
+        preventDefault() {
+            preventedEscape = true
+        },
+        stopPropagation() {},
+    })
+    assert.equal(preventedEscape, false)
+
+    let preventedEnter = false
+    select.onSearchKeydown({
+        key: 'Enter',
+        isComposing: false,
+        preventDefault() {
+            preventedEnter = true
+        },
+    })
+    assert.equal(preventedEnter, false)
+    assert.equal(clicked, false)
+})
+
+test('uiCalendar clamps PageUp/PageDown month and year jumps to the last valid day of target month', () => {
+    const cal = uiCalendar({ value: '2025-01-31' })
+    cal.$root = { matches: () => false, querySelector: () => null }
+    cal.$nextTick = () => {}
+
+    const makeKey = (key, shiftKey = false) => ({
+        key,
+        shiftKey,
+        preventDefault() {},
+    })
+
+    cal.onGridKeydown(makeKey('PageDown'), '2025-01-31')
+    assert.equal(cal.focusedIso, '2025-02-28')
+
+    cal.onGridKeydown(makeKey('PageDown'), '2024-01-31')
+    assert.equal(cal.focusedIso, '2024-02-29')
+
+    cal.onGridKeydown(makeKey('PageDown', true), '2024-02-29')
+    assert.equal(cal.focusedIso, '2025-02-28')
+
+    cal.onGridKeydown(makeKey('PageUp'), '2025-03-31')
+    assert.equal(cal.focusedIso, '2025-02-28')
+})
+
+test('uiCascader disambiguates cross-branch identical child values via path keys', () => {
+    const SEP = '\u001F'
+    const cascader = uiCascader({
+        value: ['2026', 'Q1'],
+        searchable: true,
+        nodes: {
+            2025: { value: '2025', label: '2025', parent: null, children: ['Q1'], path: ['2025'] },
+            [`2025${SEP}Q1`]: {
+                value: 'Q1',
+                label: '2025 Q1',
+                parent: '2025',
+                children: [],
+                path: ['2025', 'Q1'],
+                labels: ['2025', '2025 Q1'],
+            },
+            2026: { value: '2026', label: '2026', parent: null, children: ['Q1'], path: ['2026'] },
+            [`2026${SEP}Q1`]: {
+                value: 'Q1',
+                label: '2026 Q1',
+                parent: '2026',
+                children: [],
+                path: ['2026', 'Q1'],
+                labels: ['2026', '2026 Q1'],
+            },
+        },
+    })
+
+    assert.equal(cascader.displayLabel, '2026 / 2026 Q1')
+    cascader.activePath = ['2025']
+    assert.equal(cascader.isGroupVisible(1, '2025'), true)
+    assert.equal(cascader.isGroupVisible(1, '2026'), false)
+
+    cascader.query = '2026 Q1'
+    assert.equal(cascader.searchResults.length, 1)
+    assert.deepEqual(cascader.searchResults[0].path, ['2026', 'Q1'])
+})
+
+test('uiTree refreshes dynamic optionsData and manages roving itemTabIndex', () => {
+    const tree = uiTree({
+        nodes: {
+            a: { value: 'a', label: 'Alpha', parent: null, children: [] },
+        },
+    })
+    tree.$root = { matches: () => false }
+    tree.$refs = {
+        optionsData: {
+            textContent: JSON.stringify({
+                b: { value: 'b', label: 'Beta', parent: null, children: [] },
+            }),
+        },
+    }
+    tree._syncOptionsFromDom()
+
+    assert.equal(tree.nodes.b.label, 'Beta')
+    assert.equal(tree.matchesFilter('b'), true)
+    assert.equal(tree.itemTabIndex('b'), 0)
+    tree.onItemFocus('b')
+    assert.equal(tree.focusedId, 'b')
+    assert.equal(tree.itemTabIndex('b'), 0)
+    assert.equal(tree.itemTabIndex('a'), -1)
+})
+
+test('uiSlider skips duplicate change dispatches when snapped value is unchanged', () => {
+    const dispatched = []
+    const slider = uiSlider({ value: 50, min: 0, max: 100, step: 10 })
+    slider.$root = { matches: () => false }
+    slider.$dispatch = (name, detail) => dispatched.push({ name, detail })
+    slider.$refs = {
+        track: {
+            getBoundingClientRect: () => ({ left: 0, width: 100 }),
+        },
+    }
+
+    slider.setThumb(0, slider.valueFromPointer({ clientX: 51 }))
+    assert.equal(dispatched.length, 0)
+
+    slider.setThumb(0, slider.valueFromPointer({ clientX: 72 }))
+    assert.equal(dispatched.length, 1)
+    assert.deepEqual(dispatched[0], { name: 'change', detail: { value: 70 } })
+})
+
+test('uiFileUpload returns false and stops immediate propagation when all files in multiple mode are rejected', () => {
+    const upload = uiFileUpload({ multiple: true, maxSize: 10 })
+    upload.$refs = { input: { value: '' } }
+    upload.$dispatch = () => {}
+
+    const rejected = upload.addFiles([
+        { name: 'too-big.png', size: 1024, type: 'image/png', lastModified: 1 },
+    ])
+    assert.equal(rejected, false)
+
+    let stopped = false
+    upload.onInputChange({
+        target: {
+            files: [{ name: 'too-big.png', size: 1024, type: 'image/png', lastModified: 1 }],
+            value: 'fake',
+        },
+        stopImmediatePropagation() {
+            stopped = true
+        },
+    })
+    assert.equal(stopped, true)
+})
+
+test('editor schema validateUserURL and content detectInputType handle edge cases safely', async () => {
+    const bundle = await esbuild({
+        stdin: {
+            contents: `
+                export { validateUserURL } from './src/schema.ts'
+                export { detectInputType } from './src/content.ts'
+            `,
+            resolveDir: resolve(root, 'editor'),
+            loader: 'ts',
+        },
+        bundle: true,
+        write: false,
+        format: 'esm',
+        platform: 'neutral',
+        mainFields: ['module', 'main'],
+    })
+
+    const code = bundle.outputFiles[0].text
+    const prevDocument = globalThis.document
+    globalThis.document = { baseURI: 'https://app.example.com/posts/1' }
+    try {
+        const mod = await import(
+            `data:text/javascript;base64,${Buffer.from(code).toString('base64')}`
+        )
+
+        assert.equal(mod.validateUserURL('hello world', ['https:', 'http:']), null)
+        assert.equal(mod.validateUserURL('javascript:alert(1)', ['https:', 'http:']), null)
+        assert.equal(
+            mod.validateUserURL('example.com/docs', ['https:', 'http:'], { autoHttps: true })?.href,
+            'https://example.com/docs',
+        )
+        assert.equal(
+            mod.validateUserURL('/assets/logo.png', ['https:', 'http:'])?.href,
+            '/assets/logo.png',
+        )
+
+        assert.equal(
+            mod.detectInputType(
+                '<h1 style="text-align: center">Title</h1>\n\n## Section',
+                'auto',
+                'markdown',
+            ),
+            'markdown',
+        )
+        assert.equal(
+            mod.detectInputType('<p>Hello <strong>world</strong></p>', 'auto', 'html'),
+            'html',
+        )
+    } finally {
+        globalThis.document = prevDocument
+    }
+})

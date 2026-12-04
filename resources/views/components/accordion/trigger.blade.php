@@ -10,6 +10,8 @@
     role="button"
     tabindex="{{ $disabled ? '-1' : '0' }}"
     @if ($disabled) data-disabled aria-disabled="true" @endif
+    x-bind:id="$id('ui-accordion') + '-trigger'"
+    x-bind:aria-controls="$id('ui-accordion') + '-content'"
     x-on:click="if (!$el.hasAttribute('data-disabled')) toggle({{ $valJs }})"
     x-on:keydown="onTriggerKeydown($event, {{ $valJs }})"
     x-bind:aria-expanded="String(isOpen({{ $valJs }}))"

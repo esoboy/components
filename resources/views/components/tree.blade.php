@@ -40,6 +40,7 @@
     x-on:keydown="onKeydown($event)"
     {{ $attributes->except($split['rootExcept'])->merge($split['root']) }}
 >
+    <script type="application/json" x-ref="optionsData">{!! json_encode($flat, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE) !!}</script>
     @include('ui::partials.tree-body', [
         'mapped' => $mapped,
         'searchable' => (bool) $searchable,
@@ -49,6 +50,8 @@
         'emptyText' => $emptyText,
         'treeId' => $split['id'],
         'treeDescribedBy' => $split['describedBy'],
+        'treeAriaLabel' => $split['ariaLabel'],
+        'treeAriaLabelledBy' => $split['ariaLabelledBy'],
         'treeInvalid' => $split['invalid'],
         'treeRequired' => $isRequired,
     ])

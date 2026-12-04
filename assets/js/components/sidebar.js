@@ -1,3 +1,24 @@
+import { isComposingEvent } from '../core/search.js'
+
+function isEditableShortcutTarget(event) {
+    const path = typeof event.composedPath === 'function' ? event.composedPath() : [event.target]
+    for (const node of path) {
+        if (!(node instanceof HTMLElement)) continue
+        const tag = node.tagName
+        if (
+            node.isContentEditable ||
+            tag === 'INPUT' ||
+            tag === 'TEXTAREA' ||
+            tag === 'SELECT' ||
+            tag === 'ESOBOY-EDITOR' ||
+            node.dataset?.slot === 'editor'
+        ) {
+            return true
+        }
+    }
+    return false
+}
+
 export function uiSidebar(config = {}) {
     return {
         open: config.defaultOpen !== false,
@@ -10,7 +31,15 @@ export function uiSidebar(config = {}) {
 
         init() {
             this._onKeydown = (event) => {
+                if (event.defaultPrevented || isComposingEvent(event)) return
+
                 if (event.key === 'Escape' && this.mobileOpen) {
+                    if (
+                        typeof document !== 'undefined' &&
+                        document.querySelector('dialog[open], [popover]:popover-open')
+                    ) {
+                        return
+                    }
                     event.preventDefault()
                     this.closeMobile()
                     return
@@ -23,14 +52,7 @@ export function uiSidebar(config = {}) {
                     !event.altKey &&
                     event.key.toLowerCase() === 'b'
                 ) {
-                    const target = event.target
-                    if (
-                        target instanceof HTMLElement &&
-                        (target.isContentEditable ||
-                            ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))
-                    ) {
-                        return
-                    }
+                    if (isEditableShortcutTarget(event)) return
                     event.preventDefault()
                     this.toggle()
                 }
@@ -60,11 +82,23 @@ export function uiSidebar(config = {}) {
             }
         },
 
+        get sidebarOpen() {
+            return this.open
+        },
+
+        get sidebarMobileOpen() {
+            return this.mobileOpen
+        },
+
         isMobile() {
             if (this._mediaQuery) return this._mediaQuery.matches
             return typeof window.matchMedia === 'function'
                 ? window.matchMedia('(max-width: 767px)').matches
                 : false
+        },
+
+        isSidebarMobile() {
+            return this.isMobile()
         },
 
         toggle() {
@@ -75,12 +109,20 @@ export function uiSidebar(config = {}) {
             }
         },
 
+        toggleSidebar() {
+            this.toggle()
+        },
+
         setOpen(state) {
             this.open = Boolean(state)
         },
 
         closeMobile() {
             this.mobileOpen = false
+        },
+
+        closeSidebarMobile() {
+            this.closeMobile()
         },
     }
 }

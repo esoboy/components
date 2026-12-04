@@ -133,10 +133,7 @@
             x-ref="dropzone"
             data-slot="file-upload-dropzone"
             data-custom-trigger
-            @if ($isDisabled) data-disabled aria-disabled="true" @endif
-            @if ($isRequired) aria-required="true" @endif
-            @if ($isInvalid) aria-invalid="true" @endif
-            @if ($describedBy) aria-describedby="{{ $describedBy }}" @endif
+            @if ($isDisabled) data-disabled @endif
             x-on:click="openPicker()"
             x-on:dragenter.prevent="onDragEnter($event)"
             x-on:dragover.prevent="onDragOver($event)"
@@ -151,7 +148,11 @@
             data-slot="file-upload-dropzone"
             role="button"
             tabindex="{{ $isDisabled ? '-1' : '0' }}"
-            aria-label="{{ $resolvedLabel }}"
+            @if ($split['ariaLabelledBy'])
+                aria-labelledby="{{ $split['ariaLabelledBy'] }}"
+            @else
+                aria-label="{{ $split['ariaLabel'] ?? $resolvedLabel }}"
+            @endif
             @if ($isDisabled) data-disabled aria-disabled="true" @endif
             @if ($isRequired) aria-required="true" @endif
             @if ($isInvalid) aria-invalid="true" @endif

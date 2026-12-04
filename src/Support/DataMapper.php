@@ -103,6 +103,51 @@ final class DataMapper
     }
 
     /**
+     * Flatten a mapped tree keyed by serialized full path (`implode("\u{001F}", $path)`),
+     * preventing cross-branch value collisions in Cascader.
+     *
+     * @param  list<array{value: string|int, label: string, disabled: bool, children: list<mixed>, raw: mixed}>  $nodes
+     * @param  list<string>  $parentPath
+     * @param  list<string>  $parentLabels
+     * @return array<string, array{key: string, value: string, label: string, disabled: bool, parent: ?string, path: list<string>, labels: list<string>, children: list<string>}>
+     */
+    public static function flattenTreeByPath(array $nodes, array $parentPath = [], array $parentLabels = []): array
+    {
+        $map = [];
+        $parentKey = $parentPath === [] ? null : implode("\u{001F}", $parentPath);
+
+        foreach ($nodes as $node) {
+            $val = (string) $node['value'];
+            $path = [...$parentPath, $val];
+            $key = implode("\u{001F}", $path);
+            $labels = [...$parentLabels, $node['label']];
+            /** @var list<array{value: string|int, label: string, disabled: bool, children: list<mixed>, raw: mixed}> $children */
+            $children = $node['children'];
+            $childKeys = array_map(
+                static fn (array $child): string => implode("\u{001F}", [...$path, (string) $child['value']]),
+                $children,
+            );
+
+            $map[$key] = [
+                'key' => $key,
+                'value' => $val,
+                'label' => $node['label'],
+                'disabled' => $node['disabled'],
+                'parent' => $parentKey,
+                'path' => $path,
+                'labels' => $labels,
+                'children' => $childKeys,
+            ];
+
+            if ($children !== []) {
+                $map += self::flattenTreeByPath($children, $path, $labels);
+            }
+        }
+
+        return $map;
+    }
+
+    /**
      * Group a mapped tree into depth columns keyed by serialized parent path (for Blade-rendered Cascader).
      *
      * @param  list<array{value: string|int, label: string, disabled: bool, children: list<mixed>, raw: mixed}>  $nodes
@@ -138,7 +183,9 @@ final class DataMapper
             $levels[$depth][$parentKey] = $items;
         }
 
-        ksort($levels);
+        if ($depth === 0) {
+            ksort($levels);
+        }
 
         return $levels;
     }

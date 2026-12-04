@@ -671,10 +671,10 @@ export function uiCropper(config = {}) {
             ctx.restore()
         },
 
-        _stagePoint(event) {
-            const stage = this.$refs.stage
-            if (!stage) return { x: 0, y: 0 }
-            const rect = stage.getBoundingClientRect()
+        _stagePoint(event, rectOverride = null) {
+            const rect =
+                rectOverride ?? this._stageRect ?? this.$refs.stage?.getBoundingClientRect()
+            if (!rect) return { x: 0, y: 0 }
             return {
                 x: event.clientX - rect.left,
                 y: event.clientY - rect.top,
@@ -689,7 +689,8 @@ export function uiCropper(config = {}) {
             if (!stage) return
 
             this._syncStageSize(true)
-            const pt = this._stagePoint(event)
+            this._stageRect = stage.getBoundingClientRect()
+            const pt = this._stagePoint(event, this._stageRect)
             this._pointers.set(event.pointerId, pt)
 
             try {
@@ -748,6 +749,7 @@ export function uiCropper(config = {}) {
 
         onStagePointerMove(event) {
             if (!this.loaded || this._isDisabled()) return
+            if (!this._pointers.has(event.pointerId) && !this._interaction && !this._pinch) return
 
             const pt = this._stagePoint(event)
             if (this._pointers.has(event.pointerId)) {
@@ -819,6 +821,7 @@ export function uiCropper(config = {}) {
             }
             if (!this._interaction && !this._pinch) {
                 this.interacting = false
+                this._stageRect = null
             }
         },
 

@@ -258,8 +258,8 @@
         pointer-events: none;
     }
 
-    [data-slot='select-list']:not(:has([data-highlighted])) [data-slot='select-option']:hover,
-    [data-slot='combobox-list']:not(:has([data-highlighted])) [data-slot='combobox-option']:hover,
+    [data-slot='select-list']:not([data-has-highlight]) [data-slot='select-option']:hover,
+    [data-slot='combobox-list']:not([data-has-highlight]) [data-slot='combobox-option']:hover,
     [data-slot='select-option'][data-highlighted],
     [data-slot='select-option']:focus-visible,
     [data-slot='combobox-option'][data-highlighted],
@@ -301,8 +301,7 @@
         outline: none;
     }
 
-    [data-slot='icon-select-list']:not(:has([data-highlighted]))
-        [data-slot='icon-select-option']:hover,
+    [data-slot='icon-select-list']:not([data-has-highlight]) [data-slot='icon-select-option']:hover,
     [data-slot='icon-select-option'][data-highlighted],
     [data-slot='icon-select-option']:focus-visible {
         background-color: var(--color-fill);

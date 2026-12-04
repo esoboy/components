@@ -1,9 +1,9 @@
 import { posToDOMRect, type Editor } from '@tiptap/core'
 import { computePosition, flip, offset, shift, type VirtualElement } from '@floating-ui/dom'
 import { closeHistory } from '@tiptap/pm/history'
+import type { Node as PMNode } from '@tiptap/pm/model'
 import { NodeSelection, TextSelection } from '@tiptap/pm/state'
 import { CellSelection, isInTable, selectedRect, selectionCell } from '@tiptap/pm/tables'
-import type { TableOfContentData } from '@tiptap/extension-table-of-contents'
 import { applySourceText, getSourceText, type OutputFormat } from '../content'
 import { createIcon } from '../icons'
 import type { TranslateFn } from '../i18n'
@@ -53,6 +53,50 @@ function combineDOMRects(rect1: DOMRect, rect2: DOMRect): DOMRect {
     return new DOMRect(left, top, width, height)
 }
 
+interface OutlineItem {
+    level: number
+    textContent: string
+    pos: number
+    isActive: boolean
+}
+
+let fullscreenOverflowLockCount = 0
+let fullscreenOverflowSaved: string | null = null
+
+function acquireFullscreenScrollLock(): boolean {
+    if (typeof document === 'undefined' || !document.documentElement) return false
+    if (fullscreenOverflowLockCount === 0) {
+        if (document.documentElement.style.overflow === 'hidden') {
+            return false
+        }
+        fullscreenOverflowSaved = document.documentElement.style.overflow
+        document.documentElement.style.overflow = 'hidden'
+    }
+    fullscreenOverflowLockCount += 1
+    return true
+}
+
+function releaseFullscreenScrollLock(): void {
+    if (fullscreenOverflowLockCount <= 0) return
+    fullscreenOverflowLockCount -= 1
+    if (
+        fullscreenOverflowLockCount === 0 &&
+        typeof document !== 'undefined' &&
+        document.documentElement
+    ) {
+        if (document.documentElement.style.overflow === 'hidden') {
+            document.documentElement.style.overflow = fullscreenOverflowSaved ?? ''
+        }
+        fullscreenOverflowSaved = null
+    }
+}
+
+function setAttrIfChanged(el: Element, name: string, value: string): void {
+    if (el.getAttribute(name) !== value) {
+        el.setAttribute(name, value)
+    }
+}
+
 export interface ShellCallbacks {
     getOutputType: () => OutputFormat
     isBasicPreset: () => boolean
@@ -97,7 +141,7 @@ export class EditorUIShell {
     private zoomSelect: HTMLSelectElement
     private row2El: HTMLDivElement | null = null
 
-    private outlineItems: TableOfContentData = []
+    private outlineItems: OutlineItem[] = []
     private showOutline = false
     private sourceMode = false
     private fullscreen = false
@@ -106,6 +150,7 @@ export class EditorUIShell {
     private toolbarCollapsed = false
     private toolbarCollapseOverride = false
     private lastEditableState: boolean | null = null
+    private lastDisabledState: boolean | null = null
     private zoom = '100'
     private pendingCount = 0
     private pendingKind: 'upload' | 'media' = 'media'
@@ -113,7 +158,11 @@ export class EditorUIShell {
     private sourceSyncTimer = 0
     private sourceDirty = false
     private dragDepth = 0
-    private prevRootOverflow: string | null = null
+    private hasFullscreenScrollLock = false
+    private lastFooterDoc: PMNode | null = null
+    private cachedCharCount = 0
+    private lastOutlineDoc: PMNode | null = null
+    private lastOutlineActivePos = -1
     private rootResizeObserver: ResizeObserver | null = null
     private toolbarStickyCleanup: (() => void) | null = null
     private toolbarStickyRafId = 0
@@ -269,7 +318,7 @@ export class EditorUIShell {
         this.onDocKeyDownBound = (event: KeyboardEvent) => {
             if (event.key !== 'Escape' || !this.fullscreen || this.closeActiveDialog) return
             const externalDialogOpen = Array.from(document.querySelectorAll('dialog[open]')).some(
-                (dialog) => !this.root.contains(dialog),
+                (dialog) => !this.root.contains(dialog) && !dialog.contains(this.root),
             )
             if (externalDialogOpen) return
             const target = event.target instanceof Node ? event.target : null
@@ -282,6 +331,7 @@ export class EditorUIShell {
                 return
             }
             event.preventDefault()
+            event.stopPropagation()
             this.setFullscreen(false)
         }
 
@@ -405,9 +455,55 @@ export class EditorUIShell {
         btn.replaceChildren(createIcon(this.toolbarCollapsed ? 'chevronDown' : 'chevronUp', 15))
     }
 
-    setOutline(items: TableOfContentData): void {
-        this.outlineItems = items
-        this.renderOutline()
+    private refreshOutline(force = false): void {
+        const visible = !this.sourceMode && !this.callbacks.isBasicPreset() && this.showOutline
+        this.outlineEl.hidden = !visible
+        if (!visible || !this.editor) return
+
+        const doc = this.editor.state.doc
+        const selectionFrom = this.editor.state.selection.from
+        const docChanged = doc !== this.lastOutlineDoc
+
+        if (docChanged) {
+            const items: OutlineItem[] = []
+            doc.descendants((node, pos) => {
+                if (node.type.name === 'heading') {
+                    items.push({
+                        level: Number(node.attrs.level ?? 1),
+                        textContent: node.textContent.trim(),
+                        pos,
+                        isActive: false,
+                    })
+                    return false
+                }
+                return undefined
+            })
+            this.outlineItems = items
+        }
+
+        let activePos = -1
+        for (const item of this.outlineItems) {
+            if (item.pos <= selectionFrom) {
+                activePos = item.pos
+            } else {
+                break
+            }
+        }
+        if (activePos === -1 && this.outlineItems.length > 0) {
+            activePos = this.outlineItems[0].pos
+        }
+
+        if (!force && !docChanged && activePos === this.lastOutlineActivePos) {
+            return
+        }
+
+        this.lastOutlineDoc = doc
+        this.lastOutlineActivePos = activePos
+        for (const item of this.outlineItems) {
+            item.isActive = item.pos === activePos
+        }
+
+        this.renderOutlineItems()
     }
 
     onDocumentReplaced(): void {
@@ -806,11 +902,50 @@ export class EditorUIShell {
             this.toolbarSlot.style.transform = ''
             return
         }
+
+        // Batch all DOM reads before any style writes to avoid forced synchronous reflow.
         const containerTop =
             this.toolbarStickyTarget instanceof Window
                 ? 0
                 : Math.max(0, this.toolbarStickyTarget.getBoundingClientRect().top)
-        const detectedTop = this.detectTopObstructionOffset(containerTop)
+        const shellStyle = getComputedStyle(this.root)
+        const explicitTopRaw = shellStyle.getPropertyValue('--editor-toolbar-top').trim()
+
+        let explicitTopPx: number | null = null
+        if (explicitTopRaw) {
+            const parsed = Number.parseFloat(explicitTopRaw)
+            if (Number.isFinite(parsed)) {
+                if (explicitTopRaw.endsWith('rem')) {
+                    const rootFs =
+                        Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
+                    explicitTopPx = parsed * rootFs
+                } else {
+                    explicitTopPx = parsed
+                }
+            }
+        }
+
+        const detectedTop =
+            explicitTopPx === null ? this.detectTopObstructionOffset(containerTop) : 0
+        const toolbarTopOffset = explicitTopPx ?? detectedTop
+
+        let fallbackTransform = ''
+        if (this.toolbarStickyBlocked) {
+            const borderTop = Number.parseFloat(shellStyle.borderTopWidth) || 0
+            const borderBottom = Number.parseFloat(shellStyle.borderBottomWidth) || 0
+            const shellRect = this.root.getBoundingClientRect()
+            const toolbarHeight = this.toolbarSlot.offsetHeight
+            const footerHeight = this.footerEl.offsetHeight
+            const desired = containerTop + toolbarTopOffset - (shellRect.top + borderTop)
+            const maxOffset = Math.max(
+                0,
+                shellRect.height - borderTop - borderBottom - toolbarHeight - footerHeight,
+            )
+            const clamped = Math.min(Math.max(0, desired), maxOffset)
+            fallbackTransform = clamped > 0.5 ? `translate3d(0, ${clamped}px, 0)` : ''
+        }
+
+        // Commit style writes in one pass.
         if (detectedTop > 0) {
             this.root.style.setProperty('--_ed-sticky-top', `${detectedTop}px`)
         } else {
@@ -823,32 +958,7 @@ export class EditorUIShell {
             return
         }
 
-        const explicitTopRaw = getComputedStyle(this.root).getPropertyValue('--editor-toolbar-top').trim()
-        let toolbarTopOffset = detectedTop
-        if (explicitTopRaw) {
-            const parsed = Number.parseFloat(explicitTopRaw)
-            if (Number.isFinite(parsed)) {
-                if (explicitTopRaw.endsWith('rem')) {
-                    const rootFs = Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
-                    toolbarTopOffset = parsed * rootFs
-                } else {
-                    toolbarTopOffset = parsed
-                }
-            }
-        }
-        const shellStyle = getComputedStyle(this.root)
-        const borderTop = Number.parseFloat(shellStyle.borderTopWidth) || 0
-        const borderBottom = Number.parseFloat(shellStyle.borderBottomWidth) || 0
-        const shellRect = this.root.getBoundingClientRect()
-        const toolbarHeight = this.toolbarSlot.offsetHeight
-        const footerHeight = this.footerEl.offsetHeight
-        const desired = containerTop + toolbarTopOffset - (shellRect.top + borderTop)
-        const maxOffset = Math.max(
-            0,
-            shellRect.height - borderTop - borderBottom - toolbarHeight - footerHeight,
-        )
-        const clamped = Math.min(Math.max(0, desired), maxOffset)
-        this.toolbarSlot.style.transform = clamped > 0.5 ? `translate3d(0, ${clamped}px, 0)` : ''
+        this.toolbarSlot.style.transform = fallbackTransform
     }
 
     private stopToolbarStickyFallback(): void {
@@ -896,7 +1006,14 @@ export class EditorUIShell {
     }
 
     openFindShortcut(): boolean {
-        if (!this.editor || this.sourceMode || this.callbacks.isBasicPreset()) return false
+        if (
+            !this.editor ||
+            this.sourceMode ||
+            this.callbacks.isBasicPreset() ||
+            this.callbacks.isDisabled()
+        ) {
+            return false
+        }
         const trigger = this.toolbarRefs.find
         if (!trigger) return false
         if (this.toolbarCollapsed) {
@@ -1002,6 +1119,7 @@ export class EditorUIShell {
     }
 
     private setFullscreen(next: boolean): void {
+        if (next && this.callbacks.isDisabled()) return
         if (this.fullscreen === next) return
         this.popovers.close(false)
         this.fullscreen = next
@@ -1013,9 +1131,9 @@ export class EditorUIShell {
 
         if (next) {
             this.root.setAttribute('data-fullscreen', 'true')
-            if (typeof document !== 'undefined' && document.documentElement) {
-                this.prevRootOverflow = document.documentElement.style.overflow
-                document.documentElement.style.overflow = 'hidden'
+            if (!this.hasFullscreenScrollLock) {
+                acquireFullscreenScrollLock()
+                this.hasFullscreenScrollLock = true
             }
             if (typeof rootEl.showPopover === 'function') {
                 this.root.setAttribute('popover', 'manual')
@@ -1045,9 +1163,9 @@ export class EditorUIShell {
                 this.root.removeAttribute('popover')
             }
             this.root.setAttribute('data-fullscreen', 'false')
-            if (typeof document !== 'undefined' && document.documentElement && this.prevRootOverflow !== null) {
-                document.documentElement.style.overflow = this.prevRootOverflow
-                this.prevRootOverflow = null
+            if (this.hasFullscreenScrollLock) {
+                releaseFullscreenScrollLock()
+                this.hasFullscreenScrollLock = false
             }
         }
 
@@ -1060,6 +1178,7 @@ export class EditorUIShell {
 
     private toggleSourceMode(): void {
         if (!this.editor) return
+        if (!this.sourceMode && this.callbacks.isDisabled()) return
         if (this.sourceMode) {
             this.flushSourceInput()
         }
@@ -1202,7 +1321,9 @@ export class EditorUIShell {
         }
 
         const basic = this.callbacks.isBasicPreset()
+        const disabled = this.callbacks.isDisabled()
         this.lastEditableState = editor.isEditable
+        this.lastDisabledState = disabled
 
         // Calm, compact single-row Reader Toolbar when readonly/disabled
         if (!editor.isEditable) {
@@ -1212,7 +1333,6 @@ export class EditorUIShell {
                 'aria-label': t('documentTools'),
             })
             const row = el('div', { class: 'editor-toolbar-row editor-toolbar-row-readonly' })
-            const badge = el('span', { class: 'editor-readonly-badge' }, t('readOnly'))
             const docToolsGroup = createToolbarGroup(t('documentTools'), 'editor-document-tools')
 
             if (!basic) {
@@ -1222,6 +1342,7 @@ export class EditorUIShell {
                     shortcut: 'Mod+Shift+F',
                     command: 'find',
                     onClick: (_e, btn) => {
+                        if (this.callbacks.isDisabled()) return
                         this.popovers.toggle(
                             btn,
                             t('findAndReplace'),
@@ -1230,6 +1351,7 @@ export class EditorUIShell {
                         )
                     },
                 })
+                this.toolbarRefs.find.disabled = disabled
                 this.toolbarRefs.find.setAttribute('aria-haspopup', 'dialog')
                 this.toolbarRefs.find.setAttribute('aria-expanded', 'false')
 
@@ -1238,11 +1360,13 @@ export class EditorUIShell {
                     label: t('outline'),
                     command: 'outline',
                     onClick: () => {
+                        if (this.callbacks.isDisabled()) return
                         this.showOutline = !this.showOutline
                         this.renderOutline()
                         this.syncToolbarValues()
                     },
                 })
+                this.toolbarRefs.outline.disabled = disabled
                 docToolsGroup.append(this.toolbarRefs.find, this.toolbarRefs.outline)
             }
 
@@ -1255,15 +1379,20 @@ export class EditorUIShell {
                 command: 'source',
                 onClick: () => this.toggleSourceMode(),
             })
+            this.toolbarRefs.source.disabled = disabled
             this.toolbarRefs.fullscreen = createToolButton({
                 icon: this.fullscreen ? 'minimize' : 'maximize',
                 label: t(this.fullscreen ? 'exitFullscreen' : 'fullscreen'),
                 command: 'fullscreen',
                 onClick: () => this.setFullscreen(!this.fullscreen),
             })
+            this.toolbarRefs.fullscreen.disabled = disabled
             docToolsGroup.append(this.toolbarRefs.source, this.toolbarRefs.fullscreen)
 
-            row.append(badge, docToolsGroup)
+            if (!disabled) {
+                row.append(el('span', { class: 'editor-readonly-badge' }, t('readOnly')))
+            }
+            row.append(docToolsGroup)
             readerToolbar.append(row)
             this.root.setAttribute('data-toolbar-collapsed', 'false')
             this.toolbarMount.replaceChildren(readerToolbar)
@@ -1769,11 +1898,11 @@ export class EditorUIShell {
     }
 
     private renderOutline(): void {
-        const t = this.callbacks.getMessage
-        const visible = !this.sourceMode && !this.callbacks.isBasicPreset() && this.showOutline
-        this.outlineEl.hidden = !visible
-        if (!visible) return
+        this.refreshOutline(true)
+    }
 
+    private renderOutlineItems(): void {
+        const t = this.callbacks.getMessage
         this.outlineEl.setAttribute('aria-label', t('documentOutline'))
         const heading = el('strong', {}, createIcon('outline', 15), t('documentOutline'))
         if (!this.outlineItems.length) {
@@ -1789,9 +1918,16 @@ export class EditorUIShell {
             )
             btn.style.paddingInlineStart = `${Math.min(item.level, 6) * 8}px`
             btn.addEventListener('click', () => {
-                this.editor?.commands.setTextSelection(item.pos)
-                item.dom?.scrollIntoView({ block: 'nearest' })
-                this.editor?.commands.focus()
+                if (!this.editor) return
+                const targetPos = Math.min(item.pos + 1, this.editor.state.doc.content.size)
+                this.editor.commands.setTextSelection(targetPos)
+                const dom = this.editor.view.nodeDOM(item.pos)
+                if (dom instanceof HTMLElement) {
+                    dom.scrollIntoView({ block: 'nearest' })
+                }
+                if (this.editor.isEditable) {
+                    this.editor.commands.focus()
+                }
             })
             return btn
         })
@@ -1800,14 +1936,30 @@ export class EditorUIShell {
     }
 
     syncState(): void {
-        if (this.editor && !this.sourceMode && this.lastEditableState !== this.editor.isEditable) {
+        const disabled = this.callbacks.isDisabled()
+        if (disabled) {
+            if (this.fullscreen) {
+                this.setFullscreen(false)
+            }
+            this.popovers.close(false)
+        }
+        if (
+            this.editor &&
+            !this.sourceMode &&
+            (this.lastEditableState !== this.editor.isEditable ||
+                this.lastDisabledState !== disabled)
+        ) {
             this.rebuildToolbar()
         }
         this.syncToolbarValues()
         this.syncBubbleMenu()
         this.syncFooter()
+        if (this.showOutline) {
+            this.refreshOutline()
+        }
         this.sourceTextarea.readOnly = !this.editor?.isEditable
-        this.sourceTextarea.disabled = this.callbacks.isDisabled()
+        this.sourceTextarea.disabled = disabled
+        this.zoomSelect.disabled = disabled
     }
 
     private syncToolbarValues(): void {
@@ -1815,6 +1967,7 @@ export class EditorUIShell {
         if (!editor || this.sourceMode) return
 
         const editable = editor.isEditable
+        const disabled = this.callbacks.isDisabled()
         const refs = this.toolbarRefs
         const t = this.callbacks.getMessage
 
@@ -1825,12 +1978,13 @@ export class EditorUIShell {
             refs.heading.disabled = !editable
             const level = editor.getAttributes('heading').level as number | undefined
             const activeHeading = level && editor.isActive('heading', { level })
-            refs.heading.value = activeHeading
+            const headingVal = activeHeading
                 ? String(level)
                 : editor.isActive('paragraph')
                   ? 'paragraph'
                   : ''
-            refs.heading.setAttribute('data-active-state', activeHeading ? 'on' : 'off')
+            if (refs.heading.value !== headingVal) refs.heading.value = headingVal
+            setAttrIfChanged(refs.heading, 'data-active-state', activeHeading ? 'on' : 'off')
         }
 
         const textStyle = editor.getAttributes('textStyle') as Record<string, string | null>
@@ -1842,11 +1996,11 @@ export class EditorUIShell {
         const syncStyleSelect = (select: HTMLSelectElement | undefined, val: string) => {
             if (!select) return
             select.disabled = !editable
-            select.setAttribute('data-active-state', val ? 'on' : 'off')
+            setAttrIfChanged(select, 'data-active-state', val ? 'on' : 'off')
             if (val && !Array.from(select.options).some((opt) => opt.value === val)) {
                 select.append(el('option', { value: val }, val))
             }
-            select.value = val
+            if (select.value !== val) select.value = val
         }
         syncStyleSelect(refs.fontFamily, activeStyle('fontFamily'))
         syncStyleSelect(refs.fontSize, activeStyle('fontSize'))
@@ -1855,28 +2009,28 @@ export class EditorUIShell {
         for (const [name, btn] of refs.marks) {
             const active = editor.isActive(name)
             btn.disabled = !editable
-            btn.setAttribute('aria-pressed', String(active))
-            btn.setAttribute('data-active-state', active ? 'on' : 'off')
+            setAttrIfChanged(btn, 'aria-pressed', String(active))
+            setAttrIfChanged(btn, 'data-active-state', active ? 'on' : 'off')
         }
 
         if (refs.textColor) {
             const color = activeStyle('color')
             refs.textColor.disabled = !editable
-            refs.textColor.setAttribute('data-active-state', color ? 'on' : 'off')
+            setAttrIfChanged(refs.textColor, 'data-active-state', color ? 'on' : 'off')
             refs.textColor.style.setProperty('--swatch', color || 'currentColor')
         }
         if (refs.backgroundColor) {
             const bg = activeStyle('backgroundColor')
             refs.backgroundColor.disabled = !editable
-            refs.backgroundColor.setAttribute('data-active-state', bg ? 'on' : 'off')
+            setAttrIfChanged(refs.backgroundColor, 'data-active-state', bg ? 'on' : 'off')
             refs.backgroundColor.style.setProperty('--swatch', bg || 'transparent')
         }
         if (refs.highlight) {
             const active = editor.isActive('highlight')
             const hl = String(editor.getAttributes('highlight').color ?? '')
             refs.highlight.disabled = !editable
-            refs.highlight.setAttribute('aria-pressed', String(active))
-            refs.highlight.setAttribute('data-active-state', active ? 'on' : 'off')
+            setAttrIfChanged(refs.highlight, 'aria-pressed', String(active))
+            setAttrIfChanged(refs.highlight, 'data-active-state', active ? 'on' : 'off')
             refs.highlight.style.setProperty('--swatch', active ? hl || '#fef08a' : 'transparent')
         }
         if (refs.clearStyles) {
@@ -1886,22 +2040,22 @@ export class EditorUIShell {
         for (const [align, btn] of refs.aligns) {
             const active = editor.isActive({ textAlign: align })
             btn.disabled = !editable
-            btn.setAttribute('aria-pressed', String(active))
-            btn.setAttribute('data-active-state', active ? 'on' : 'off')
+            setAttrIfChanged(btn, 'aria-pressed', String(active))
+            setAttrIfChanged(btn, 'data-active-state', active ? 'on' : 'off')
         }
 
         for (const [listName, btn] of refs.lists) {
             const active = editor.isActive(listName)
             btn.disabled = !editable
-            btn.setAttribute('aria-pressed', String(active))
-            btn.setAttribute('data-active-state', active ? 'on' : 'off')
+            setAttrIfChanged(btn, 'aria-pressed', String(active))
+            setAttrIfChanged(btn, 'data-active-state', active ? 'on' : 'off')
         }
 
         if (refs.blockquote) {
             const active = editor.isActive('blockquote')
             refs.blockquote.disabled = !editable
-            refs.blockquote.setAttribute('aria-pressed', String(active))
-            refs.blockquote.setAttribute('data-active-state', active ? 'on' : 'off')
+            setAttrIfChanged(refs.blockquote, 'aria-pressed', String(active))
+            setAttrIfChanged(refs.blockquote, 'data-active-state', active ? 'on' : 'off')
         }
 
         if (refs.moreBlocks) {
@@ -1911,21 +2065,21 @@ export class EditorUIShell {
                 editor.isActive('details') ||
                 Boolean(listStyle && editor.isActive('orderedList', { listStyle }))
             refs.moreBlocks.disabled = !editable
-            refs.moreBlocks.setAttribute('data-active-state', active ? 'on' : 'off')
+            setAttrIfChanged(refs.moreBlocks, 'data-active-state', active ? 'on' : 'off')
         }
 
         if (refs.link) {
             const active = editor.isActive('link')
             refs.link.disabled = !editable
-            refs.link.setAttribute('aria-pressed', String(active))
-            refs.link.setAttribute('data-active-state', active ? 'on' : 'off')
+            setAttrIfChanged(refs.link, 'aria-pressed', String(active))
+            setAttrIfChanged(refs.link, 'data-active-state', active ? 'on' : 'off')
         }
 
         if (refs.table) {
             const active = editor.isActive('table')
             refs.table.disabled = !editable
-            refs.table.setAttribute('aria-pressed', String(active))
-            refs.table.setAttribute('data-active-state', active ? 'on' : 'off')
+            setAttrIfChanged(refs.table, 'aria-pressed', String(active))
+            setAttrIfChanged(refs.table, 'data-active-state', active ? 'on' : 'off')
         }
 
         const selectedNodeName =
@@ -1935,38 +2089,42 @@ export class EditorUIShell {
 
         for (const [kind, btn] of refs.mediaButtons) {
             btn.disabled = !editable
-            btn.setAttribute('data-active-state', selectedNodeName === kind ? 'on' : 'off')
+            setAttrIfChanged(btn, 'data-active-state', selectedNodeName === kind ? 'on' : 'off')
         }
 
         if (refs.embed) {
             refs.embed.disabled = !editable
-            refs.embed.setAttribute('data-active-state', selectedNodeName === 'iframe' ? 'on' : 'off')
+            setAttrIfChanged(refs.embed, 'data-active-state', selectedNodeName === 'iframe' ? 'on' : 'off')
         }
 
         if (refs.find) {
+            refs.find.disabled = disabled
             const active = Boolean(editor.storage.findAndReplace.searchTerm)
-            refs.find.setAttribute('data-active-state', active ? 'on' : 'off')
+            setAttrIfChanged(refs.find, 'data-active-state', active ? 'on' : 'off')
         }
 
         if (refs.outline) {
-            refs.outline.setAttribute('aria-pressed', String(this.showOutline))
-            refs.outline.setAttribute('data-active-state', this.showOutline ? 'on' : 'off')
+            refs.outline.disabled = disabled
+            setAttrIfChanged(refs.outline, 'aria-pressed', String(this.showOutline))
+            setAttrIfChanged(refs.outline, 'data-active-state', this.showOutline ? 'on' : 'off')
         }
 
         if (refs.source) {
+            refs.source.disabled = disabled
             const sourceLabel = t(
                 this.callbacks.getOutputType() === 'markdown' ? 'markdownSource' : 'htmlSource',
             )
-            refs.source.setAttribute('aria-label', sourceLabel)
-            refs.source.title = sourceLabel
+            setAttrIfChanged(refs.source, 'aria-label', sourceLabel)
+            if (refs.source.title !== sourceLabel) refs.source.title = sourceLabel
         }
 
         if (refs.fullscreen) {
+            refs.fullscreen.disabled = disabled
             const fsLabel = t(this.fullscreen ? 'exitFullscreen' : 'fullscreen')
-            refs.fullscreen.setAttribute('aria-label', fsLabel)
-            refs.fullscreen.title = fsLabel
-            refs.fullscreen.setAttribute('aria-pressed', String(this.fullscreen))
-            refs.fullscreen.setAttribute('data-active-state', this.fullscreen ? 'on' : 'off')
+            setAttrIfChanged(refs.fullscreen, 'aria-label', fsLabel)
+            if (refs.fullscreen.title !== fsLabel) refs.fullscreen.title = fsLabel
+            setAttrIfChanged(refs.fullscreen, 'aria-pressed', String(this.fullscreen))
+            setAttrIfChanged(refs.fullscreen, 'data-active-state', this.fullscreen ? 'on' : 'off')
             if (this.lastFullscreenIcon !== this.fullscreen) {
                 this.lastFullscreenIcon = this.fullscreen
                 refs.fullscreen.replaceChildren(
@@ -2332,7 +2490,12 @@ export class EditorUIShell {
             this.footerProgressWrap.hidden = true
             return
         }
-        const chars = this.editor.storage.characterCount.characters()
+        const doc = this.editor.state.doc
+        if (doc !== this.lastFooterDoc) {
+            this.lastFooterDoc = doc
+            this.cachedCharCount = this.editor.storage.characterCount.characters()
+        }
+        const chars = this.cachedCharCount
         const maxLength = this.callbacks.getMaxLength()
         const countLabel = maxLength
             ? t('characterLimitProgress', { count: chars, max: maxLength })
@@ -2341,20 +2504,28 @@ export class EditorUIShell {
             countLabel,
             t(this.callbacks.getOutputType() === 'markdown' ? 'modeMarkdown' : 'modeHtml'),
         ]
-        if (!this.editor.isEditable) parts.push(t('readOnly'))
-        this.footerStatusEl.textContent = parts.join(' · ')
+        if (!this.editor.isEditable && !this.callbacks.isDisabled()) {
+            parts.push(t('readOnly'))
+        }
+        const nextStatus = parts.join(' · ')
+        if (this.footerStatusEl.textContent !== nextStatus) {
+            this.footerStatusEl.textContent = nextStatus
+        }
 
         if (maxLength) {
             const ratio = chars / maxLength
             const pct = Math.min(100, Math.round(ratio * 100))
             const state = ratio > 1 ? 'exceeded' : ratio >= 0.85 ? 'warning' : 'normal'
-            this.footerStatusEl.setAttribute('data-limit-state', state)
+            setAttrIfChanged(this.footerStatusEl, 'data-limit-state', state)
             this.footerProgressWrap.hidden = false
-            this.footerProgressWrap.setAttribute('data-limit-state', state)
-            this.footerProgressWrap.setAttribute('aria-valuenow', String(chars))
-            this.footerProgressWrap.setAttribute('aria-valuemax', String(maxLength))
-            this.footerProgressWrap.setAttribute('aria-label', countLabel)
-            this.footerProgressBar.style.width = `${pct}%`
+            setAttrIfChanged(this.footerProgressWrap, 'data-limit-state', state)
+            setAttrIfChanged(this.footerProgressWrap, 'aria-valuenow', String(chars))
+            setAttrIfChanged(this.footerProgressWrap, 'aria-valuemax', String(maxLength))
+            setAttrIfChanged(this.footerProgressWrap, 'aria-label', countLabel)
+            const nextWidth = `${pct}%`
+            if (this.footerProgressBar.style.width !== nextWidth) {
+                this.footerProgressBar.style.width = nextWidth
+            }
         } else {
             this.footerStatusEl.removeAttribute('data-limit-state')
             this.footerProgressWrap.hidden = true

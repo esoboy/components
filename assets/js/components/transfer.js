@@ -9,12 +9,17 @@ import {
 import { hasValue, normalizeList, toggleListValue } from '../core/value.js'
 
 export function uiTransfer(config = {}) {
+    const mapItems = (raw) =>
+        (Array.isArray(raw) ? raw : []).map((item) => ({
+            value: String(item.value),
+            label: String(item.label),
+            disabled: Boolean(item.disabled),
+        }))
     const initial = normalizeList(config.value)
-    const items = (config.items ?? []).map((item) => ({
-        value: String(item.value),
-        label: String(item.label),
-        disabled: Boolean(item.disabled),
-    }))
+    const items = mapItems(config.items)
+    let destroyed = false
+    let optionsObserver = null
+    let lastOptionsRaw = null
 
     return {
         items,
@@ -27,7 +32,40 @@ export function uiTransfer(config = {}) {
         required: Boolean(config.required),
         _validator: null,
 
+        _syncOptionsFromDom() {
+            const script = this.$refs?.optionsData
+            if (!script) return
+            const raw = script.textContent ?? ''
+            if (raw === lastOptionsRaw || raw.trim() === '') return
+            lastOptionsRaw = raw
+            try {
+                const parsed = JSON.parse(raw)
+                if (!Array.isArray(parsed)) return
+                const next = mapItems(parsed)
+                this.items = next
+                const valid = new Set(next.map((item) => item.value))
+                this.sourceChecked = this.sourceChecked.filter((v) => valid.has(v))
+                this.targetChecked = this.targetChecked.filter((v) => valid.has(v))
+            } catch {
+                // ignore malformed JSON
+            }
+        },
+
         init() {
+            const optionsScript = this.$refs?.optionsData
+            if (optionsScript) {
+                lastOptionsRaw = optionsScript.textContent ?? ''
+                if (typeof MutationObserver !== 'undefined') {
+                    optionsObserver = new MutationObserver(() => {
+                        if (!destroyed) this._syncOptionsFromDom()
+                    })
+                    optionsObserver.observe(optionsScript, {
+                        childList: true,
+                        characterData: true,
+                        subtree: true,
+                    })
+                }
+            }
             this._validator = attachStepValidation(this, {
                 required: this.required,
                 isEmpty: () => !Array.isArray(this.value) || this.value.length === 0,
@@ -35,6 +73,9 @@ export function uiTransfer(config = {}) {
         },
 
         destroy() {
+            destroyed = true
+            optionsObserver?.disconnect()
+            optionsObserver = null
             this._validator?.destroy()
         },
 

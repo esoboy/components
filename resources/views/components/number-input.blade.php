@@ -49,6 +49,8 @@
         @if ($isRequired) required aria-required="true" @endif
         @if ($isInvalid) aria-invalid="true" @endif
         @if ($describedBy) aria-describedby="{{ $describedBy }}" @endif
+        @if ($split['ariaLabel']) aria-label="{{ $split['ariaLabel'] }}" @endif
+        @if ($split['ariaLabelledBy']) aria-labelledby="{{ $split['ariaLabelledBy'] }}" @endif
         @if ($min !== null) aria-valuemin="{{ $min }}" @endif
         @if ($max !== null) aria-valuemax="{{ $max }}" @endif
         x-bind:aria-valuenow="value"

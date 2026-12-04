@@ -1,11 +1,27 @@
-import { isDisabled, visibleItems } from '../core/dom.js'
+import { isDisabled, resolveFocusableTarget, visibleItems } from '../core/dom.js'
 import { navigateItems } from '../core/keyboard.js'
 import { hasScalarValue, hasValue, toggleListValue } from '../core/value.js'
 
 export function uiDisclosure({ open = false, disabled = false } = {}) {
+    const syncTriggerAria = (ctx, isOpen) => {
+        const trigger = ctx.$refs?.trigger
+        if (!trigger || trigger.tagName !== 'DIV' || trigger.hasAttribute('role')) return
+        const target = resolveFocusableTarget(trigger)
+        if (target && target !== trigger && trigger.hasAttribute('data-aria-expanded-proxy')) {
+            target.setAttribute('aria-expanded', String(Boolean(isOpen)))
+        }
+    }
+
     return {
         open: Boolean(open),
         disabled: Boolean(disabled),
+
+        init() {
+            this.$nextTick(() => {
+                syncTriggerAria(this, this.open)
+                this.$watch('open', (value) => syncTriggerAria(this, Boolean(value)))
+            })
+        },
 
         toggle() {
             if (this.disabled || isDisabled(this.$root)) return

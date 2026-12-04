@@ -1,9 +1,14 @@
 @layer components {
     [data-slot='progress'] {
+        --ui-progress-dir: 1;
         display: flex;
         flex-direction: column;
         gap: 0.5rem;
         width: 100%;
+    }
+
+    [data-slot='progress']:dir(rtl) {
+        --ui-progress-dir: -1;
     }
 
     [data-slot='progress-header'] {
@@ -59,10 +64,10 @@
 
     @keyframes ui-progress-indeterminate {
         0% {
-            transform: translateX(-100%);
+            transform: translateX(calc(var(--ui-progress-dir, 1) * -100%));
         }
         100% {
-            transform: translateX(300%);
+            transform: translateX(calc(var(--ui-progress-dir, 1) * 300%));
         }
     }
 }

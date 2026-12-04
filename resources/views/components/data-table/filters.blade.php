@@ -38,9 +38,11 @@
         x-bind:data-open="open ? '' : null"
         x-bind:data-closed="!open ? '' : null"
     @endif
-    role="search"
-    aria-label="{{ __('ui::ui.table_filters') }}"
-    {{ $attributes->merge($meta) }}
+    {{ $attributes->merge([
+        ...$meta,
+        'role' => 'search',
+        'aria-label' => __('ui::ui.table_filters'),
+    ]) }}
 >
     <div data-slot="data-table-filters-bar">
         <div data-slot="data-table-filters-primary">

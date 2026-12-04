@@ -2,7 +2,11 @@
 @props([
     'count' => 0,
 ])
-<div role="tablist" aria-label="{{ __('ui::ui.carousel') }}" {{ $attributes->merge(['data-slot' => 'carousel-dots']) }}>
+<div {{ $attributes->merge([
+    'data-slot' => 'carousel-dots',
+    'role' => 'tablist',
+    'aria-label' => __('ui::ui.carousel'),
+]) }}>
     @for ($i = 0; $i < (int) $count; $i++)
         <button
             type="button"

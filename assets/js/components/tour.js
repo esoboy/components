@@ -1,4 +1,6 @@
-import { focusElement } from '../core/dom.js'
+import { computeTopLayerPosition } from '../core/anchor.js'
+import { focusElement, isRtl } from '../core/dom.js'
+import { isComposingEvent } from '../core/search.js'
 
 function safeQueryTarget(selector) {
     if (!selector) return null
@@ -14,6 +16,7 @@ export function uiTour(config = {}) {
     let returnFocusEl = null
     let started = false
     let listenersBound = false
+    let repositionRaf = null
 
     return {
         open: Boolean(config.open),
@@ -30,21 +33,47 @@ export function uiTour(config = {}) {
             this._root = this.$el
             this._collectSteps()
             this._onReposition = () => {
-                if (!destroyed && this.open) this._position({ scroll: false })
+                if (destroyed || !this.open || repositionRaf !== null) return
+                repositionRaf = requestAnimationFrame(() => {
+                    repositionRaf = null
+                    if (!destroyed && this.open) this._position({ scroll: false })
+                })
             }
             this._onKeydown = (event) => {
-                if (destroyed || !this.open) return
+                if (destroyed || !this.open || event.defaultPrevented || isComposingEvent(event)) {
+                    return
+                }
                 const target = event.target
                 const inEditable =
                     target?.matches?.('input, textarea, select') ||
                     Boolean(target?.isContentEditable)
                 if (event.key === 'Escape') {
+                    if (
+                        typeof document !== 'undefined' &&
+                        document.querySelector('dialog[open], [popover]:popover-open')
+                    ) {
+                        return
+                    }
                     event.preventDefault()
                     this.skip()
-                } else if (!inEditable && event.key === 'ArrowRight') {
+                } else if (
+                    !inEditable &&
+                    !event.ctrlKey &&
+                    !event.metaKey &&
+                    !event.altKey &&
+                    !event.shiftKey &&
+                    event.key === 'ArrowRight'
+                ) {
                     event.preventDefault()
                     this.next()
-                } else if (!inEditable && event.key === 'ArrowLeft') {
+                } else if (
+                    !inEditable &&
+                    !event.ctrlKey &&
+                    !event.metaKey &&
+                    !event.altKey &&
+                    !event.shiftKey &&
+                    event.key === 'ArrowLeft'
+                ) {
                     event.preventDefault()
                     this.prev()
                 }
@@ -80,6 +109,10 @@ export function uiTour(config = {}) {
         },
 
         _unbindWindowListeners() {
+            if (repositionRaf !== null) {
+                cancelAnimationFrame(repositionRaf)
+                repositionRaf = null
+            }
             if (!listenersBound || typeof window === 'undefined') return
             listenersBound = false
             window.removeEventListener('resize', this._onReposition)
@@ -210,32 +243,33 @@ export function uiTour(config = {}) {
                 targetEl.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })
             }
             const rect = targetEl.getBoundingClientRect()
+            const cardEl = this.$refs.card
+            const cardWidth = cardEl?.offsetWidth || 300
+            const cardHeight = cardEl?.offsetHeight || 160
+            const viewport = {
+                width: document.documentElement.clientWidth || window.innerWidth,
+                height: document.documentElement.clientHeight || window.innerHeight,
+            }
             const pad = 6
             const top = Math.max(0, rect.top - pad)
             const left = Math.max(0, rect.left - pad)
             const width = rect.width + pad * 2
             const height = rect.height + pad * 2
+            const placed = computeTopLayerPosition(
+                rect,
+                { width: cardWidth, height: cardHeight },
+                viewport,
+                {
+                    side: step.placement || 'bottom',
+                    align: 'start',
+                    offset: 12,
+                    padding: 16,
+                    allowFlip: true,
+                    rtl: isRtl(this._root ?? document.documentElement),
+                },
+            )
             this.spotlightStyle = `top:${top}px;left:${left}px;width:${width}px;height:${height}px;`
-
-            const cardEl = this.$refs.card
-            const cardWidth = cardEl?.offsetWidth || 300
-            const cardHeight = cardEl?.offsetHeight || 160
-            const gap = 12
-            let cardTop = rect.bottom + gap
-            let cardLeft = Math.min(window.innerWidth - cardWidth - 16, Math.max(16, rect.left))
-            if (step.placement === 'top') {
-                cardTop = Math.max(16, rect.top - cardHeight - gap)
-            } else if (step.placement === 'right') {
-                cardTop = Math.max(16, rect.top)
-                cardLeft = Math.min(window.innerWidth - cardWidth - 16, rect.right + gap)
-            } else if (step.placement === 'left') {
-                cardTop = Math.max(16, rect.top)
-                cardLeft = Math.max(16, rect.left - cardWidth - gap)
-            }
-            if (cardTop + cardHeight > window.innerHeight - 16) {
-                cardTop = Math.max(16, rect.top - cardHeight - gap)
-            }
-            this.cardStyle = `top:${cardTop}px;left:${cardLeft}px;`
+            this.cardStyle = `top:${placed.y}px;left:${placed.x}px;`
         },
     }
 }

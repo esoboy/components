@@ -12,5 +12,7 @@
     popover="manual"
     x-on:pointerenter="show()"
     x-on:pointerleave="scheduleClose()"
+    x-on:focusin="show()"
+    x-on:focusout="scheduleClose()"
     {{ $attributes->merge(['data-slot' => 'hover-card-content', ...$anchor]) }}
 >{{ $slot }}</div>

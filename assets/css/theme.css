@@ -299,6 +299,7 @@
     /* Motion */
     --duration-fast: 120ms;
     --duration-normal: 180ms;
+    --duration-slow: 300ms;
     --ease-ui: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -391,6 +392,7 @@
         :host {
             --duration-fast: 0ms;
             --duration-normal: 0ms;
+            --duration-slow: 0ms;
         }
     }
 }

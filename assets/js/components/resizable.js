@@ -92,7 +92,9 @@ export function uiResizable(config = {}) {
             this.sizes[leftIndex] = nextLeft
             this.sizes[rightIndex] = sum - nextLeft
             this._applySizes()
-            this.$dispatch('resize', { sizes: [...this.sizes] })
+            const detail = { sizes: [...this.sizes] }
+            this.$dispatch('ui-resize', detail)
+            this.$el?.dispatchEvent(new CustomEvent('resize', { detail, bubbles: false }))
         },
 
         _resolveHandle(event) {

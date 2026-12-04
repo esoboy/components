@@ -28,7 +28,7 @@
         ? [
             'data-slot' => 'pagination-jump',
             'x-data' => '',
-            'x-on:submit.prevent' => "const input = \$refs.jumpInput; const n = Number(input?.value); if (Number.isInteger(n) && n >= 1 && n <= {$maxPage}) { \$wire.gotoPage(n, {$pageNameJs}); input.value = '' }",
+            'x-on:submit.prevent' => "const input = \$refs.jumpInput; const n = Number(input?.value); const max = Math.max(1, Number(input?.max) || 1); if (Number.isInteger(n) && n >= 1 && n <= max) { \$wire.gotoPage(n, input?.name || {$pageNameJs}); input.value = '' }",
         ]
         : [
             'data-slot' => 'pagination-jump',

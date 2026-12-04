@@ -20,9 +20,13 @@
         extra: [
             'role' => 'radiogroup',
             'data-orientation' => $orientation,
-            'data-required' => $isRequired ? true : null,
         ],
     );
+    $resolvedRequired = $isRequired || ! empty($meta['required']);
     unset($meta['id'], $meta['name'], $meta['disabled'], $meta['required']);
+    if ($resolvedRequired) {
+        $meta['data-required'] = true;
+        $meta['aria-required'] = 'true';
+    }
 @endphp
 <div {{ $attributes->except([...(\Esoboy\Ui\Support\UiAttributes::INTERNAL_CONTROL_ATTRS), 'name', 'disabled', 'required'])->merge($meta) }}>{{ $slot }}</div>

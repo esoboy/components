@@ -99,6 +99,7 @@ export function computeTopLayerPosition(
             x = refRect.left + (refRect.width - fw) / 2
         }
         x = clamp(x, padding, Math.max(padding, vw - fw - padding))
+        y = clamp(y, padding, Math.max(padding, vh - fh - padding))
     } else {
         if (align === 'start') {
             y = refRect.top
@@ -107,6 +108,7 @@ export function computeTopLayerPosition(
         } else {
             y = refRect.top + (refRect.height - fh) / 2
         }
+        x = clamp(x, padding, Math.max(padding, vw - fw - padding))
         y = clamp(y, padding, Math.max(padding, vh - fh - padding))
     }
 
@@ -161,9 +163,10 @@ let flushRaf = null
 let globalListening = false
 
 function getViewportSize() {
+    const vv = typeof window !== 'undefined' ? window.visualViewport : null
     return {
-        width: document.documentElement.clientWidth || window.innerWidth,
-        height: document.documentElement.clientHeight || window.innerHeight,
+        width: vv?.width || document.documentElement.clientWidth || window.innerWidth,
+        height: vv?.height || document.documentElement.clientHeight || window.innerHeight,
     }
 }
 
@@ -252,7 +255,7 @@ function syncEntryTargets(entry, anchor) {
     }
 }
 
-function flushEntries(entries) {
+function flushEntries(entries, { syncTargets = true } = {}) {
     if (!entries.length) return
 
     const live = []
@@ -262,36 +265,44 @@ function flushEntries(entries) {
         if (entry.requirePopoverOpen && !panel.matches?.(':popover-open')) continue
         const anchor = entry.getAnchor()
         if (!anchor?.isConnected) continue
-        syncEntryTargets(entry, anchor)
+        if (syncTargets) {
+            syncEntryTargets(entry, anchor)
+        }
         live.push({ entry, anchor, panel })
     }
 
     if (!live.length) return
 
-    // Phase 1a: sync --anchor-width & reset left/top before measurement so
-    // fit-content popovers near right/bottom edges are not artificially shrink-wrapped.
-    const anchorWidths = live.map(({ anchor }) => roundCoord(anchor.getBoundingClientRect().width))
+    // Phase 1a: read anchor rects once, sync --anchor-width, and only reset left/top
+    // on initial positioning or when anchor width changed (avoids double layout per scroll frame).
+    const anchorRects = live.map(({ anchor }) => anchor.getBoundingClientRect())
     for (let i = 0; i < live.length; i += 1) {
         const { entry, panel } = live[i]
-        const width = anchorWidths[i]
+        const width = roundCoord(anchorRects[i].width)
+        let widthChanged = false
         if (entry.syncWidth && width > 0) {
             const next = `${width}px`
             if (panel.style.getPropertyValue('--anchor-width') !== next) {
                 panel.style.setProperty('--anchor-width', next)
+                widthChanged = true
             }
         }
         if (entry.position && !entry.unstyled) {
-            panel.style.position = 'fixed'
-            panel.style.left = '0px'
-            panel.style.top = '0px'
+            if (panel.style.position !== 'fixed') {
+                panel.style.position = 'fixed'
+            }
+            if (!panel.style.left || widthChanged) {
+                panel.style.left = '0px'
+                panel.style.top = '0px'
+            }
         }
     }
 
-    // Phase 1b: batch all geometry reads in one layout pass.
+    // Phase 1b: batch all panel geometry reads in one layout pass, reusing anchorRects.
     const viewport = getViewportSize()
-    const measurements = live.map(({ entry, anchor, panel }) => {
+    const measurements = live.map(({ entry, panel }, i) => {
         if (!entry.position) return null
-        const refRect = anchor.getBoundingClientRect()
+        const refRect = anchorRects[i]
         const panelRect = panel.getBoundingClientRect()
         return {
             refRect,
@@ -348,7 +359,7 @@ export function positionAnchoredElement(panel, config) {
         onPositioned: config.onPositioned ?? null,
         observedAnchor: null,
     }
-    flushEntries([entry])
+    flushEntries([entry], { syncTargets: false })
 }
 
 export function trackAnchoredElement(panel, config) {

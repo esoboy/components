@@ -1,4 +1,4 @@
-import { clamp, focusElement, isDisabled, visibleItems } from '../core/dom.js'
+import { clamp, focusElement, isDisabled, isRtl, visibleItems } from '../core/dom.js'
 import { createTypeahead, navigateItems } from '../core/keyboard.js'
 import { uiPopover } from '../core/overlay.js'
 
@@ -111,7 +111,7 @@ export function uiMenu({ open = false } = {}) {
                     if (idx >= 0 && triggers.length > 1) {
                         event.preventDefault()
                         event.stopPropagation()
-                        const step = event.key === 'ArrowRight' ? 1 : -1
+                        const step = (event.key === 'ArrowRight' ? 1 : -1) * (isRtl(bar) ? -1 : 1)
                         const next = triggers[(idx + step + triggers.length) % triggers.length]
                         this.hide(false)
                         next?.focus()
@@ -125,7 +125,10 @@ export function uiMenu({ open = false } = {}) {
             typeahead.match(event, items)
         },
 
-        selectItem(keepOpen = false) {
+        selectItem(keepOpen = false, event = null) {
+            const target =
+                event?.currentTarget ?? event?.target?.closest?.('[data-slot="menu-item"]')
+            if (target && isDisabled(target)) return
             if (!keepOpen) {
                 this.hide(true)
                 this.$dispatch('ui-menu-selected', { source: this.$root })

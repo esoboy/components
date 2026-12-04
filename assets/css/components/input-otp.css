@@ -52,7 +52,7 @@
     }
 
     [data-slot='input-otp-group'] > [data-slot='input-otp-slot']:not(:first-child) {
-        border-inline-start-width: 0;
+        margin-inline-start: -1px;
     }
 
     [data-slot='input-otp-group'] > [data-slot='input-otp-slot']:first-child {

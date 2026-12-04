@@ -354,10 +354,10 @@ export function uiSignature(config = {}) {
             this._redraw()
         },
 
-        _toCanvasPoint(event) {
+        _toCanvasPoint(event, rectOverride = null) {
             const canvas = this.$refs.canvas
             if (!canvas) return null
-            const rect = canvas.getBoundingClientRect()
+            const rect = rectOverride ?? canvas.getBoundingClientRect()
             if (rect.width <= 0 || rect.height <= 0) return null
             const width = this._width || rect.width
             const height = this._height || rect.height
@@ -453,14 +453,14 @@ export function uiSignature(config = {}) {
             }
         },
 
-        _drawLatestSegment(stroke) {
+        _drawLatestSegment(stroke, resolvedColor = null) {
             const canvas = this.$refs.canvas
             const ctx = canvas?.getContext('2d')
             if (!ctx) return
 
             const pts = stroke.points
             const n = pts.length
-            const color = stroke.color ?? this._resolvedInkColor()
+            const color = stroke.color ?? resolvedColor ?? this._resolvedInkColor()
 
             if (n === 1) {
                 drawDot(ctx, pts[0], color)
@@ -572,9 +572,11 @@ export function uiSignature(config = {}) {
             const coalesced =
                 typeof event.getCoalescedEvents === 'function' ? event.getCoalescedEvents() : []
             const samples = coalesced.length > 0 ? coalesced : [event]
+            const canvasRect = this.$refs.canvas?.getBoundingClientRect() ?? null
+            const inkColor = this._currentStroke.color ?? this._resolvedInkColor()
 
             for (const sample of samples) {
-                const raw = this._toCanvasPoint(sample)
+                const raw = this._toCanvasPoint(sample, canvasRect)
                 if (!raw) continue
 
                 const prev = this._lastRawPoint
@@ -585,7 +587,7 @@ export function uiSignature(config = {}) {
                 const width = this._computeWidth(raw, prev)
                 this._lastRawPoint = raw
                 this._currentStroke.points.push({ x: raw.x, y: raw.y, width })
-                this._drawLatestSegment(this._currentStroke)
+                this._drawLatestSegment(this._currentStroke, inkColor)
             }
         },
 

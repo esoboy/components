@@ -22,18 +22,24 @@ export function uiTree(config = {}) {
         return hasScalarValue(val) ? String(val) : ''
     }
 
-    const nodes = config.nodes ?? {}
-    const rootIds = Object.keys(nodes).filter(
-        (id) => !nodes[id]?.parent || !nodes[nodes[id].parent],
-    )
-    const totalNodeCount = Object.keys(nodes).length
-    const initialExpanded = config.defaultExpandAll
-        ? Object.keys(nodes).filter((id) => (nodes[id]?.children ?? []).length > 0)
+    let rootIds = []
+    let totalNodeCount = 0
+    const computeRoots = (map) =>
+        Object.keys(map).filter((id) => !map[id]?.parent || !map[map[id].parent])
+
+    const initialNodes = config.nodes ?? {}
+    rootIds = computeRoots(initialNodes)
+    totalNodeCount = Object.keys(initialNodes).length
+    const defaultExpandAll = Boolean(config.defaultExpandAll)
+    const initialExpanded = defaultExpandAll
+        ? Object.keys(initialNodes).filter((id) => (initialNodes[id]?.children ?? []).length > 0)
         : normalizeList(config.expanded ?? [])
     const overlay = config.popover ? uiPopover() : null
     let destroyed = false
     let selectionCache = { key: null, selected: new Set(), indeterminate: new Set() }
     let filterCache = { key: '', visible: null }
+    let optionsObserver = null
+    let lastOptionsRaw = null
 
     const highlight = createHighlightMethods({
         getContainer: (ctx) => ctx.$refs.tree ?? ctx.$refs.panel ?? ctx.$el,
@@ -48,9 +54,10 @@ export function uiTree(config = {}) {
         checkable: Boolean(config.checkable),
         cascade: config.cascade !== false,
         popover: Boolean(config.popover),
-        nodes,
+        nodes: initialNodes,
         value: normalizeValue(config.value),
         expanded: [...initialExpanded],
+        focusedId: rootIds[0] ?? null,
         query: '',
         activeIndex: -1,
         open: false,
@@ -60,8 +67,51 @@ export function uiTree(config = {}) {
         required: Boolean(config.required),
         _validator: null,
 
+        _syncOptionsFromDom() {
+            const script = this.$refs?.optionsData
+            if (!script) return
+            const raw = script.textContent ?? ''
+            if (raw === lastOptionsRaw || raw.trim() === '') return
+            lastOptionsRaw = raw
+            try {
+                const parsed = JSON.parse(raw)
+                if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return
+                this.nodes = parsed
+                rootIds = computeRoots(parsed)
+                totalNodeCount = Object.keys(parsed).length
+                selectionCache = { key: null, selected: new Set(), indeterminate: new Set() }
+                filterCache = { key: '', visible: null }
+                if (defaultExpandAll) {
+                    const branchIds = Object.keys(parsed).filter(
+                        (id) => (parsed[id]?.children ?? []).length > 0,
+                    )
+                    const merged = new Set([...this.expanded, ...branchIds])
+                    this.expanded = Array.from(merged)
+                }
+                if (!this.focusedId || !parsed[this.focusedId]) {
+                    this.focusedId = rootIds[0] ?? null
+                }
+            } catch {
+                // ignore malformed JSON
+            }
+        },
+
         init() {
             overlay?.init.call(this)
+            const optionsScript = this.$refs?.optionsData
+            if (optionsScript) {
+                lastOptionsRaw = optionsScript.textContent ?? ''
+                if (typeof MutationObserver !== 'undefined') {
+                    optionsObserver = new MutationObserver(() => {
+                        if (!destroyed) this._syncOptionsFromDom()
+                    })
+                    optionsObserver.observe(optionsScript, {
+                        childList: true,
+                        characterData: true,
+                        subtree: true,
+                    })
+                }
+            }
             this._validator = attachStepValidation(this, {
                 required: this.required,
                 isEmpty: () => !this.hasSelection,
@@ -78,8 +128,23 @@ export function uiTree(config = {}) {
 
         destroy() {
             destroyed = true
+            optionsObserver?.disconnect()
+            optionsObserver = null
             this._validator?.destroy()
             overlay?.destroy.call(this)
+        },
+
+        itemTabIndex(id) {
+            if (this._isDisabled()) return -1
+            const key = String(id)
+            if (this.nodes[key]?.disabled) return -1
+            const active =
+                this.focusedId && this.nodes[this.focusedId] ? this.focusedId : rootIds[0]
+            return active === key ? 0 : -1
+        },
+
+        onItemFocus(id) {
+            this.focusedId = String(id)
         },
 
         _isDisabled() {
@@ -328,11 +393,13 @@ export function uiTree(config = {}) {
             if (isComposingEvent(event)) return
 
             if (event.key === 'Escape') {
-                event.preventDefault()
-                event.stopPropagation()
-                if (overlay) {
+                if (overlay && this.open) {
+                    event.preventDefault()
+                    event.stopPropagation()
                     this.close(true)
-                } else if (this.query !== '') {
+                } else if (!overlay && this.query !== '') {
+                    event.preventDefault()
+                    event.stopPropagation()
                     this.clearQuery()
                 }
                 return

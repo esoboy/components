@@ -7,6 +7,17 @@
         width: 100%;
     }
 
+    @media (max-width: 640px) {
+        [data-slot='transfer'] {
+            grid-template-columns: minmax(0, 1fr);
+        }
+
+        [data-slot='transfer'] > [data-slot='transfer-actions'] {
+            flex-direction: row;
+            justify-content: center;
+        }
+    }
+
     [data-slot='transfer'][data-disabled] {
         opacity: 0.5;
         pointer-events: none;

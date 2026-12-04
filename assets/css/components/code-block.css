@@ -51,7 +51,7 @@
         border-radius: var(--radius-control-xs);
         background-color: var(--color-fill);
         color: var(--color-muted-foreground);
-        font-family: var(--font-mono);
+        font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
         font-size: 0.6875rem;
         font-weight: 500;
         line-height: 1.4;
@@ -104,7 +104,7 @@
         padding: 0.875rem 1rem;
         overflow-x: auto;
         scrollbar-width: thin;
-        font-family: var(--font-mono);
+        font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
         font-size: var(--text-control-sm);
         line-height: 1.65;
         tab-size: 4;

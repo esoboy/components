@@ -9,6 +9,9 @@ final class Icons
     /** @var array<string, string>|null */
     private static ?array $catalog = null;
 
+    /** @var list<string>|null */
+    private static ?array $names = null;
+
     public static function svg(string $name): ?string
     {
         return self::catalog()[$name] ?? null;
@@ -24,7 +27,7 @@ final class Icons
      */
     public static function names(): array
     {
-        return array_keys(self::catalog());
+        return self::$names ??= array_keys(self::catalog());
     }
 
     /**
@@ -36,17 +39,25 @@ final class Icons
     {
         $limit = max(1, $limit);
         $needle = strtolower(trim($query));
-        $names = self::names();
+        $catalog = self::catalog();
 
         if ($needle === '') {
-            return array_slice($names, 0, $limit);
+            $result = [];
+            foreach ($catalog as $name => $_) {
+                $result[] = $name;
+                if (count($result) >= $limit) {
+                    break;
+                }
+            }
+
+            return $result;
         }
 
         $exact = [];
         $prefix = [];
         $contains = [];
 
-        foreach ($names as $name) {
+        foreach ($catalog as $name => $_) {
             if ($name === $needle) {
                 $exact[] = $name;
             } elseif (str_starts_with($name, $needle)) {

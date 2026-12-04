@@ -16,19 +16,19 @@
 @endphp
 <div
     data-slot="sidebar-backdrop"
-    x-show="mobileOpen"
-    x-bind:data-mobile-open="mobileOpen ? '' : null"
+    x-show="sidebarMobileOpen"
+    x-bind:data-mobile-open="sidebarMobileOpen ? '' : null"
     x-cloak
-    x-on:click="closeMobile()"
+    x-on:click="closeSidebarMobile()"
     aria-hidden="true"
 ></div>
 <aside
-    x-trap="mobileOpen"
-    x-bind:data-open="open ? '' : null"
-    x-bind:data-closed="!open ? '' : null"
-    x-bind:data-collapsible="!open ? {{ $collapsibleExpr }} : null"
-    x-bind:data-mobile-open="mobileOpen ? '' : null"
-    {{ $attributes->merge(['data-slot' => 'sidebar', 'data-side' => $resolvedSide, 'data-variant' => $resolvedVariant, 'data-collapsible-mode' => $resolvedCollapsible ?? 'offcanvas']) }}
+    x-trap="sidebarMobileOpen"
+    x-bind:data-open="sidebarOpen ? '' : null"
+    x-bind:data-closed="!sidebarOpen ? '' : null"
+    x-bind:data-collapsible="!sidebarOpen ? {{ $collapsibleExpr }} : null"
+    x-bind:data-mobile-open="sidebarMobileOpen ? '' : null"
+    {{ $attributes->merge(['data-slot' => 'sidebar', 'data-side' => $resolvedSide, 'data-variant' => $resolvedVariant]) }}
 >
     {{ $slot }}
 </aside>

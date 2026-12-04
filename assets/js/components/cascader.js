@@ -26,6 +26,8 @@ export function uiCascader(config = {}) {
         itemSelector: RESULT_SELECTOR,
     })
     let destroyed = false
+    let optionsObserver = null
+    let lastOptionsRaw = null
 
     return {
         ...overlay,
@@ -42,8 +44,44 @@ export function uiCascader(config = {}) {
         activeIndex: -1,
         _validator: null,
 
+        _nodeForPath(path) {
+            if (!Array.isArray(path) || path.length === 0) return null
+            const fullKey = path.map(String).join(PATH_SEP)
+            return this.nodes[fullKey] ?? this.nodes[String(path[path.length - 1])] ?? null
+        },
+
+        _syncOptionsFromDom() {
+            const script = this.$refs?.optionsData
+            if (!script) return
+            const raw = script.textContent ?? ''
+            if (raw === lastOptionsRaw || raw.trim() === '') return
+            lastOptionsRaw = raw
+            try {
+                const parsed = JSON.parse(raw)
+                if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+                    this.nodes = parsed
+                }
+            } catch {
+                // ignore malformed JSON
+            }
+        },
+
         init() {
             overlay.init.call(this)
+            const optionsScript = this.$refs?.optionsData
+            if (optionsScript) {
+                lastOptionsRaw = optionsScript.textContent ?? ''
+                if (typeof MutationObserver !== 'undefined') {
+                    optionsObserver = new MutationObserver(() => {
+                        if (!destroyed) this._syncOptionsFromDom()
+                    })
+                    optionsObserver.observe(optionsScript, {
+                        childList: true,
+                        characterData: true,
+                        subtree: true,
+                    })
+                }
+            }
             this._validator = attachStepValidation(this, {
                 required: this.required,
                 isEmpty: () => !this.hasSelection,
@@ -67,6 +105,8 @@ export function uiCascader(config = {}) {
 
         destroy() {
             destroyed = true
+            optionsObserver?.disconnect()
+            optionsObserver = null
             this._validator?.destroy()
             overlay.destroy.call(this)
         },
@@ -87,7 +127,9 @@ export function uiCascader(config = {}) {
                 const hasChildren = (node.children ?? []).length > 0
                 if (hasChildren && !this.changeOnSelect) continue
                 const path = Array.isArray(node.path) ? node.path.map(String) : [String(node.value)]
-                const pathDisabled = path.some((id) => Boolean(this.nodes[id]?.disabled))
+                const pathDisabled = path.some((_, idx) =>
+                    Boolean(this._nodeForPath(path.slice(0, idx + 1))?.disabled),
+                )
                 const label = Array.isArray(node.labels)
                     ? node.labels.join(this.separator)
                     : String(node.label ?? node.value)
@@ -235,8 +277,8 @@ export function uiCascader(config = {}) {
         isColumnVisible(depth) {
             if (depth === 0) return true
             if (this.activePath.length < depth) return false
-            const parentId = this.activePath[depth - 1]
-            return (this.nodes[parentId]?.children ?? []).length > 0
+            const node = this._nodeForPath(this.activePath.slice(0, depth))
+            return (node?.children ?? []).length > 0
         },
 
         isGroupVisible(depth, parentKey) {
@@ -273,13 +315,13 @@ export function uiCascader(config = {}) {
 
         get displayLabel() {
             if (!this.hasSelection) return this.placeholder
-            const leafId = String(this.value[this.value.length - 1])
-            const node = this.nodes[leafId]
+            const path = this.value.map(String)
+            const node = this._nodeForPath(path)
             if (node?.labels?.length) {
                 return node.labels.join(this.separator)
             }
-            return this.value
-                .map((id) => this.nodes[String(id)]?.label ?? String(id))
+            return path
+                .map((id, idx) => this._nodeForPath(path.slice(0, idx + 1))?.label ?? id)
                 .join(this.separator)
         },
 

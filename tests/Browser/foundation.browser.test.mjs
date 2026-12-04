@@ -664,12 +664,18 @@ test('100 closed popovers register zero scroll/resize/keydown listeners and zero
         assert.equal(openCounts.resizeObservers, 1)
         assert.equal(openCounts.intersectionObservers, 0)
 
-        // Pressing Escape dismisses both the auto dropdown and the manual tooltip via the shared listener.
+        // Pressing Escape once dismisses the topmost auto dropdown without prematurely closing the underlying manual tooltip.
         await page.keyboard.press('Escape')
         await page.waitForFunction(
             () =>
-                !document.getElementById('tip-p-0-0').matches(':popover-open') &&
-                !document.getElementById('dd-p-0').matches(':popover-open'),
+                !document.getElementById('dd-p-0').matches(':popover-open') &&
+                document.getElementById('tip-p-0-0').matches(':popover-open'),
+        )
+
+        // Pressing Escape a second time dismisses the remaining manual tooltip via the shared listener.
+        await page.keyboard.press('Escape')
+        await page.waitForFunction(
+            () => !document.getElementById('tip-p-0-0').matches(':popover-open'),
         )
 
         const afterCloseCounts = await page.evaluate(() => ({ ...window.__perfCounts }))

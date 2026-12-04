@@ -1,7 +1,7 @@
 @blaze(fold: true)
 <div
     x-ref="trigger"
-    x-bind:aria-describedby="$id('ui-tooltip')"
+    x-bind:data-aria-describedby-proxy="$id('ui-tooltip')"
     x-on:pointerenter="if ($event.pointerType !== 'touch') scheduleOpen()"
     x-on:pointerleave="scheduleClose()"
     x-on:focusin="show()"

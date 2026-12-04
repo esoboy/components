@@ -13,51 +13,55 @@
         x-ref="trigger"
         data-slot="{{ $slotName }}"
         data-custom-trigger
+        data-aria-expanded-proxy
+        data-aria-haspopup-proxy="{{ $popupType }}"
+        @if ($describedBy) aria-describedby="{{ $describedBy }}" data-aria-describedby-proxy="{{ $describedBy }}" @endif
         @if ($fieldId) id="{{ $fieldId }}" @endif
-        @if ($isDisabled) data-disabled aria-disabled="true" @endif
-        @if ($isRequired) aria-required="true" @endif
-        @if ($isInvalid) aria-invalid="true" @endif
-        @if ($describedBy) aria-describedby="{{ $describedBy }}" @endif
-        aria-haspopup="{{ $popupType }}"
-        x-bind:aria-expanded="String(open)"
+        @if ($isDisabled) data-disabled @endif
         x-on:click="if (!$el.hasAttribute('data-disabled')) {{ $toggleCall }}"
         x-on:keydown="onTriggerKeydown($event)"
     >{{ $trigger }}</div>
 @else
     <div
         x-ref="trigger"
-        role="button"
-        tabindex="{{ $isDisabled ? '-1' : '0' }}"
-        @if ($fieldId) id="{{ $fieldId }}" @endif
-        @if ($isDisabled) data-disabled aria-disabled="true" @endif
-        @if ($isRequired) aria-required="true" @endif
-        @if ($isInvalid) aria-invalid="true" @endif
-        @if ($describedBy) aria-describedby="{{ $describedBy }}" @endif
-        aria-haspopup="{{ $popupType }}"
-        x-bind:aria-expanded="String(open)"
+        @if ($isDisabled) data-disabled @endif
         x-on:click="if (!$el.hasAttribute('data-disabled')) {{ $toggleCall }}"
-        x-on:keydown="onTriggerKeydown($event)"
         data-slot="{{ $slotName }}"
     >
-        @if ($showSwatch)
-            <span data-slot="color-picker-swatch" x-bind:style="{ backgroundColor: value || 'transparent' }"></span>
-        @elseif ($showIconPreview)
-            <span
-                x-ref="iconPreview"
-                data-slot="icon-select-preview"
-                @if (! empty($hasInitialIcon)) data-icon-value="{{ $initialValue }}" @endif
-                x-show="hasIconPreview"
-                @if (empty($hasInitialIcon)) x-cloak @endif
-            >@if (! empty($hasInitialIcon))<x-ui::icon :name="$initialValue" size="sm" />@endif</span>
-        @elseif (! empty($leadingIcon))
-            <x-ui::icon :name="$leadingIcon" size="sm" />
-        @endif
+        <button
+            type="button"
+            data-slot="picker-trigger-button"
+            @if ($fieldId) id="{{ $fieldId }}" @endif
+            @if ($isDisabled) disabled data-disabled aria-disabled="true" @endif
+            @if ($isRequired) aria-required="true" @endif
+            @if ($isInvalid) aria-invalid="true" @endif
+            @if ($describedBy) aria-describedby="{{ $describedBy }}" @endif
+            @if (! empty($ariaLabel)) aria-label="{{ $ariaLabel }}" @endif
+            @if (! empty($ariaLabelledBy)) aria-labelledby="{{ $ariaLabelledBy }}" @endif
+            aria-haspopup="{{ $popupType }}"
+            x-bind:aria-expanded="String(open)"
+            x-on:keydown="onTriggerKeydown($event)"
+        >
+            @if ($showSwatch)
+                <span data-slot="color-picker-swatch" x-bind:style="{ backgroundColor: value || 'transparent' }"></span>
+            @elseif ($showIconPreview)
+                <span
+                    x-ref="iconPreview"
+                    data-slot="icon-select-preview"
+                    @if (! empty($hasInitialIcon)) data-icon-value="{{ $initialValue }}" @endif
+                    x-show="hasIconPreview"
+                    @if (empty($hasInitialIcon)) x-cloak @endif
+                >@if (! empty($hasInitialIcon))<x-ui::icon :name="$initialValue" size="sm" />@endif</span>
+            @elseif (! empty($leadingIcon))
+                <x-ui::icon :name="$leadingIcon" size="sm" />
+            @endif
 
-        <span
-            data-slot="{{ $valueSlotName }}"
-            x-bind:data-placeholder="{{ $placeholderExpr }} ? '' : null"
-            x-text="{{ $valueTextExpr }}"
-        >{{ $initialText }}</span>
+            <span
+                data-slot="{{ $valueSlotName }}"
+                x-bind:data-placeholder="{{ $placeholderExpr }} ? '' : null"
+                x-text="{{ $valueTextExpr }}"
+            >{{ $initialText }}</span>
+        </button>
 
         @if ($useActionsWrapper)
             <span data-slot="select-actions">

@@ -43,10 +43,13 @@
     x-modelable="value"
     {{ $attributes->except($split['rootExcept'])->merge($split['root']) }}
 >
+    <script type="application/json" x-ref="optionsData">{!! json_encode($flat, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE) !!}</script>
     @include('ui::partials.picker-trigger', [
         'trigger' => $trigger ?? null,
         'fieldId' => $split['id'],
         'describedBy' => $split['describedBy'],
+        'ariaLabel' => $split['ariaLabel'],
+        'ariaLabelledBy' => $split['ariaLabelledBy'],
         'isDisabled' => $split['disabled'],
         'isRequired' => $split['required'],
         'isInvalid' => $split['invalid'],

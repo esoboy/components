@@ -320,6 +320,18 @@
             background-color: var(--sidebar-bg);
         }
 
+        [data-slot='sidebar'][data-variant='floating'] {
+            margin: 0;
+            border-radius: 0;
+            border-block: 0;
+            border-inline-start-width: 0;
+        }
+
+        [data-slot='sidebar'][data-side='right'][data-variant='floating'] {
+            border-inline-end-width: 0;
+            border-inline-start-width: 1px;
+        }
+
         [data-slot='sidebar']:not([data-mobile-open]) {
             transform: translateX(-100%);
         }
@@ -346,6 +358,12 @@
             width: var(--sidebar-width);
             overflow: visible;
             border-inline-end-width: 1px;
+        }
+
+        [data-slot='sidebar'][data-side='right'][data-closed][data-collapsible='offcanvas'],
+        [data-slot='sidebar'][data-side='right'][data-closed][data-collapsible='icon'] {
+            border-inline-end-width: 0;
+            border-inline-start-width: 1px;
         }
 
         [data-slot='sidebar'][data-mobile-open] {

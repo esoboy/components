@@ -42,6 +42,8 @@
         'trigger' => $trigger ?? null,
         'fieldId' => $split['id'],
         'describedBy' => $split['describedBy'],
+        'ariaLabel' => $split['ariaLabel'],
+        'ariaLabelledBy' => $split['ariaLabelledBy'],
         'isDisabled' => $split['disabled'],
         'isRequired' => $split['required'],
         'isInvalid' => $split['invalid'],
@@ -58,6 +60,8 @@
     <div
         x-ref="panel"
         popover="auto"
+        role="dialog"
+        aria-label="{{ __('ui::ui.select_datetime') }}"
         data-side="bottom"
         data-align="start"
         data-offset="6"

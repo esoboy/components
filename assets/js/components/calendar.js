@@ -226,11 +226,19 @@ export function uiCalendar({
                 const offset = (date.getDay() - this.weekStartsOn + 7) % 7
                 date.setDate(date.getDate() + (6 - offset))
             } else if (event.key === 'PageUp') {
-                if (event.shiftKey) date.setFullYear(date.getFullYear() - 1)
-                else date.setMonth(date.getMonth() - 1)
+                const delta = event.shiftKey ? -12 : -1
+                const targetMonthIndex = parsed.month + delta
+                const targetYear = parsed.year + Math.floor(targetMonthIndex / 12)
+                const targetMonth = ((targetMonthIndex % 12) + 12) % 12
+                const maxDay = new Date(targetYear, targetMonth + 1, 0).getDate()
+                date.setFullYear(targetYear, targetMonth, Math.min(parsed.day, maxDay))
             } else if (event.key === 'PageDown') {
-                if (event.shiftKey) date.setFullYear(date.getFullYear() + 1)
-                else date.setMonth(date.getMonth() + 1)
+                const delta = event.shiftKey ? 12 : 1
+                const targetMonthIndex = parsed.month + delta
+                const targetYear = parsed.year + Math.floor(targetMonthIndex / 12)
+                const targetMonth = ((targetMonthIndex % 12) + 12) % 12
+                const maxDay = new Date(targetYear, targetMonth + 1, 0).getDate()
+                date.setFullYear(targetYear, targetMonth, Math.min(parsed.day, maxDay))
             } else {
                 return
             }

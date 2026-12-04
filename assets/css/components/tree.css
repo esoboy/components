@@ -93,12 +93,18 @@
         padding-inline: 0.5rem;
     }
 
-    :where([data-slot='tree-list']:not(:has([data-highlighted]))) [data-slot='tree-node-row']:hover,
+    [data-slot='tree-list'] [role='treeitem'] {
+        outline: none;
+    }
+
+    :where([data-slot='tree-list']:not([data-has-highlight])) [data-slot='tree-node-row']:hover,
+    [role='treeitem'][data-highlighted] > [data-slot='tree-node-row'],
     [data-slot='tree-node-row'][data-highlighted] {
         background-color: var(--color-fill);
         color: var(--color-foreground);
     }
 
+    [role='treeitem']:focus-visible > [data-slot='tree-node-row'],
     [data-slot='tree-node-row']:focus-visible {
         box-shadow: var(--ui-focus-ring);
     }
@@ -140,6 +146,10 @@
     [data-slot='tree-toggle'] svg {
         width: var(--size-icon-xs);
         height: var(--size-icon-xs);
+    }
+
+    [data-slot='tree-toggle']:dir(rtl) {
+        transform: rotate(180deg);
     }
 
     [data-slot='tree-toggle'][data-expanded] {

@@ -72,21 +72,17 @@
     :where(dialog[data-slot])::backdrop {
         background-color: var(--color-overlay-subtle);
         backdrop-filter: blur(4px);
-        transition:
-            background-color var(--duration-normal) var(--ease-ui),
-            backdrop-filter var(--duration-normal) var(--ease-ui);
+        transition: background-color var(--duration-normal) var(--ease-ui);
     }
 
     @starting-style {
         dialog[data-slot][open]::backdrop {
             background-color: transparent;
-            backdrop-filter: blur(0);
         }
     }
 
     dialog[data-slot][data-closed]::backdrop {
         background-color: transparent;
-        backdrop-filter: blur(0);
     }
 
     /* Prevent ancestor [data-status] tokens from leaking into nested neutral controls */
@@ -215,6 +211,10 @@
         }
     }
 
+    :where([data-slot]):not([data-status], [data-slot='slider-thumb']) {
+        --ui-focus-ring: var(--ui-focus-ring-default);
+    }
+
     /* Shared picker & select trigger surface */
     :where(
         [data-slot='picker-trigger'],
@@ -256,12 +256,32 @@
         background-color: var(--color-control-hover);
     }
 
+    [data-slot='picker-trigger-button'] {
+        display: flex;
+        align-items: center;
+        gap: 0.375rem;
+        flex: 1 1 0%;
+        min-width: 0;
+        height: 100%;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        color: inherit;
+        font: inherit;
+        text-align: start;
+        cursor: inherit;
+        outline: none;
+    }
+
     :where(
             [data-slot='picker-trigger'],
             [data-slot='select-trigger'],
             [data-slot='icon-select-trigger']
-        ):where(:not([data-custom-trigger])):focus-visible,
-    [data-slot='combobox-control']:focus-within {
+        ):where(:not([data-custom-trigger])):is(
+            :focus-visible,
+            :has(> [data-slot='picker-trigger-button']:focus-visible)
+        ),
+    :where([data-slot='combobox-control']):focus-within {
         border-color: var(--color-ring);
         box-shadow: var(--ui-focus-ring);
     }

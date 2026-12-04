@@ -31,6 +31,7 @@
                 $labelJs = \Illuminate\Support\Js::from($item['label']);
             @endphp
             <label
+                wire:key="transfer-{{ $pane }}-{{ $item['value'] }}"
                 data-slot="transfer-item"
                 data-value="{{ $item['value'] }}"
                 x-show="{{ $membershipExpr }}({{ $valJs }}) && matchesQuery('{{ $pane }}', {{ $labelJs }})"

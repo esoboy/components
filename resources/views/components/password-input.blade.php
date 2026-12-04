@@ -3,29 +3,31 @@
     'size' => 'md',
 ])
 @php
-    $resolvedSize = \Esoboy\Ui\Support\ComponentSize::resolve($size, 'md', \Esoboy\Ui\Support\ComponentSize::CONTROL);
-    $field = \Esoboy\Ui\Support\FieldContext::current();
-    $rawDisabled = $attributes->get('disabled');
-    $attrDisabled = $attributes->has('disabled')
-        && $rawDisabled !== false
-        && $rawDisabled !== null
-        && ! (is_string($rawDisabled) && strtolower(trim($rawDisabled)) === 'false');
-    $isDisabled = $attrDisabled || ($field?->disabled ?? false);
-    $wrapperAttrs = $attributes->only(['class', 'style']);
-    $inputAttrs = $attributes->except(['class', 'style']);
+    $meta = \Esoboy\Ui\Support\UiAttributes::control(
+        attributes: $attributes,
+        slot: 'input',
+        size: $size,
+        extra: [
+            'type' => 'password',
+            'x-bind:type' => "revealed ? 'text' : 'password'",
+        ],
+    );
+    $isDisabled = ! empty($meta['data-disabled']);
+    $wrapperKeys = array_values(array_filter(
+        array_keys($attributes->getAttributes()),
+        static fn (string $key): bool => in_array($key, ['class', 'style', 'wire:key', 'x-show', 'x-cloak', 'hidden'], true)
+            || str_starts_with($key, 'x-transition'),
+    ));
+    $wrapperAttrs = $attributes->only($wrapperKeys);
+    $inputAttrs = $attributes->except([...(\Esoboy\Ui\Support\UiAttributes::INTERNAL_CONTROL_ATTRS), ...$wrapperKeys]);
 @endphp
 <div {{ $wrapperAttrs->merge([
     'data-slot' => 'password-input',
-    'data-size' => $resolvedSize,
+    'data-size' => $meta['data-size'],
     'data-disabled' => $isDisabled ? true : null,
     'x-data' => 'uiPassword()',
 ]) }}>
-    <x-ui::input
-        type="password"
-        :size="$resolvedSize"
-        x-bind:type="revealed ? 'text' : 'password'"
-        {{ $inputAttrs }}
-    />
+    <input {{ $inputAttrs->merge($meta) }} />
     <button
         type="button"
         data-slot="password-input-toggle"

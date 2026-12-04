@@ -45,16 +45,20 @@
     <div
         data-slot="signature-pad"
         role="group"
-        aria-label="{{ __('ui::ui.signature') }}"
+        @if ($split['ariaLabelledBy'])
+            aria-labelledby="{{ $split['ariaLabelledBy'] }}"
+        @else
+            aria-label="{{ $split['ariaLabel'] ?? __('ui::ui.signature') }}"
+        @endif
         @if ($split['id']) id="{{ $split['id'] }}" @endif
         @if ($split['describedBy']) aria-describedby="{{ $split['describedBy'] }}" @endif
         @if ($split['invalid']) aria-invalid="true" @endif
-        wire:ignore
         tabindex="{{ $isDisabled ? '-1' : '0' }}"
         x-on:keydown="onKeydown($event)"
     >
         <canvas
             x-ref="canvas"
+            wire:ignore
             data-slot="signature-canvas"
             role="img"
             aria-label="{{ __('ui::ui.signature') }}"

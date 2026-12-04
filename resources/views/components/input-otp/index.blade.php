@@ -24,13 +24,20 @@
         'required' => $isRequired,
     ]);
     $codeLabel = $label ?? __('ui::ui.code');
+    $rootAttrs = [
+        ...$split['root'],
+        'role' => 'group',
+    ];
+    if ($split['ariaLabelledBy'] !== null) {
+        $rootAttrs['aria-labelledby'] = $split['ariaLabelledBy'];
+    } else {
+        $rootAttrs['aria-label'] = $split['ariaLabel'] ?? $codeLabel;
+    }
 @endphp
 <div
     x-data="uiInputOtp({{ $config }})"
     x-modelable="value"
-    role="group"
-    aria-label="{{ $codeLabel }}"
-    {{ $attributes->except($split['rootExcept'])->merge($split['root']) }}
+    {{ $attributes->except($split['rootExcept'])->merge($rootAttrs) }}
 >
     @foreach ($groups as $groupIndex => [$start, $end])
         @if ($groupIndex > 0)
