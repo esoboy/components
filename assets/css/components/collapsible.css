@@ -6,6 +6,8 @@
     }
 
     [data-slot='collapsible-content'] {
+        margin-inline: -0.25rem;
+        padding-inline: 0.25rem;
         overflow: hidden;
     }
 }

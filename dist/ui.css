@@ -6,7 +6,7 @@
  * border strengths, and unified 8-role base->derived palettes) with Tailwind
  * CSS v4 `@theme default` ergonomics.
  *
- * All 6 semantic palettes (`primary`, `neutral`, `info`, `success`, `warning`,
+ * All 6 semantic palettes (`primary`, `classic`, `info`, `success`, `warning`,
  * `danger`) share the exact same 2-seed + 6-derived token model: overriding a
  * base seed (and optionally its `-foreground`) automatically updates the entire
  * palette in both light and dark modes, while any derived token can still be
@@ -81,33 +81,33 @@
         var(--color-surface)
     );
 
-    /* Semantic Status: Neutral (Unified 8-role base -> derived palette) */
-    --color-neutral: var(--ui-default-neutral);
-    --color-neutral-foreground: var(--ui-default-neutral-foreground);
-    --color-neutral-hover: color-mix(
+    /* Semantic Status: Classic (shadcn Neutral, unified 8-role base -> derived palette) */
+    --color-classic: var(--ui-default-classic);
+    --color-classic-foreground: var(--ui-default-classic-foreground);
+    --color-classic-hover: color-mix(
         in srgb,
-        var(--color-neutral) var(--ui-hover-mix),
-        var(--color-neutral-foreground)
+        var(--color-classic) var(--ui-hover-mix),
+        var(--color-classic-foreground)
     );
-    --color-neutral-active: color-mix(in srgb, var(--color-neutral) var(--ui-active-mix), #000000);
-    --color-neutral-subtle: color-mix(
+    --color-classic-active: color-mix(in srgb, var(--color-classic) var(--ui-active-mix), #000000);
+    --color-classic-subtle: color-mix(
         in srgb,
-        var(--color-neutral) var(--ui-subtle-mix),
+        var(--color-classic) var(--ui-subtle-mix),
         var(--color-surface)
     );
-    --color-neutral-subtle-hover: color-mix(
+    --color-classic-subtle-hover: color-mix(
         in srgb,
-        var(--color-neutral) var(--ui-subtle-hover-mix),
+        var(--color-classic) var(--ui-subtle-hover-mix),
         var(--color-surface)
     );
-    --color-neutral-border: color-mix(
+    --color-classic-border: color-mix(
         in srgb,
-        var(--color-neutral) var(--ui-border-mix),
+        var(--color-classic) var(--ui-border-mix),
         var(--color-surface)
     );
-    --color-neutral-text: color-mix(
+    --color-classic-text: color-mix(
         in srgb,
-        var(--color-neutral) var(--ui-text-mix),
+        var(--color-classic) var(--ui-text-mix),
         var(--ui-text-target)
     );
 
@@ -307,10 +307,10 @@
     :root,
     :host {
         /* Default palette seeds (Light mode; overridden via `--color-*` in host `@theme` without dark-mode clobbering) */
-        --ui-default-primary: #1d2129;
-        --ui-default-primary-foreground: #ffffff;
-        --ui-default-neutral: #4e5969;
-        --ui-default-neutral-foreground: #ffffff;
+        --ui-default-primary: #171717;
+        --ui-default-primary-foreground: #fafafa;
+        --ui-default-classic: #171717;
+        --ui-default-classic-foreground: #fafafa;
         --ui-default-info: #165dff;
         --ui-default-success: #00b42a;
         --ui-default-warning: #ff7d00;
@@ -356,10 +356,10 @@
             --color-border-emphasis: rgb(255 255 255 / 0.3);
 
             /* Default palette seeds (Dark mode; never clobbers host `@theme` overrides of `--color-*`) */
-            --ui-default-primary: #f2f3f5;
-            --ui-default-primary-foreground: #17171a;
-            --ui-default-neutral: #929293;
-            --ui-default-neutral-foreground: #17171a;
+            --ui-default-primary: #e5e5e5;
+            --ui-default-primary-foreground: #171717;
+            --ui-default-classic: #e5e5e5;
+            --ui-default-classic-foreground: #171717;
             --ui-default-info: #3c7eff;
             --ui-default-success: #27c346;
             --ui-default-warning: #ff9626;
@@ -547,15 +547,15 @@
         }
     }
 
-    [data-status='neutral'] {
-        --ui-status-solid: var(--color-neutral);
-        --ui-status-hover: var(--color-neutral-hover);
-        --ui-status-active: var(--color-neutral-active);
-        --ui-status-fg: var(--color-neutral-foreground);
-        --ui-status-soft: var(--color-neutral-subtle);
-        --ui-status-soft-hover: var(--color-neutral-subtle-hover);
-        --ui-status-border: var(--color-neutral-border);
-        --ui-status-ink: var(--color-neutral-text);
+    [data-status='classic'] {
+        --ui-status-solid: var(--color-classic);
+        --ui-status-hover: var(--color-classic-hover);
+        --ui-status-active: var(--color-classic-active);
+        --ui-status-fg: var(--color-classic-foreground);
+        --ui-status-soft: var(--color-classic-subtle);
+        --ui-status-soft-hover: var(--color-classic-subtle-hover);
+        --ui-status-border: var(--color-classic-border);
+        --ui-status-ink: var(--color-classic-text);
     }
 
     [data-status='info'] {
@@ -935,6 +935,8 @@
     }
 
     [data-slot='accordion-content'] {
+        margin-inline: -0.25rem;
+        padding-inline: 0.25rem;
         overflow: hidden;
         font-size: var(--text-control);
         line-height: 1.5;
@@ -1010,7 +1012,7 @@
         text-wrap: pretty;
     }
 
-    [data-slot='alert'][data-status]:not([data-status='neutral'])
+    [data-slot='alert'][data-status]:not([data-status='classic'])
         > [data-slot='alert-description'] {
         color: color-mix(in oklab, var(--ui-status-ink) 88%, transparent);
     }
@@ -2958,6 +2960,8 @@
     }
 
     [data-slot='collapsible-content'] {
+        margin-inline: -0.25rem;
+        padding-inline: 0.25rem;
         overflow: hidden;
     }
 }
@@ -4214,6 +4218,20 @@
         display: flex;
         flex-direction: column;
         gap: 0.375rem;
+        flex-shrink: 0;
+    }
+
+    [data-slot='dialog-body'] {
+        flex: 1 1 auto;
+        min-height: 0;
+        margin-inline: -1rem;
+        margin-block: -0.25rem;
+        padding-inline: 1rem;
+        padding-block: 0.25rem;
+        overflow-x: hidden;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        scrollbar-width: thin;
     }
 
     [data-slot='alert-dialog-header'] {
@@ -4297,6 +4315,7 @@
         align-items: center;
         justify-content: flex-end;
         gap: 0.5rem;
+        flex-shrink: 0;
         margin-inline: -1rem;
         margin-block-end: -1rem;
         margin-block-start: auto;
@@ -4451,6 +4470,20 @@
         display: flex;
         flex-direction: column;
         gap: 0.125rem;
+        flex-shrink: 0;
+    }
+
+    [data-slot='drawer-body'] {
+        flex: 1 1 auto;
+        min-height: 0;
+        margin-inline: -1rem;
+        margin-block: -0.25rem;
+        padding-inline: 1rem;
+        padding-block: 0.25rem;
+        overflow-x: hidden;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        scrollbar-width: thin;
     }
 
     [data-slot='drawer-title'] {
@@ -4471,6 +4504,7 @@
         flex-wrap: wrap;
         justify-content: flex-end;
         gap: 0.5rem;
+        flex-shrink: 0;
         margin-block-start: auto;
     }
 }
@@ -8603,6 +8637,20 @@
         display: flex;
         flex-direction: column;
         gap: 0.125rem;
+        flex-shrink: 0;
+    }
+
+    [data-slot='sheet-body'] {
+        flex: 1 1 auto;
+        min-height: 0;
+        margin-inline: -1rem;
+        margin-block: -0.25rem;
+        padding-inline: 1rem;
+        padding-block: 0.25rem;
+        overflow-x: hidden;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        scrollbar-width: thin;
     }
 
     [data-slot='sheet-content']:has(> [data-dismiss]) > [data-slot='sheet-header'] {
@@ -8627,6 +8675,7 @@
         flex-wrap: wrap;
         justify-content: flex-end;
         gap: 0.5rem;
+        flex-shrink: 0;
         margin-block-start: auto;
     }
 
@@ -10444,7 +10493,7 @@
         overflow-wrap: anywhere;
     }
 
-    [data-slot='toast'][data-status]:not([data-status='neutral']) [data-slot='toast-description'] {
+    [data-slot='toast'][data-status]:not([data-status='classic']) [data-slot='toast-description'] {
         color: color-mix(in oklab, var(--ui-status-ink) 88%, transparent);
     }
 

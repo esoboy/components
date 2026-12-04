@@ -43,7 +43,6 @@ export function uiSelect({
         searchable: Boolean(searchable),
         hasIconPreview: false,
         visibleChipCount: null,
-        _suppressFocusOpen: false,
 
         init() {
             popover.init.call(this)
@@ -280,15 +279,8 @@ export function uiSelect({
             this.hasIconPreview = false
         },
 
-        onSearchFocus() {
-            if (this._suppressFocusOpen || isDisabled(this.$root)) return
-            if (this.$refs.trigger?.matches(':active')) return
-            if (!this.open) this.openPanel()
-        },
-
         openPanel() {
             if (isDisabled(this.$root)) return
-            this._suppressFocusOpen = false
             this.show()
             this._sync(true)
             this.$nextTick(() => {
@@ -321,11 +313,7 @@ export function uiSelect({
                 this.$refs.search && this.$refs.trigger?.contains(this.$refs.search)
             popover.hide.call(this, restoreFocus && !isInlineInput)
             if (restoreFocus && isInlineInput) {
-                this._suppressFocusOpen = true
                 focusElement(this.$refs.search)
-                queueMicrotask(() => {
-                    this._suppressFocusOpen = false
-                })
             }
             this.resetQuerySilently()
         },

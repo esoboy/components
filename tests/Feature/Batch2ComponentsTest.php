@@ -17,6 +17,7 @@ it('renders Group 2A modal dialogs, alert dialogs, sheets, and drawers with wire
                     <x-ui::dialog.title>Title</x-ui::dialog.title>
                     <x-ui::dialog.description>Desc</x-ui::dialog.description>
                 </x-ui::dialog.header>
+                <x-ui::dialog.body>Dialog body</x-ui::dialog.body>
                 <x-ui::dialog.footer><x-ui::dialog.close><x-ui::button>Close</x-ui::button></x-ui::dialog.close></x-ui::dialog.footer>
             </x-ui::dialog.content>
         </x-ui::dialog>
@@ -40,6 +41,7 @@ it('renders Group 2A modal dialogs, alert dialogs, sheets, and drawers with wire
             <x-ui::sheet.trigger><x-ui::button>Sheet</x-ui::button></x-ui::sheet.trigger>
             <x-ui::sheet.content side="left" size="xl">
                 <x-ui::sheet.header><x-ui::sheet.title>Nav</x-ui::sheet.title></x-ui::sheet.header>
+                <x-ui::sheet.body>Sheet body</x-ui::sheet.body>
                 <x-ui::sheet.footer><x-ui::sheet.close><x-ui::button>Done</x-ui::button></x-ui::sheet.close></x-ui::sheet.footer>
             </x-ui::sheet.content>
         </x-ui::sheet>
@@ -48,6 +50,7 @@ it('renders Group 2A modal dialogs, alert dialogs, sheets, and drawers with wire
             <x-ui::drawer.trigger><x-ui::button>Drawer</x-ui::button></x-ui::drawer.trigger>
             <x-ui::drawer.content>
                 <x-ui::drawer.header><x-ui::drawer.title>Filters</x-ui::drawer.title></x-ui::drawer.header>
+                <x-ui::drawer.body>Drawer body</x-ui::drawer.body>
                 <x-ui::drawer.footer><x-ui::drawer.close><x-ui::button>Done</x-ui::button></x-ui::drawer.close></x-ui::drawer.footer>
             </x-ui::drawer.content>
         </x-ui::drawer>
@@ -56,6 +59,7 @@ it('renders Group 2A modal dialogs, alert dialogs, sheets, and drawers with wire
     expect($html)
         ->toContain('wire:ignore.self')
         ->toContain('data-slot="dialog-content"')
+        ->toContain('data-slot="dialog-body"')
         ->toContain('<div data-slot="dialog-close"')
         ->toContain('data-size="lg"')
         ->toContain('role="alertdialog"')
@@ -64,10 +68,12 @@ it('renders Group 2A modal dialogs, alert dialogs, sheets, and drawers with wire
         ->toContain('data-align="default"')
         ->toContain('dismissible: false')
         ->toContain('data-slot="sheet-content"')
+        ->toContain('data-slot="sheet-body"')
         ->toContain('<div data-slot="sheet-close"')
         ->toContain('data-side="left"')
         ->toContain('data-size="xl"')
         ->toContain('data-slot="drawer-handle"')
+        ->toContain('data-slot="drawer-body"')
         ->toContain('<div data-slot="drawer-close"')
         ->not->toContain('class=');
 

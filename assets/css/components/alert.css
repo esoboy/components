@@ -61,7 +61,7 @@
         text-wrap: pretty;
     }
 
-    [data-slot='alert'][data-status]:not([data-status='neutral'])
+    [data-slot='alert'][data-status]:not([data-status='classic'])
         > [data-slot='alert-description'] {
         color: color-mix(in oklab, var(--ui-status-ink) 88%, transparent);
     }

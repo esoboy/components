@@ -84,6 +84,83 @@ test('closed inline uiSelect combobox ignores Escape and Enter without clicking 
     assert.equal(clicked, false)
 })
 
+test('uiSelect combobox removes focus-open hooks, opens on ArrowDown/ArrowUp, and handles single vs multi choose focus', () => {
+    const single = uiSelect({ searchable: true, multiple: false })
+    assert.equal('onSearchFocus' in single, false)
+    assert.equal('_suppressFocusOpen' in single, false)
+
+    let openedCount = 0
+    single.openPanel = () => {
+        openedCount += 1
+        single.open = true
+    }
+
+    for (const key of ['ArrowDown', 'ArrowUp']) {
+        single.open = false
+        let prevented = false
+        let stopped = false
+        single.onSearchKeydown({
+            key,
+            isComposing: false,
+            preventDefault() {
+                prevented = true
+            },
+            stopPropagation() {
+                stopped = true
+            },
+        })
+        assert.equal(prevented, true)
+        assert.equal(stopped, true)
+        assert.equal(single.open, true)
+    }
+    assert.equal(openedCount, 2)
+
+    let searchFocused = 0
+    const searchEl = {
+        focus() {
+            searchFocused += 1
+        },
+    }
+    single.$root = {
+        matches: () => false,
+        hasAttribute: () => false,
+        dispatchEvent() {},
+    }
+    single.$refs = {
+        trigger: { contains: (el) => el === searchEl },
+        search: searchEl,
+        panel: null,
+    }
+    single.$dispatch = () => {}
+    single.open = true
+    single.choose('alpha', 'Alpha')
+    assert.equal(single.open, false)
+    assert.equal(searchFocused, 1)
+
+    let multiSearchFocused = 0
+    const multiSearchEl = {
+        focus() {
+            multiSearchFocused += 1
+        },
+    }
+    const multi = uiSelect({ value: [], searchable: true, multiple: true })
+    multi.$root = {
+        matches: () => false,
+        hasAttribute: () => false,
+        dispatchEvent() {},
+    }
+    multi.$refs = {
+        trigger: { contains: (el) => el === multiSearchEl },
+        search: multiSearchEl,
+        panel: null,
+    }
+    multi.$dispatch = () => {}
+    multi.open = true
+    multi.choose('alpha', 'Alpha')
+    assert.equal(multi.open, true)
+    assert.equal(multiSearchFocused, 1)
+})
+
 test('uiCalendar clamps PageUp/PageDown month and year jumps to the last valid day of target month', () => {
     const cal = uiCalendar({ value: '2025-01-31' })
     cal.$root = { matches: () => false, querySelector: () => null }

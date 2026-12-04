@@ -88,7 +88,6 @@
                 x-bind:aria-controls="$id('ui-combobox-list')"
                 x-bind:data-has-value="!multiple && selectedValues().length > 0 && !query ? '' : null"
                 x-bind:placeholder="selectedValues().length === 0 ? {{ \Illuminate\Support\Js::from($placeholderText) }} : (multiple ? '' : summary({{ \Illuminate\Support\Js::from($placeholderText) }}))"
-                x-on:focus="onSearchFocus()"
                 x-on:input="if (!open) openPanel()"
                 x-on:change.stop
                 x-on:keydown="onSearchKeydown($event)"

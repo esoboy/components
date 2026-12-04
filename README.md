@@ -34,7 +34,7 @@ composer require esoboy/ui
 @custom-variant dark (&:where(.dark, .dark *));
 ```
 
-Customize theme tokens directly in your host `@theme`. All 6 palettes (`primary`, `neutral`, `info`, `success`, `warning`, `danger`) use the same 8-role base → derived model: overriding the base seed (and optionally `-foreground`) automatically generates `-hover`, `-active`, `-subtle`, `-subtle-hover`, `-border`, and `-text` across both light and dark modes, while any derived token can still be overridden individually:
+Customize theme tokens directly in your host `@theme`. All 6 palettes (`primary`, `classic`, `info`, `success`, `warning`, `danger`) use the same 8-role base → derived model: overriding the base seed (and optionally `-foreground`) automatically generates `-hover`, `-active`, `-subtle`, `-subtle-hover`, `-border`, and `-text` across both light and dark modes, while any derived token can still be overridden individually:
 
 ```css
 @theme {
@@ -139,7 +139,7 @@ return redirect()->route('settings');
                     <x-ui::data-table.cell-select :value="$user->id" pin="start" />
                     <x-ui::data-table.cell name="name">{{ $user->name }}</x-ui::data-table.cell>
                     <x-ui::data-table.cell name="status">
-                        <x-ui::badge :status="$user->active ? 'success' : 'neutral'">
+                        <x-ui::badge :status="$user->active ? 'success' : 'classic'">
                             {{ $user->active ? 'Active' : 'Inactive' }}
                         </x-ui::badge>
                     </x-ui::data-table.cell>
@@ -176,7 +176,7 @@ return redirect()->route('settings');
 
 ## Design Contract
 
-- **Orthogonal `variant`, `status`, and `state`**: `variant` is semantically named per component function with consistent naming across peer components (surface controls share `default`/`secondary`/`outline`/`ghost`/`link`, tabs use `default`/`line`, sidebar uses `sidebar`/`floating`/`inset`, etc.) and never encodes status colors; `status` (`neutral`, `info`, `success`, `warning`, `danger`) controls semantic color (`Toggle`, `ToggleGroup`, and `Item` do not accept `status`); workflow progression (`Steps.Item`, `Trace`) uses `state` (`data-state`).
+- **Orthogonal `variant`, `status`, and `state`**: `variant` is semantically named per component function with consistent naming across peer components (surface controls share `default`/`secondary`/`outline`/`ghost`/`link`, tabs use `default`/`line`, sidebar uses `sidebar`/`floating`/`inset`, etc.) and never encodes status colors; `status` (`classic`, `info`, `success`, `warning`, `danger`) controls semantic color (`Toggle`, `ToggleGroup`, and `Item` do not accept `status`); workflow progression (`Steps.Item`, `Trace`) uses `state` (`data-state`).
 - **Unified `size` scale**: Always uses ordered tokens (`xs`, `sm`, `md`, `lg`, etc. — default `md`, with `AlertDialog` and `Sheet` defaulting to `sm`; `ButtonGroup` and `Drawer` do not take `size`; never `default`/`base`/`normal`). File sizes on `<x-ui::attachment>` use `file-size`.
 - **Div-based triggers & close wrappers**: All component triggers and overlay close/action wrappers (including `popover.close`) render a `<div>` layout container so the host application controls the inner interactive elements freely without nested `<button>` conflicts.
 - **Zero content processing**: `<x-ui::rich-text>` provides read-only typography styling only; host applications handle Markdown conversion and HTML sanitization.

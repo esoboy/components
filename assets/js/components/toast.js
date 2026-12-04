@@ -1,6 +1,6 @@
 import { isSafeUrl, waitAnimations } from '../core/dom.js'
 
-const VALID_STATUSES = new Set(['neutral', 'info', 'success', 'warning', 'danger'])
+const VALID_STATUSES = new Set(['classic', 'info', 'success', 'warning', 'danger'])
 const VALID_VARIANTS = new Set(['default', 'outline'])
 const VALID_POSITIONS = new Set([
     'top-left',

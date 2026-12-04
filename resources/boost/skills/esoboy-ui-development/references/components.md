@@ -18,7 +18,7 @@
 {{-- Badge / Heading / Text / Statistic / Kbd / Icon / Spinner / Skeleton / Separator --}}
 <x-ui::badge variant="secondary" status="success">已发布</x-ui::badge>
 <x-ui::heading level="2" size="xl">概览</x-ui::heading>
-<x-ui::text size="sm" status="neutral">最近 30 天数据</x-ui::text>
+<x-ui::text size="sm" status="classic">最近 30 天数据</x-ui::text>
 <x-ui::statistic label="总营收" value="128,400" prefix="¥" status="success" />
 <x-ui::kbd.group><x-ui::kbd>⌘</x-ui::kbd><x-ui::kbd>K</x-ui::kbd></x-ui::kbd.group>
 <x-ui::icon name="sparkles" size="md" />
@@ -259,7 +259,7 @@
                     <x-ui::data-table.cell-select :value="$user->id" pin="start" />
                     <x-ui::data-table.cell name="name">{{ $user->name }}</x-ui::data-table.cell>
                     <x-ui::data-table.cell name="status">
-                        <x-ui::badge :status="$user->active ? 'success' : 'neutral'">
+                        <x-ui::badge :status="$user->active ? 'success' : 'classic'">
                             {{ $user->active ? '启用' : '停用' }}
                         </x-ui::badge>
                     </x-ui::data-table.cell>

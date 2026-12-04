@@ -35,7 +35,7 @@ _Avoid_: `.ui-*` 类名、BEM 类名
 _Avoid_: `destructive`、`danger`、`error`、`success`、`warning`、`info`、`type`
 
 **Status（语义状态）**:
-控制组件语义色板的正交属性，固定为 `neutral`、`info`、`success`、`warning`、`danger` 五种，可与任意 **Variant** 自由组合。工作流进度与执行态（如 `Steps.Item`、`Trace`）应使用 `state`（`data-state`），不得占用 `status`。
+控制组件语义色板的正交属性，固定为 `classic`、`info`、`success`、`warning`、`danger` 五种，可与任意 **Variant** 自由组合。工作流进度与执行态（如 `Steps.Item`、`Trace`）应使用 `state`（`data-state`），不得占用 `status`。
 _Avoid_: `error`、`destructive`、`color`、`intent`
 
 **Size Scale（尺寸刻度）**:

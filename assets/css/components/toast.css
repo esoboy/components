@@ -276,7 +276,7 @@
         overflow-wrap: anywhere;
     }
 
-    [data-slot='toast'][data-status]:not([data-status='neutral']) [data-slot='toast-description'] {
+    [data-slot='toast'][data-status]:not([data-status='classic']) [data-slot='toast-description'] {
         color: color-mix(in oklab, var(--ui-status-ink) 88%, transparent);
     }
 

@@ -206,7 +206,7 @@ test('Combobox keeps exact popup width after filtering and selecting options in 
                             <template x-for="val in selectedValues()" :key="String(val)">
                                 <span data-slot="combobox-chip"><span x-text="labelFor(val)"></span></span>
                             </template>
-                            <input id="cb-search" x-ref="search" type="text" role="combobox" x-model="query" x-on:focus="onSearchFocus()" x-on:input="if (!open) openPanel()" data-slot="combobox-input" />
+                            <input id="cb-search" x-ref="search" type="text" role="combobox" x-model="query" x-on:input="if (!open) openPanel()" data-slot="combobox-input" />
                         </div>
                         <span data-slot="select-actions">
                             <button type="button" data-slot="select-clear" x-show="selectedValues().length > 0" x-cloak x-on:click.stop="clear()">X</button>
@@ -223,7 +223,7 @@ test('Combobox keeps exact popup width after filtering and selecting options in 
                 <div id="cb-single" data-slot="combobox" x-data="uiSelect({ value: null, multiple: false, searchable: true })">
                     <div id="cbs-trigger" x-ref="trigger" data-slot="combobox-control" x-on:click="if (!open) openPanel(); $refs.search?.focus()">
                         <div data-slot="combobox-chips">
-                            <input id="cbs-search" x-ref="search" type="text" role="combobox" x-model="query" x-on:focus="onSearchFocus()" x-on:input="if (!open) openPanel()" data-slot="combobox-input" />
+                            <input id="cbs-search" x-ref="search" type="text" role="combobox" x-model="query" x-on:input="if (!open) openPanel()" data-slot="combobox-input" />
                         </div>
                     </div>
                     <div id="cbs-panel" x-ref="panel" popover="auto" role="listbox" data-side="bottom" data-align="start" data-offset="6" x-on:toggle="onToggle($event)" data-slot="combobox-content">
@@ -314,7 +314,7 @@ test('Select and Combobox preserve trigger, chip, popup, and option widths after
                     <template x-for="val in selectedValues()" :key="String(val)">
                         <span data-slot="combobox-chip"><span x-text="labelFor(val)"></span><button type="button" data-slot="combobox-chip-remove" x-on:click.stop="removeSelected(val)">×</button></span>
                     </template>
-                    <input id="mc-search" x-ref="search" type="text" role="combobox" x-model="query" x-on:focus="onSearchFocus()" x-on:input="if (!open) openPanel()" data-slot="combobox-input" />
+                    <input id="mc-search" x-ref="search" type="text" role="combobox" x-model="query" x-on:input="if (!open) openPanel()" data-slot="combobox-input" />
                 </div>
             </div>
             <div id="mc-panel" x-ref="panel" popover="auto" role="listbox" data-side="bottom" data-align="start" data-offset="6" x-on:toggle="onToggle($event)" data-slot="combobox-content">
@@ -353,7 +353,7 @@ test('Select and Combobox preserve trigger, chip, popup, and option widths after
                                     <template x-for="val in selectedValues()" :key="String(val)">
                                         <span data-slot="combobox-chip"><span x-text="labelFor(val)"></span><button type="button" data-slot="combobox-chip-remove" x-on:click.stop="removeSelected(val)">×</button></span>
                                     </template>
-                                    <input x-ref="search" type="text" role="combobox" x-model="query" x-on:focus="onSearchFocus()" x-on:input="if (!open) openPanel()" data-slot="combobox-input" />
+                                    <input x-ref="search" type="text" role="combobox" x-model="query" x-on:input="if (!open) openPanel()" data-slot="combobox-input" />
                                 </div>
                             </div>
                             <div id="fl-c-panel" x-ref="panel" popover="auto" role="listbox" data-side="bottom" data-align="start" data-offset="6" x-on:toggle="onToggle($event)" data-slot="combobox-content">
@@ -385,7 +385,7 @@ test('Select and Combobox preserve trigger, chip, popup, and option widths after
                                     <template x-for="val in selectedValues()" :key="String(val)">
                                         <span data-slot="combobox-chip"><span x-text="labelFor(val)"></span><button type="button" data-slot="combobox-chip-remove" x-on:click.stop="removeSelected(val)">×</button></span>
                                     </template>
-                                    <input x-ref="search" type="text" role="combobox" x-model="query" x-on:focus="onSearchFocus()" x-on:input="if (!open) openPanel()" data-slot="combobox-input" />
+                                    <input x-ref="search" type="text" role="combobox" x-model="query" x-on:input="if (!open) openPanel()" data-slot="combobox-input" />
                                 </div>
                             </div>
                             <div id="fd-c-panel" x-ref="panel" popover="auto" role="listbox" data-side="bottom" data-align="start" data-offset="6" x-on:toggle="onToggle($event)" data-slot="combobox-content">
@@ -417,7 +417,7 @@ test('Select and Combobox preserve trigger, chip, popup, and option widths after
                                     <template x-for="val in selectedValues()" :key="String(val)">
                                         <span data-slot="combobox-chip"><span x-text="labelFor(val)"></span><button type="button" data-slot="combobox-chip-remove" x-on:click.stop="removeSelected(val)">×</button></span>
                                     </template>
-                                    <input x-ref="search" type="text" role="combobox" x-model="query" x-on:focus="onSearchFocus()" x-on:input="if (!open) openPanel()" data-slot="combobox-input" />
+                                    <input x-ref="search" type="text" role="combobox" x-model="query" x-on:input="if (!open) openPanel()" data-slot="combobox-input" />
                                 </div>
                             </div>
                             <div id="gr-c-panel" x-ref="panel" popover="auto" role="listbox" data-side="bottom" data-align="start" data-offset="6" x-on:toggle="onToggle($event)" data-slot="combobox-content">
@@ -1244,7 +1244,7 @@ test('Combobox collapses overflowing multiple chips on a single line with +N cou
                                     </span>
                                 </template>
                                 <span id="cb-many-overflow" data-slot="combobox-chip-overflow" x-show="hiddenSelectedCount > 0" x-cloak x-bind:title="overflowSummary(', ')" x-text="'+' + hiddenSelectedCount"></span>
-                                <input id="cb-many-search" x-ref="search" type="text" role="combobox" x-model="query" x-on:focus="onSearchFocus()" x-on:input="if (!open) openPanel()" data-slot="combobox-input" />
+                                <input id="cb-many-search" x-ref="search" type="text" role="combobox" x-model="query" x-on:input="if (!open) openPanel()" data-slot="combobox-input" />
                             </div>
                             <span data-slot="select-actions">
                                 <button type="button" data-slot="select-clear" x-show="!query && selectedValues().length > 0" x-cloak x-on:click.stop="clear()"><svg viewBox="0 0 16 16"></svg></button>
@@ -1267,7 +1267,7 @@ test('Combobox collapses overflowing multiple chips on a single line with +N cou
                                     </span>
                                 </template>
                                 <span id="cb-dyn-overflow" data-slot="combobox-chip-overflow" x-show="hiddenSelectedCount > 0" x-cloak x-bind:title="overflowSummary(', ')" x-text="'+' + hiddenSelectedCount"></span>
-                                <input id="cb-dyn-search" x-ref="search" type="text" role="combobox" x-model="query" x-on:focus="onSearchFocus()" x-on:input="if (!open) openPanel()" data-slot="combobox-input" />
+                                <input id="cb-dyn-search" x-ref="search" type="text" role="combobox" x-model="query" x-on:input="if (!open) openPanel()" data-slot="combobox-input" />
                             </div>
                         </div>
                         <div id="cb-dyn-panel" x-ref="panel" popover="auto" role="listbox" data-side="bottom" data-align="start" data-offset="6" x-on:toggle="onToggle($event)" data-slot="combobox-content">
@@ -1425,6 +1425,148 @@ test('Combobox collapses overflowing multiple chips on a single line with +N cou
             Math.round(document.getElementById('cb-many-trigger').getBoundingClientRect().height),
         )
         assert.equal(xsHeight, 24)
+
+        assert.deepEqual(session.errors, [])
+    } finally {
+        await session.close()
+    }
+})
+
+test('Combobox does not open on focus or dialog initial focus, and opens on click, typing, or ArrowDown/ArrowUp', async () => {
+    const session = await harness.open({
+        body: `
+            <div style="padding: 24px; display: flex; flex-direction: column; gap: 24px; width: 320px;">
+                <button id="before-cb" type="button">Before Combobox</button>
+
+                <div id="cb-focus-single" data-slot="combobox" x-data="uiSelect({ value: null, multiple: false, searchable: true })">
+                    <div id="cb-focus-single-trigger" x-ref="trigger" data-slot="combobox-control" x-on:click="if (!open) openPanel(); $refs.search?.focus()">
+                        <div data-slot="combobox-chips">
+                            <input id="cb-focus-single-input" x-ref="search" type="text" role="combobox" x-model="query" x-on:input="if (!open) openPanel()" x-on:keydown="onSearchKeydown($event)" data-slot="combobox-input" />
+                        </div>
+                    </div>
+                    <div id="cb-focus-single-panel" x-ref="panel" popover="auto" role="listbox" data-side="bottom" data-align="start" data-offset="6" x-on:toggle="onToggle($event)" x-on:keydown="onPanelKeydown($event)" data-slot="combobox-content">
+                        <div x-ref="list" data-slot="combobox-list">
+                            <button id="cb-focus-single-opt-1" type="button" role="option" data-slot="combobox-option" data-value="alpha" x-bind:aria-selected="String(isSelected('alpha'))" x-on:click="choose('alpha', 'Alpha')"><span>Alpha</span></button>
+                            <button id="cb-focus-single-opt-2" type="button" role="option" data-slot="combobox-option" data-value="beta" x-bind:aria-selected="String(isSelected('beta'))" x-on:click="choose('beta', 'Beta')"><span>Beta</span></button>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="cb-focus-multi" data-slot="combobox" x-data="uiSelect({ value: [], multiple: true, searchable: true })">
+                    <div id="cb-focus-multi-trigger" x-ref="trigger" data-slot="combobox-control" x-on:click="if (!open) openPanel(); $refs.search?.focus()">
+                        <div x-ref="chips" data-slot="combobox-chips">
+                            <template x-for="val in visibleSelectedValues()" :key="String(val)">
+                                <span data-slot="combobox-chip"><span x-text="labelFor(val)"></span></span>
+                            </template>
+                            <input id="cb-focus-multi-input" x-ref="search" type="text" role="combobox" x-model="query" x-on:input="if (!open) openPanel()" x-on:keydown="onSearchKeydown($event)" data-slot="combobox-input" />
+                        </div>
+                    </div>
+                    <div id="cb-focus-multi-panel" x-ref="panel" popover="auto" role="listbox" data-side="bottom" data-align="start" data-offset="6" x-on:toggle="onToggle($event)" x-on:keydown="onPanelKeydown($event)" data-slot="combobox-content">
+                        <div x-ref="list" data-slot="combobox-list">
+                            <button id="cb-focus-multi-opt-1" type="button" role="option" data-slot="combobox-option" data-value="one" x-bind:aria-selected="String(isSelected('one'))" x-on:click="choose('one', 'One')"><span>One</span></button>
+                            <button id="cb-focus-multi-opt-2" type="button" role="option" data-slot="combobox-option" data-value="two" x-bind:aria-selected="String(isSelected('two'))" x-on:click="choose('two', 'Two')"><span>Two</span></button>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="dlg-wrap" x-data="uiDialog({ open: false, dismissible: true })" data-slot="dialog">
+                    <button id="open-dlg-btn" type="button" x-on:click="show($el, $event)">Open Dialog</button>
+                    <dialog id="dlg-panel" x-ref="panel" x-trap="open" x-on:cancel="onCancel($event)" x-on:close="onNativeClose()" x-on:click="onBackdropClick($event)" data-slot="dialog-content">
+                        <div id="dlg-cb" data-slot="combobox" x-data="uiSelect({ value: null, multiple: false, searchable: true })">
+                            <div id="dlg-cb-trigger" x-ref="trigger" data-slot="combobox-control" x-on:click="if (!open) openPanel(); $refs.search?.focus()">
+                                <div data-slot="combobox-chips">
+                                    <input id="dlg-cb-input" x-ref="search" type="text" role="combobox" x-model="query" x-on:input="if (!open) openPanel()" x-on:keydown="onSearchKeydown($event)" data-slot="combobox-input" />
+                                </div>
+                            </div>
+                            <div id="dlg-cb-panel" x-ref="panel" popover="auto" role="listbox" data-side="bottom" data-align="start" data-offset="6" x-on:toggle="onToggle($event)" x-on:keydown="onPanelKeydown($event)" data-slot="combobox-content">
+                                <div x-ref="list" data-slot="combobox-list">
+                                    <button id="dlg-cb-opt-1" type="button" role="option" data-slot="combobox-option" data-value="first" x-on:click="choose('first', 'First')"><span>First</span></button>
+                                </div>
+                            </div>
+                        </div>
+                    </dialog>
+                </div>
+            </div>
+        `,
+    })
+
+    try {
+        const { page } = session
+        const isPanelOpen = (id) =>
+            page.evaluate(
+                (panelId) => document.getElementById(panelId).matches(':popover-open'),
+                id,
+            )
+
+        // 1. Programmatic focus & Tab focus do not open the panel
+        await page.evaluate(() => document.getElementById('cb-focus-single-input').focus())
+        assert.equal(await isPanelOpen('cb-focus-single-panel'), false)
+
+        await page.click('#before-cb')
+        await page.keyboard.press('Tab')
+        assert.equal(await page.evaluate(() => document.activeElement?.id), 'cb-focus-single-input')
+        assert.equal(await isPanelOpen('cb-focus-single-panel'), false)
+
+        // 2. Pressing ArrowDown while focused opens the panel; Escape closes and keeps focus without reopening
+        await page.keyboard.press('ArrowDown')
+        await page.waitForFunction(() =>
+            document.getElementById('cb-focus-single-panel').matches(':popover-open'),
+        )
+        await page.keyboard.press('Escape')
+        await page.waitForFunction(
+            () => !document.getElementById('cb-focus-single-panel').matches(':popover-open'),
+        )
+        assert.equal(await page.evaluate(() => document.activeElement?.id), 'cb-focus-single-input')
+        assert.equal(await isPanelOpen('cb-focus-single-panel'), false)
+
+        // 3. Pressing ArrowUp while focused also opens the panel
+        await page.keyboard.press('ArrowUp')
+        await page.waitForFunction(() =>
+            document.getElementById('cb-focus-single-panel').matches(':popover-open'),
+        )
+        await page.keyboard.press('Escape')
+        await page.waitForFunction(
+            () => !document.getElementById('cb-focus-single-panel').matches(':popover-open'),
+        )
+
+        // 4. Typing into the focused input opens the panel
+        await page.keyboard.type('al')
+        await page.waitForFunction(() =>
+            document.getElementById('cb-focus-single-panel').matches(':popover-open'),
+        )
+
+        // 5. Single-select choose closes panel, keeps focus on input, and does not reopen
+        await page.click('#cb-focus-single-opt-1')
+        await page.waitForFunction(
+            () => !document.getElementById('cb-focus-single-panel').matches(':popover-open'),
+        )
+        assert.equal(await page.evaluate(() => document.activeElement?.id), 'cb-focus-single-input')
+        assert.equal(await isPanelOpen('cb-focus-single-panel'), false)
+
+        // 6. Clicking control opens panel; multi-select choose keeps panel open and focus on input
+        await page.click('#cb-focus-multi-trigger')
+        await page.waitForFunction(() =>
+            document.getElementById('cb-focus-multi-panel').matches(':popover-open'),
+        )
+        await page.click('#cb-focus-multi-opt-1')
+        assert.equal(await isPanelOpen('cb-focus-multi-panel'), true)
+        assert.equal(await page.evaluate(() => document.activeElement?.id), 'cb-focus-multi-input')
+        await page.keyboard.press('Escape')
+        await page.waitForFunction(
+            () => !document.getElementById('cb-focus-multi-panel').matches(':popover-open'),
+        )
+
+        // 7. Opening a dialog whose first focusable control is a combobox focuses the input without opening the dropdown
+        await page.click('#open-dlg-btn')
+        await page.waitForFunction(() => document.getElementById('dlg-panel').open)
+        await page.waitForFunction(() => document.activeElement?.id === 'dlg-cb-input')
+        assert.equal(await isPanelOpen('dlg-cb-panel'), false)
+
+        // Clicking the combobox inside the dialog still opens it normally
+        await page.click('#dlg-cb-trigger')
+        await page.waitForFunction(() =>
+            document.getElementById('dlg-cb-panel').matches(':popover-open'),
+        )
 
         assert.deepEqual(session.errors, [])
     } finally {

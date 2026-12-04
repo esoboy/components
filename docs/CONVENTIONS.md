@@ -59,7 +59,7 @@
   - 表面控件（`Button`、`Badge`、`Alert`、`Toast`、`Bubble`、`Marker`、`Item`、`Toggle`、`ToggleGroup`）：从共享表面集合 `default` | `secondary` | `outline` | `ghost` | `link` 中选取子集；
   - 导航/容器布局变体：`Tabs.List` 使用 `default` | `line`，`Sidebar` 使用 `sidebar` | `floating` | `inset`；
   - 媒体与字段语义变体：`Empty.Media` 使用 `default` | `icon`，`Item.Media` 使用 `default` | `icon` | `image`，`Field.Legend` 使用 `default` | `label`。
-- **`status`**（纯语义色）：`null` | `neutral` | `info` | `success` | `warning` | `danger`。可与任意 `variant` 自由组合；`Toggle`、`ToggleGroup`、`Item` 不接收 `status`。
+- **`status`**（纯语义色）：`null` | `classic` | `info` | `success` | `warning` | `danger`。可与任意 `variant` 自由组合；`Toggle`、`ToggleGroup`、`Item` 不接收 `status`。
 - **`state`**（工作流进度/执行状态）：如 `Steps.Item`（`complete` | `current` | `error` | `upcoming`）与 `Trace`（`pending` | `running` | `completed` | `error`）输出 `data-state`，避免与全局 `[data-status]` 语义色板冲突。
 
 ### 3.3 通用行为属性

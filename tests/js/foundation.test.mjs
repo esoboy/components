@@ -57,7 +57,7 @@ test('assets/css and dist/ui.css have zero class selectors, zero @apply, zero ha
         return files
     }
 
-    const allowedStatuses = new Set(['neutral', 'info', 'success', 'warning', 'danger'])
+    const allowedStatuses = new Set(['classic', 'info', 'success', 'warning', 'danger'])
     for (const file of walkCss(cssDir)) {
         const cleaned = readFileSync(file, 'utf8')
             .replace(/\/\*[\s\S]*?\*\//g, '')
@@ -105,7 +105,7 @@ test('assets/css and dist/ui.css have zero class selectors, zero @apply, zero ha
 
     // Verify all 6 semantic palettes expose the unified 8-role token set in theme.css
     const themeCss = readFileSync(resolve(root, 'assets/css/theme.css'), 'utf8')
-    const palettes = ['primary', 'neutral', 'info', 'success', 'warning', 'danger']
+    const palettes = ['primary', 'classic', 'info', 'success', 'warning', 'danger']
     const roles = [
         '',
         '-foreground',

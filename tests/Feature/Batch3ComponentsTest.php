@@ -47,6 +47,8 @@ it('renders composable select, combobox, command, and icon-select without defaul
         ->toContain('data-slot="search-clear"')
         ->toContain('data-slot="select-option"')
         ->toContain('data-slot="combobox"')
+        ->not->toContain('onSearchFocus')
+        ->not->toContain('x-on:focus=')
         ->toContain('x-ref="chips"')
         ->toContain('data-slot="combobox-chip-overflow"')
         ->toContain('visibleSelectedValues()')

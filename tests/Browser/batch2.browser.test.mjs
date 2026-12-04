@@ -1110,3 +1110,150 @@ test('Pure-container trigger/close wrappers apply no default display and support
         await session.close()
     }
 })
+
+test('Dialog, Sheet, Drawer body slots and Accordion/Collapsible preserve focus-ring clearance without clipping', async () => {
+    const session = await harness.open({
+        body: `
+            <dialog id="sheet-panel" open data-slot="sheet-content" data-side="right" data-size="md">
+                <div id="sheet-header" data-slot="sheet-header">
+                    <h2 data-slot="sheet-title">Edit Item</h2>
+                </div>
+                <div id="sheet-body" data-slot="sheet-body">
+                    <input id="sheet-input" data-slot="input" type="text" value="Hello" />
+                    <div style="height: 1200px"></div>
+                </div>
+                <div id="sheet-footer" data-slot="sheet-footer">
+                    <button type="button" data-slot="button">Save</button>
+                </div>
+            </dialog>
+
+            <dialog id="dialog-panel" open data-slot="dialog-content" data-size="md">
+                <div id="dialog-header" data-slot="dialog-header">
+                    <h2 data-slot="dialog-title">Dialog Form</h2>
+                </div>
+                <div id="dialog-body" data-slot="dialog-body">
+                    <input id="dialog-input" data-slot="input" type="text" value="World" />
+                </div>
+                <div id="dialog-footer" data-slot="dialog-footer">
+                    <button type="button" data-slot="button">Save</button>
+                </div>
+            </dialog>
+
+            <dialog id="drawer-panel" open data-slot="drawer-content" data-side="bottom">
+                <div id="drawer-header" data-slot="drawer-header">
+                    <h2 data-slot="drawer-title">Drawer Form</h2>
+                </div>
+                <div id="drawer-body" data-slot="drawer-body">
+                    <input id="drawer-input" data-slot="input" type="text" value="Drawer" />
+                </div>
+                <div id="drawer-footer" data-slot="drawer-footer">
+                    <button type="button" data-slot="button">Save</button>
+                </div>
+            </dialog>
+
+            <div style="padding: 16px; width: 320px;">
+                <div data-slot="accordion">
+                    <div data-slot="accordion-item">
+                        <div id="acc-content" data-slot="accordion-content">
+                            <div data-slot="accordion-body">
+                                <input id="acc-input" data-slot="input" type="text" value="Acc" />
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div data-slot="collapsible">
+                    <div id="col-content" data-slot="collapsible-content">
+                        <input id="col-input" data-slot="input" type="text" value="Col" />
+                    </div>
+                </div>
+            </div>
+        `,
+    })
+
+    try {
+        const { page } = session
+
+        const metrics = await page.evaluate(() => {
+            const measure = (containerId, inputId, headerId = null) => {
+                const container = document.getElementById(containerId)
+                const input = document.getElementById(inputId)
+                const cRect = container.getBoundingClientRect()
+                const iRect = input.getBoundingClientRect()
+                const hRect = headerId
+                    ? document.getElementById(headerId).getBoundingClientRect()
+                    : null
+                return {
+                    leftGap: iRect.left - cRect.left,
+                    rightGap: cRect.right - iRect.right,
+                    topGap: iRect.top - cRect.top,
+                    headerLeftDelta: hRect ? Math.abs(iRect.left - hRect.left) : 0,
+                    scrollHeight: container.scrollHeight,
+                    clientHeight: container.clientHeight,
+                }
+            }
+
+            return {
+                sheet: measure('sheet-body', 'sheet-input', 'sheet-header'),
+                dialog: measure('dialog-body', 'dialog-input', 'dialog-header'),
+                drawer: measure('drawer-body', 'drawer-input', 'drawer-header'),
+                accordion: measure('acc-content', 'acc-input'),
+                collapsible: measure('col-content', 'col-input'),
+                sheetHeaderShrink: getComputedStyle(document.getElementById('sheet-header'))
+                    .flexShrink,
+                sheetFooterShrink: getComputedStyle(document.getElementById('sheet-footer'))
+                    .flexShrink,
+            }
+        })
+
+        // Sheet body scrolls internally while preserving >= 12px horizontal & >= 4px top clearance for 3px focus ring
+        assert.ok(metrics.sheet.leftGap >= 12, `sheet leftGap=${metrics.sheet.leftGap}`)
+        assert.ok(metrics.sheet.rightGap >= 12, `sheet rightGap=${metrics.sheet.rightGap}`)
+        assert.ok(metrics.sheet.topGap >= 4, `sheet topGap=${metrics.sheet.topGap}`)
+        assert.ok(
+            metrics.sheet.headerLeftDelta < 1,
+            `sheet headerLeftDelta=${metrics.sheet.headerLeftDelta}`,
+        )
+        assert.ok(
+            metrics.sheet.scrollHeight > metrics.sheet.clientHeight,
+            'sheet-body should scroll internally',
+        )
+        assert.equal(metrics.sheetHeaderShrink, '0')
+        assert.equal(metrics.sheetFooterShrink, '0')
+
+        // Dialog & Drawer body align with header and preserve horizontal & vertical clearance
+        assert.ok(metrics.dialog.leftGap >= 12, `dialog leftGap=${metrics.dialog.leftGap}`)
+        assert.ok(metrics.dialog.rightGap >= 12, `dialog rightGap=${metrics.dialog.rightGap}`)
+        assert.ok(metrics.dialog.topGap >= 4, `dialog topGap=${metrics.dialog.topGap}`)
+        assert.ok(
+            metrics.dialog.headerLeftDelta < 1,
+            `dialog headerLeftDelta=${metrics.dialog.headerLeftDelta}`,
+        )
+
+        assert.ok(metrics.drawer.leftGap >= 12, `drawer leftGap=${metrics.drawer.leftGap}`)
+        assert.ok(metrics.drawer.rightGap >= 12, `drawer rightGap=${metrics.drawer.rightGap}`)
+        assert.ok(metrics.drawer.topGap >= 4, `drawer topGap=${metrics.drawer.topGap}`)
+        assert.ok(
+            metrics.drawer.headerLeftDelta < 1,
+            `drawer headerLeftDelta=${metrics.drawer.headerLeftDelta}`,
+        )
+
+        // Accordion & Collapsible reserve >= 4px horizontal clearance for 3px focus ring
+        assert.ok(metrics.accordion.leftGap >= 4, `accordion leftGap=${metrics.accordion.leftGap}`)
+        assert.ok(
+            metrics.accordion.rightGap >= 4,
+            `accordion rightGap=${metrics.accordion.rightGap}`,
+        )
+        assert.ok(
+            metrics.collapsible.leftGap >= 4,
+            `collapsible leftGap=${metrics.collapsible.leftGap}`,
+        )
+        assert.ok(
+            metrics.collapsible.rightGap >= 4,
+            `collapsible rightGap=${metrics.collapsible.rightGap}`,
+        )
+
+        assert.deepEqual(session.errors, [])
+    } finally {
+        await session.close()
+    }
+})

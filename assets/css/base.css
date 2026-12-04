@@ -136,15 +136,15 @@
         }
     }
 
-    [data-status='neutral'] {
-        --ui-status-solid: var(--color-neutral);
-        --ui-status-hover: var(--color-neutral-hover);
-        --ui-status-active: var(--color-neutral-active);
-        --ui-status-fg: var(--color-neutral-foreground);
-        --ui-status-soft: var(--color-neutral-subtle);
-        --ui-status-soft-hover: var(--color-neutral-subtle-hover);
-        --ui-status-border: var(--color-neutral-border);
-        --ui-status-ink: var(--color-neutral-text);
+    [data-status='classic'] {
+        --ui-status-solid: var(--color-classic);
+        --ui-status-hover: var(--color-classic-hover);
+        --ui-status-active: var(--color-classic-active);
+        --ui-status-fg: var(--color-classic-foreground);
+        --ui-status-soft: var(--color-classic-subtle);
+        --ui-status-soft-hover: var(--color-classic-subtle-hover);
+        --ui-status-border: var(--color-classic-border);
+        --ui-status-ink: var(--color-classic-text);
     }
 
     [data-status='info'] {

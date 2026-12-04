@@ -67,6 +67,8 @@
     }
 
     [data-slot='accordion-content'] {
+        margin-inline: -0.25rem;
+        padding-inline: 0.25rem;
         overflow: hidden;
         font-size: var(--text-control);
         line-height: 1.5;

@@ -28,7 +28,7 @@ metadata:
 
 - 全部组件默认样式均位于 `@layer components`，完全零类名选择器（无 `.ui-*`、无 `.dark` 假设、无 `@apply`），通过 `[data-slot="..."]` 与 `data-*` 状态属性驱动。
 - 直接在组件标签上传递 Tailwind 工具类（`class="..."`）即可按 CSS 层叠顺序稳定覆盖默认样式，无需 `tailwind-merge`。
-- 主题定制直接在宿主 `@theme` 中覆盖分层短语义令牌：表面层级（`--color-background` / `--color-surface` / `--color-surface-subtle` / `--color-control` / `--color-control-hover` / `--color-popover` / `--color-tooltip` / `--color-tooltip-foreground`）、文本层级（`--color-foreground` / `--color-foreground-secondary` / `--color-muted-foreground` / `--color-disabled-foreground`）、交互填充（`--color-fill-subtle` / `--color-fill` / `--color-fill-hover` / `--color-fill-strong`）、边框层级（`--color-border-subtle` / `--color-border` / `--color-border-strong` / `--color-border-emphasis`）、统一的 6×8 基色→衍生角色色板（`--color-{primary|neutral|info|success|warning|danger}[-hover|-active|-foreground|-subtle|-subtle-hover|-border|-text]`，仅修改基色及可选 `-foreground` 即可在亮/暗双模式下自动派生整套色系且支持单点覆写任意衍生角色）、遮罩与媒体色（`--color-overlay*`、`--color-media-*`）以及尺度/阴影/圆角/层级令牌（`--height-control-md`、`--radius-control`、`--radius-panel`、`--shadow-popover`、`--z-toast` 等）；组件库暗色覆盖完全通过 `:root, :host { @variant dark { ... } }` 跟随宿主 `@custom-variant dark`。
+- 主题定制直接在宿主 `@theme` 中覆盖分层短语义令牌：表面层级（`--color-background` / `--color-surface` / `--color-surface-subtle` / `--color-control` / `--color-control-hover` / `--color-popover` / `--color-tooltip` / `--color-tooltip-foreground`）、文本层级（`--color-foreground` / `--color-foreground-secondary` / `--color-muted-foreground` / `--color-disabled-foreground`）、交互填充（`--color-fill-subtle` / `--color-fill` / `--color-fill-hover` / `--color-fill-strong`）、边框层级（`--color-border-subtle` / `--color-border` / `--color-border-strong` / `--color-border-emphasis`）、统一的 6×8 基色→衍生角色色板（`--color-{primary|classic|info|success|warning|danger}[-hover|-active|-foreground|-subtle|-subtle-hover|-border|-text]`，仅修改基色及可选 `-foreground` 即可在亮/暗双模式下自动派生整套色系且支持单点覆写任意衍生角色）、遮罩与媒体色（`--color-overlay*`、`--color-media-*`）以及尺度/阴影/圆角/层级令牌（`--height-control-md`、`--radius-control`、`--radius-panel`、`--shadow-popover`、`--z-toast` 等）；组件库暗色覆盖完全通过 `:root, :host { @variant dark { ... } }` 跟随宿主 `@custom-variant dark`。
 
 ### JS（零依赖 Alpine 插件）
 
@@ -57,7 +57,7 @@ Alpine.plugin(ui)
   - 表面控件（`button`、`badge`、`alert`、`toast`、`bubble`、`marker`、`item`、`toggle`、`toggle-group`）：从共享表面集合 `default` | `secondary` | `outline` | `ghost` | `link` 中选取子集；
   - 布局与导航变体：`tabs.list` 使用 `default` | `line`，`sidebar` 使用 `sidebar` | `floating` | `inset`；
   - 媒体与字段变体：`empty.media` 使用 `default` | `icon`，`item.media` 使用 `default` | `icon` | `image`，`field.legend` 使用 `default` | `label`。
-- **`status`**：固定为 `neutral` | `info` | `success` | `warning` | `danger` 五种，与 `variant` 正交组合，例如删除按钮写作 `<x-ui::button variant="outline" status="danger">删除</x-ui::button>`；`toggle`、`toggle-group`、`item` 不接收 `status` 属性。
+- **`status`**：固定为 `classic` | `info` | `success` | `warning` | `danger` 五种，与 `variant` 正交组合，例如删除按钮写作 `<x-ui::button variant="outline" status="danger">删除</x-ui::button>`；`toggle`、`toggle-group`、`item` 不接收 `status` 属性。
 - **`state`**：工作流进度与执行态专用属性，输出 `data-state`，避免占用 `status`：
   - `steps.item`：`state="complete|current|error|upcoming"`（留空时由父容器 `current` 自动推算）；
   - `trace.line` / `trace.step`：`state="pending|running|completed|error"`。

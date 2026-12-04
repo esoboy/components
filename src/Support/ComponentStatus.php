@@ -9,7 +9,7 @@ use InvalidArgumentException;
 final class ComponentStatus
 {
     /** @var list<string> */
-    public const array ALL = ['neutral', 'info', 'success', 'warning', 'danger'];
+    public const array ALL = ['classic', 'info', 'success', 'warning', 'danger'];
 
     public static function resolve(?string $status): ?string
     {
