@@ -8,7 +8,7 @@ import { applySourceText, getSourceText, type OutputFormat } from '../content'
 import { createIcon } from '../icons'
 import type { TranslateFn } from '../i18n'
 import { startEmbedTransaction } from '../iframe'
-import { isVisualKind, parseURL, type MediaKind } from '../schema'
+import { isVisualKind, type MediaKind } from '../schema'
 import { MEDIA_ICONS, openEmbedDialog, openMediaDialog } from './dialogs'
 import {
     PopoverManager,
@@ -2295,18 +2295,12 @@ export class EditorUIShell {
             )
             bar.append(group)
         } else if (isCollapsedLink) {
-            const parsedHref = parseURL(activeLinkHref, document.baseURI)
-            const safeHref =
-                parsedHref && ['http:', 'https:', 'mailto:', 'tel:'].includes(parsedHref.protocol)
-                    ? parsedHref.href
-                    : ''
-
-            if (safeHref) {
+            if (activeLinkHref) {
                 const previewLink = el(
                     'a',
                     {
                         class: 'editor-link-preview',
-                        href: safeHref,
+                        href: activeLinkHref,
                         target: '_blank',
                         rel: 'noopener noreferrer',
                         title: `${t('openLink')}: ${activeLinkHref}`,

@@ -1,8 +1,8 @@
 @blaze
 @props([
     'value' => '',
-    'inputType' => 'auto',
-    'outputType' => 'html',
+    'inputType' => null,
+    'outputType' => null,
     'toolbarPreset' => 'full',
     'uploadPasted' => true,
     'uploadRemoteImages' => false,
@@ -22,8 +22,8 @@
     <script src="{{ \Esoboy\Ui\Support\EditorAssets::url('editor.js') }}" defer data-navigate-once></script>
 @endassets
 @php
-    $resolvedInputType = in_array($inputType, ['auto', 'html', 'markdown'], true) ? $inputType : 'auto';
-    $resolvedOutputType = in_array($outputType, ['html', 'markdown'], true) ? $outputType : 'html';
+    $resolvedInputType = \Esoboy\Ui\Support\RichText::resolveInputType($inputType);
+    $resolvedOutputType = \Esoboy\Ui\Support\RichText::resolveOutputType($outputType);
     $resolvedPreset = in_array($toolbarPreset, ['full', 'basic'], true) ? $toolbarPreset : 'full';
     $resolvedUploadPasted = filter_var($uploadPasted, FILTER_VALIDATE_BOOLEAN);
     $resolvedUploadRemote = filter_var($uploadRemoteImages, FILTER_VALIDATE_BOOLEAN);

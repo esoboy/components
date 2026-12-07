@@ -1275,6 +1275,7 @@ test('Editor: Shows character count only (no word count), supports keyboard shor
             Array.from(document.querySelectorAll('#eff-ed .embed-node iframe')).map((el) => ({
                 src: el.getAttribute('src'),
                 sandbox: el.getAttribute('sandbox'),
+                referrerpolicy: el.getAttribute('referrerpolicy'),
             })),
         )
         assert.equal(frames.length, 4)
@@ -1289,10 +1290,11 @@ test('Editor: Shows character count only (no word count), supports keyboard shor
         )
         assert.equal(frames[3].src, 'https://v.qq.com/txp/iframe/player.html?vid=z0041abc123')
         for (const frame of frames) {
-            assert.match(
-                frame.sandbox,
-                /allow-same-origin/,
-                `Expected allow-same-origin on trusted player ${frame.src}`,
+            assert.equal(frame.sandbox, null, `Iframe ${frame.src} must not inject sandbox`)
+            assert.equal(
+                frame.referrerpolicy,
+                null,
+                `Iframe ${frame.src} must not inject referrerpolicy`,
             )
         }
 
@@ -1308,8 +1310,8 @@ test('Editor: Manages multi-language internally (inherits <html lang>, supports 
         lang: 'zh-CN',
         body: `
             <div style="max-width: 900px; margin: 24px auto; display: grid; gap: 16px;">
-                <esoboy-editor id="i18n-auto" placeholder="写点什么…"></esoboy-editor>
-                <esoboy-editor id="i18n-en" lang="en"></esoboy-editor>
+                <esoboy-editor id="i18n-auto" input-type="html" output-type="html" placeholder="写点什么…"></esoboy-editor>
+                <esoboy-editor id="i18n-en" input-type="html" output-type="html" lang="en"></esoboy-editor>
             </div>
         `,
     })
@@ -1383,15 +1385,15 @@ test('Editor: Supports collapsible mobile toolbar, file drag-drop highlight & st
         lang: 'zh-CN',
         body: `
             <div style="max-width: 900px; margin: 24px auto; display: grid; gap: 24px;">
-                <esoboy-editor id="ux-ed" initial-value="<p>Hello world</p>"></esoboy-editor>
+                <esoboy-editor id="ux-ed" input-type="html" output-type="html" initial-value="<p>Hello world</p>"></esoboy-editor>
                 <div style="width: 390px;">
-                    <esoboy-editor id="mobile-ed" initial-value="<p>Mobile</p>"></esoboy-editor>
+                    <esoboy-editor id="mobile-ed" input-type="html" output-type="html" initial-value="<p>Mobile</p>"></esoboy-editor>
                 </div>
                 <div
                     id="trapped-parent"
                     style="position: relative; z-index: 1; width: 420px; height: 260px; overflow: hidden; transform: translate(60px, 40px); border: 1px solid #ccc;"
                 >
-                    <esoboy-editor id="fs-ed" max-height="240px" initial-value="<p>Nested in transformed container</p>"></esoboy-editor>
+                    <esoboy-editor id="fs-ed" input-type="html" output-type="html" max-height="240px" initial-value="<p>Nested in transformed container</p>"></esoboy-editor>
                 </div>
             </div>
         `,
@@ -1611,7 +1613,7 @@ test('Editor: Fullscreen Escape respects external dialogs, Livewire dynamic attr
                     </div>
                 </div>
 
-                <esoboy-editor id="ro-ed" readonly initial-value="<p>只读正文</p>"></esoboy-editor>
+                <esoboy-editor id="ro-ed" input-type="html" output-type="html" readonly initial-value="<p>只读正文</p>"></esoboy-editor>
 
                 <div style="width: 320px;">
                     <div id="rt-preview" data-slot="rich-text">
@@ -2139,6 +2141,144 @@ test('Editor preserves aria-describedby across mount and Livewire error morph, p
         assert.equal(typeof lastDetail, 'object')
         assert.match(lastDetail.value, /updated/)
 
+        assert.deepEqual(errors, [])
+    } finally {
+        await session.close()
+    }
+})
+
+test('Editor: Strictly enforces explicit html|markdown input-type and output-type on mount, dynamic mutation, and setContent', async () => {
+    const session = await harness.open({
+        loadEditor: true,
+        lang: 'en',
+        body: `
+            <div id="strict-root" style="max-width: 900px; margin: 24px auto;">
+                <esoboy-editor
+                    id="cross-ed"
+                    input-type="markdown"
+                    output-type="html"
+                    initial-value="# Hello&#10;&#10;**Bold** text"
+                ></esoboy-editor>
+            </div>
+        `,
+    })
+
+    try {
+        const { page, errors } = session
+        await page.waitForSelector('#cross-ed .editor-document')
+
+        const result = await page.evaluate(async () => {
+            const root = document.getElementById('strict-root')
+            const cross = document.getElementById('cross-ed')
+            const crossInitial = {
+                value: cross.value,
+                html: cross.getHTML(),
+                md: cross.getMarkdown(),
+            }
+
+            const reactionErrors = []
+            const onError = (event) => {
+                event.preventDefault()
+                reactionErrors.push(event.error?.message ?? event.message)
+            }
+            window.addEventListener('error', onError)
+
+            const mountAndRemove = (attrs) => {
+                const before = reactionErrors.length
+                const el = document.createElement('esoboy-editor')
+                for (const [k, v] of Object.entries(attrs)) {
+                    el.setAttribute(k, v)
+                }
+                root.appendChild(el)
+                const mountedEditor = Boolean(el.editor)
+                el.remove()
+                return {
+                    mountedEditor,
+                    error: reactionErrors[before] ?? null,
+                }
+            }
+
+            const missingBoth = mountAndRemove({})
+            const missingOutput = mountAndRemove({ 'input-type': 'html' })
+            const autoInput = mountAndRemove({ 'input-type': 'auto', 'output-type': 'html' })
+            const autoOutput = mountAndRemove({ 'input-type': 'html', 'output-type': 'auto' })
+
+            // Dynamic attribute mutations on a live editor must also reject auto/missing values
+            const beforeDynInput = reactionErrors.length
+            cross.setAttribute('input-type', 'auto')
+            const dynAutoInputError = reactionErrors[beforeDynInput] ?? null
+            cross.setAttribute('input-type', 'markdown')
+
+            const beforeDynOutput = reactionErrors.length
+            cross.removeAttribute('output-type')
+            const dynMissingOutputError = reactionErrors[beforeDynOutput] ?? null
+            cross.setAttribute('output-type', 'html')
+
+            // Direct API call with 'auto' must throw synchronously
+            let setContentError = null
+            try {
+                cross.setContent('<p>Test</p>', 'auto')
+            } catch (err) {
+                setContentError = err instanceof Error ? err.message : String(err)
+            }
+
+            // Allow disconnectedCallback microtasks from removed invalid elements to flush cleanly
+            await new Promise((r) => setTimeout(r, 20))
+            const totalReactionErrors = reactionErrors.length
+            window.removeEventListener('error', onError)
+
+            return {
+                crossInitial,
+                missingBoth,
+                missingOutput,
+                autoInput,
+                autoOutput,
+                dynAutoInputError,
+                dynMissingOutputError,
+                setContentError,
+                totalReactionErrors,
+            }
+        })
+
+        assert.match(result.crossInitial.html, /<h1[^>]*>Hello<\/h1>/)
+        assert.match(result.crossInitial.html, /<strong>Bold<\/strong>/)
+        assert.equal(result.crossInitial.value, result.crossInitial.html)
+        assert.match(result.crossInitial.md, /^# Hello/m)
+
+        assert.equal(result.missingBoth.mountedEditor, false)
+        assert.match(
+            result.missingBoth.error,
+            /Missing required input-type\. Expected one of: html, markdown\./,
+        )
+        assert.equal(result.missingOutput.mountedEditor, false)
+        assert.match(
+            result.missingOutput.error,
+            /Missing required output-type\. Expected one of: html, markdown\./,
+        )
+        assert.equal(result.autoInput.mountedEditor, false)
+        assert.match(
+            result.autoInput.error,
+            /Invalid input-type \[auto\]\. Expected one of: html, markdown\./,
+        )
+        assert.equal(result.autoOutput.mountedEditor, false)
+        assert.match(
+            result.autoOutput.error,
+            /Invalid output-type \[auto\]\. Expected one of: html, markdown\./,
+        )
+        assert.match(
+            result.dynAutoInputError,
+            /Invalid input-type \[auto\]\. Expected one of: html, markdown\./,
+        )
+        assert.match(
+            result.dynMissingOutputError,
+            /Missing required output-type\. Expected one of: html, markdown\./,
+        )
+        assert.match(
+            result.setContentError,
+            /Invalid input-type \[auto\]\. Expected one of: html, markdown\./,
+        )
+        // Exactly 6 expected reaction errors — zero extra errors during disconnectedCallback teardown
+        assert.equal(result.totalReactionErrors, 6)
         assert.deepEqual(errors, [])
     } finally {
         await session.close()

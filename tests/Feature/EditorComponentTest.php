@@ -40,22 +40,24 @@ it('keeps editor locales self-contained inside editor/src/locales and out of com
 it('renders thin x-ui::editor Blade wrapper without class attributes, lets editor decide its own language by default, and forwards explicit attributes', function (): void {
     app()->setLocale('cn');
 
-    $defaultHtml = Blade::render('<x-ui::editor id="auto-lang-editor" name="summary" />');
+    $defaultHtml = Blade::render('<x-ui::editor id="auto-lang-editor" name="summary" input-type="html" output-type="html" />');
 
     expect($defaultHtml)
         ->toContain('<esoboy-editor')
         ->toContain('id="auto-lang-editor"')
+        ->toContain('input-type="html"')
+        ->toContain('output-type="html"')
         ->not->toContain('lang=')
         ->not->toContain('max-height=')
         ->not->toContain('data-messages=')
         ->not->toContain('aria-label=');
 
-    $unboundedHtml = Blade::render('<x-ui::editor id="unbounded-editor" max-height="none" />');
+    $unboundedHtml = Blade::render('<x-ui::editor id="unbounded-editor" input-type="html" output-type="html" max-height="none" />');
     expect($unboundedHtml)
         ->toContain('max-height="none"')
         ->toContain('data-max-height="none"');
 
-    $unboundedBoolHtml = Blade::render('<x-ui::editor id="unbounded-bool-editor" :max-height="false" />');
+    $unboundedBoolHtml = Blade::render('<x-ui::editor id="unbounded-bool-editor" input-type="html" output-type="html" :max-height="false" />');
     expect($unboundedBoolHtml)
         ->toContain('max-height="none"')
         ->toContain('data-max-height="none"');
@@ -129,9 +131,9 @@ it('injects editor.css and editor.js into head exactly once even when multiple x
         <head><title>Editors</title></head>
         <body>
             <form>
-                <x-ui::editor id="first-editor" name="summary" value="<p>One</p>" />
-                <x-ui::editor id="second-editor" name="body" value="<p>Two</p>" />
-                <x-ui::editor id="third-editor" name="notes" value="<p>Three</p>" />
+                <x-ui::editor id="first-editor" name="summary" input-type="html" output-type="html" value="<p>One</p>" />
+                <x-ui::editor id="second-editor" name="body" input-type="html" output-type="html" value="<p>Two</p>" />
+                <x-ui::editor id="third-editor" name="notes" input-type="html" output-type="html" value="<p>Three</p>" />
             </form>
         </body>
         </html>
@@ -192,10 +194,10 @@ it('loads editor.css and editor.js only once across Livewire 4 initial, conditio
             return <<<'BLADE'
                 <div>
                     @if ($showFirst)
-                        <x-ui::editor id="lw-first" wire:model="first" />
+                        <x-ui::editor id="lw-first" wire:model="first" input-type="html" output-type="html" />
                     @endif
                     @if ($showSecond)
-                        <x-ui::editor id="lw-second" wire:model="second" />
+                        <x-ui::editor id="lw-second" wire:model="second" input-type="html" output-type="html" />
                     @endif
                 </div>
             BLADE;
@@ -235,8 +237,8 @@ it('injects editor.css and editor.js into head exactly once on a full-page Livew
         {
             return <<<'BLADE'
                 <div>
-                    <x-ui::editor id="page-lw-1" wire:model="first" />
-                    <x-ui::editor id="page-lw-2" wire:model="second" />
+                    <x-ui::editor id="page-lw-1" wire:model="first" input-type="html" output-type="html" />
+                    <x-ui::editor id="page-lw-2" wire:model="second" input-type="html" output-type="html" />
                 </div>
             BLADE;
         }
@@ -281,7 +283,7 @@ it('binds x-ui::editor natively with Livewire 4 wire:model and Field validation 
             return <<<'BLADE'
                 <div>
                     <x-ui::field name="body">
-                        <x-ui::editor wire:model="body" output-type="markdown" />
+                        <x-ui::editor wire:model="body" input-type="markdown" output-type="markdown" />
                         <x-ui::field.error />
                     </x-ui::field>
                 </div>
@@ -303,7 +305,7 @@ it('renders initial value directly for Livewire 4 without old() repopulation or 
     $session->flashInput(['content' => '# Draft Title']);
     request()->setLaravelSession($session);
 
-    $html = Blade::render('<x-ui::editor wire:model="content" value="# Initial" />');
+    $html = Blade::render('<x-ui::editor wire:model="content" input-type="markdown" output-type="markdown" value="# Initial" />');
 
     expect($html)
         ->toContain('initial-value="# Initial"')
@@ -313,12 +315,50 @@ it('renders initial value directly for Livewire 4 without old() repopulation or 
 });
 
 it('does not misclassify x-on:editor-upload-state as an upload handler and isolates inner editor change events', function (): void {
-    $html = Blade::render('<x-ui::editor x-on:editor-upload-state="uploading = $event.detail.uploading" />');
+    $html = Blade::render('<x-ui::editor input-type="html" output-type="html" x-on:editor-upload-state="uploading = $event.detail.uploading" />');
 
     expect($html)
         ->toContain('x-on:change.stop')
         ->toContain('\u0022hasUploadListener\u0022:false');
 
-    $withHandler = Blade::render('<x-ui::editor x-on:editor-upload.prevent="handle($event)" />');
+    $withHandler = Blade::render('<x-ui::editor input-type="html" output-type="html" x-on:editor-upload.prevent="handle($event)" />');
     expect($withHandler)->toContain('\u0022hasUploadListener\u0022:true');
+});
+
+it('strictly requires explicit html or markdown input-type and output-type on x-ui::editor', function (): void {
+    $assertInvalid = static function (string $blade, string $expectedMessage): void {
+        try {
+            Blade::render($blade);
+            test()->fail('Expected InvalidArgumentException to be thrown.');
+        } catch (Throwable $e) {
+            $root = $e instanceof InvalidArgumentException ? $e : $e->getPrevious();
+            expect($root)->toBeInstanceOf(InvalidArgumentException::class)
+                ->and($root->getMessage())->toContain($expectedMessage);
+        }
+    };
+
+    $assertInvalid(
+        '<x-ui::editor />',
+        'Missing required input-type. Expected one of: html, markdown.',
+    );
+    $assertInvalid(
+        '<x-ui::editor output-type="html" />',
+        'Missing required input-type. Expected one of: html, markdown.',
+    );
+    $assertInvalid(
+        '<x-ui::editor input-type="auto" output-type="html" />',
+        'Invalid input-type [auto]. Expected one of: html, markdown.',
+    );
+    $assertInvalid(
+        '<x-ui::editor input-type="html" />',
+        'Missing required output-type. Expected one of: html, markdown.',
+    );
+    $assertInvalid(
+        '<x-ui::editor input-type="html" output-type="auto" />',
+        'Invalid output-type [auto]. Expected one of: html, markdown.',
+    );
+    $assertInvalid(
+        '<x-ui::editor input-type="markdown" output-type="json" />',
+        'Invalid output-type [json]. Expected one of: html, markdown.',
+    );
 });

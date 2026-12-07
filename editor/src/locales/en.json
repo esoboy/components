@@ -187,7 +187,6 @@
     "muted": "Mute by default",
     "saveSettings": "Save settings",
     "missingFileUrl": "Enter a file URL.",
-    "invalidFileUrl": "Enter a valid file URL.",
     "invalidFileList": "The file event callback must return a 2D array (list of file objects).",
     "invalidFileData": "Each file object must follow the id, name, url, title, size, ext structure.",
     "wrongFileType": "Choose a file of type :kind.",

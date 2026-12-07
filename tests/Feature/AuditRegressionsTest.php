@@ -426,6 +426,8 @@ it('emits valid ARIA links for accordion/tabs, sibling clear buttons for pickers
         </x-ui::select>
 
         <x-ui::editor
+            input-type="html"
+            output-type="html"
             :upload-pasted="false"
             :upload-remote-images="false"
             lang="zh-CN"

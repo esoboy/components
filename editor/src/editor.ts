@@ -2,7 +2,7 @@ import { Editor } from '@tiptap/core'
 import { NodeSelection } from '@tiptap/pm/state'
 import {
     createSerializer,
-    sanitizeHTML,
+    resolveContentFormat,
     setEditorContent,
     type InputFormat,
     type OutputFormat,
@@ -23,7 +23,7 @@ import {
     type MediaRequestOptions,
 } from './media'
 import { handleMediaPaste } from './paste'
-import { mediaBatchKind, normalizeFileRecords, parseURL, type MediaKind } from './schema'
+import { mediaBatchKind, normalizeFileRecords, type MediaKind } from './schema'
 import { MEDIA_ICONS } from './ui/dialogs'
 import { EditorUIShell } from './ui/shell'
 import './style.css'
@@ -74,7 +74,7 @@ export class EsoboyEditorElement extends HTMLElement implements EditorMediaHost 
     private shell: EditorUIShell | null = null
     private serializeFn: (type: OutputFormat) => string = () => ''
     private _value: string | undefined = undefined
-    private _sourceType: InputFormat = 'auto'
+    private _sourceType: InputFormat | null = null
     private preservedSourceType: InputFormat | null = null
     private initialSource = ''
     private initialOutput: string | undefined = undefined
@@ -106,6 +106,9 @@ export class EsoboyEditorElement extends HTMLElement implements EditorMediaHost 
     connectedCallback(): void {
         if (this.editor) return
 
+        const attrInputType = this.getInputType()
+        this.getOutputType()
+
         // Support property assignment before custom element upgrade.
         if (Object.prototype.hasOwnProperty.call(this, 'value')) {
             const preUpgrade = (this as unknown as { value: unknown }).value
@@ -116,7 +119,8 @@ export class EsoboyEditorElement extends HTMLElement implements EditorMediaHost 
         this.initialSource =
             this.getAttribute('value') ?? this.getAttribute('initial-value') ?? this._value ?? ''
         this._value ??= this.initialSource
-        this._sourceType = this.preservedSourceType ?? this.getInputType()
+        const sourceType = this.preservedSourceType ?? attrInputType
+        this._sourceType = sourceType
         this.preservedSourceType = null
         this.refreshTranslator()
 
@@ -180,7 +184,6 @@ export class EsoboyEditorElement extends HTMLElement implements EditorMediaHost 
             injectCSS: false,
             extensions,
             editorProps: {
-                transformPastedHTML: sanitizeHTML,
                 attributes: () => ({
                     class: 'editor-document',
                     role: 'textbox',
@@ -226,15 +229,9 @@ export class EsoboyEditorElement extends HTMLElement implements EditorMediaHost 
                             const link = target?.closest<HTMLAnchorElement>('a[href]:not([data-type="file"])')
                             const rawHref = link?.getAttribute('href')?.trim()
                             if (rawHref) {
-                                const parsed = parseURL(rawHref, document.baseURI)
-                                if (
-                                    parsed &&
-                                    ['http:', 'https:', 'mailto:', 'tel:'].includes(parsed.protocol)
-                                ) {
-                                    event.preventDefault()
-                                    window.open(parsed.href, '_blank', 'noopener,noreferrer')
-                                    return true
-                                }
+                                event.preventDefault()
+                                window.open(rawHref, '_blank', 'noopener,noreferrer')
+                                return true
                             }
                         }
                         return false
@@ -309,7 +306,7 @@ export class EsoboyEditorElement extends HTMLElement implements EditorMediaHost 
         this.serializeFn = createSerializer(instance)
         shell.attachEditor(instance)
 
-        this.replace(this._value ?? '', this._sourceType, { addToHistory: false })
+        this.replace(this._value ?? '', sourceType, { addToHistory: false })
         this.syncState()
         this.initialOutput ??= this.value
 
@@ -328,7 +325,7 @@ export class EsoboyEditorElement extends HTMLElement implements EditorMediaHost 
 
     disconnectedCallback(): void {
         queueMicrotask(() => {
-            if (this.isConnected) return
+            if (this.isConnected || (!this.editor && !this.shell)) return
             this.removeEventListener('focusout', this.onFocusOutBound)
             this.removeEventListener('click', this.onHostClickBound)
             this.docLangObserver?.disconnect()
@@ -336,9 +333,14 @@ export class EsoboyEditorElement extends HTMLElement implements EditorMediaHost 
             this.resetMedia()
             this.pendingUploadCount = 0
             this.removeAttribute('data-uploading')
-            this._value = this.value
-            this.preservedSourceType = this.getOutputType()
-            this._sourceType = this.preservedSourceType
+            if (this.editor) {
+                const rawOutput = this.getAttribute('output-type')
+                if (rawOutput === 'html' || rawOutput === 'markdown') {
+                    this._value = this.value
+                    this.preservedSourceType = rawOutput
+                    this._sourceType = rawOutput
+                }
+            }
             this.editor?.destroy()
             this.editor = null
             this.shell?.destroy()
@@ -380,21 +382,33 @@ export class EsoboyEditorElement extends HTMLElement implements EditorMediaHost 
         }
 
         if (name === 'output-type') {
+            const nextType = this.getOutputType()
             const prevType: OutputFormat = previous === 'markdown' ? 'markdown' : 'html'
             const before = this.serializeFn(prevType)
             this.syncFormValue()
             this.shell?.syncState()
-            if (before !== this.value) {
+            const after = this.serializeFn(nextType)
+            if (before !== after) {
                 if (!this.hasAttribute('value')) {
-                    this.emit('input', this.value)
-                    this.emit('change', this.value)
+                    this.emit('input', after)
+                    this.emit('change', after)
                 }
-                this.emit('value-changed', this.value)
+                this.emit('value-changed', after)
             }
             return
         }
 
-        if (name === 'value' || (name === 'input-type' && this.hasAttribute('value'))) {
+        if (name === 'input-type') {
+            const nextInputType = this.getInputType()
+            if (this.hasAttribute('value')) {
+                this.replace(this.getAttribute('value') ?? '', nextInputType, {
+                    addToHistory: false,
+                })
+            }
+            return
+        }
+
+        if (name === 'value') {
             this.replace(this.getAttribute('value') ?? '', undefined, { addToHistory: false })
             return
         }
@@ -403,12 +417,11 @@ export class EsoboyEditorElement extends HTMLElement implements EditorMediaHost 
     }
 
     private getInputType(): InputFormat {
-        const attr = this.getAttribute('input-type')
-        return attr === 'html' || attr === 'markdown' ? attr : 'auto'
+        return resolveContentFormat(this.getAttribute('input-type'), 'input-type')
     }
 
     private getOutputType(): OutputFormat {
-        return this.getAttribute('output-type') === 'markdown' ? 'markdown' : 'html'
+        return resolveContentFormat(this.getAttribute('output-type'), 'output-type')
     }
 
     private getMaxLength(): number | null {
@@ -616,8 +629,9 @@ export class EsoboyEditorElement extends HTMLElement implements EditorMediaHost 
         if (typeof value !== 'string') {
             throw new TypeError(this.getMessage('contentTypeError'))
         }
+        const resolvedType = resolveContentFormat(type, 'input-type')
         this._value = value
-        this._sourceType = type
+        this._sourceType = resolvedType
         if (this.editor) {
             try {
                 const outputType = this.getOutputType()
@@ -626,7 +640,7 @@ export class EsoboyEditorElement extends HTMLElement implements EditorMediaHost 
                 if (shouldResetMedia) {
                     this.resetMedia()
                 }
-                setEditorContent(this.editor, value, type, this.getMessage, addToHistory, outputType)
+                setEditorContent(this.editor, value, resolvedType, this.getMessage, addToHistory)
                 this.syncFormValue()
                 this.shell?.onDocumentReplaced()
             } catch (error) {

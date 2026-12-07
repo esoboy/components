@@ -46,11 +46,9 @@ function buildFrameView({ node, editor, getPos }: NodeViewRendererProps, t: Tran
         iframe.width = String(attrs.width)
         iframe.height = String(attrs.height)
         iframe.style.aspectRatio = `${attrs.width} / ${attrs.height}`
-        iframe.setAttribute('sandbox', attrs.sandbox)
         iframe.setAttribute('allow', attrs.allow)
         iframe.setAttribute('loading', attrs.loading)
         iframe.setAttribute('allowfullscreen', '')
-        iframe.setAttribute('referrerpolicy', attrs.referrerpolicy)
 
         if (!dom.contains(caption)) {
             dom.replaceChildren(caption, iframe)

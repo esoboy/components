@@ -187,7 +187,6 @@
     "muted": "默认静音",
     "saveSettings": "保存设置",
     "missingFileUrl": "请输入文件地址。",
-    "invalidFileUrl": "请输入有效的文件地址。",
     "invalidFileList": "文件事件回调结果必须是二维数组（文件对象列表）。",
     "invalidFileData": "每个文件对象必须包含 id、name、url、title、size、ext 字段结构。",
     "wrongFileType": "请选择:kind类型的文件。",

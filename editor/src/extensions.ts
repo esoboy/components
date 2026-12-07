@@ -128,8 +128,9 @@ export function buildExtensions(config: BuildExtensionsConfig): AnyExtension[] {
         Link.configure({
             openOnClick: false,
             autolink: true,
+            isAllowedUri: () => true,
             HTMLAttributes: {
-                rel: 'noopener noreferrer',
+                rel: null,
                 target: null,
             },
         }),
@@ -178,9 +179,9 @@ export function buildExtensions(config: BuildExtensionsConfig): AnyExtension[] {
         DetailsSummary,
         DetailsContent,
 
-        // Media & safe embeds
-        MediaImage,
-        MediaAudio,
+        // Media & embeds
+        MediaImage.configure({ allowBase64: true }),
+        MediaAudio.configure({ allowBase64: true }),
         Video,
         FileAttachment.configure({
             fileLabel: () => t('file'),

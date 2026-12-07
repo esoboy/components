@@ -150,9 +150,9 @@ Alpine.plugin(ui)
 
 - **时间组件**：`time-picker` 与 `datetime-picker` 统一使用 `with-seconds`（`withSeconds`）控制秒选择。
 - **QrCode**：`<x-ui::qr-code :value="$url" level="M" size="lg" />` 基于 `endroid/qr-code` 纯服务端输出 SVG（`fill="currentColor"`，自动适配暗黑模式）。
-- **RichText 与 Editor 零内容处理职责**：
-  - `<x-ui::editor>` 负责富文本/Markdown 编辑，经 `wire:model` 绑定值并事件桥接上传与媒体库（`upload-event`、`media-select-event`）。
-  - `<x-ui::rich-text>` 仅提供只读排版样式壳，**不做 Markdown 转换或 HTML 清洗**；宿主应用负责自行转换并净化后再将安全 HTML 放入插槽。
+- **RichText 与 Editor 内容职责**：
+  - `<x-ui::editor>` 负责富文本/Markdown 编辑，**必须显式声明** `input-type="html|markdown"` 与 `output-type="html|markdown"`（不支持 `auto`，缺失或非法值直接抛出异常），经 `wire:model` 绑定值并事件桥接上传与媒体库（`upload-event`、`media-select-event`）。
+  - `<x-ui::rich-text>` 无论传 `:value` 还是使用默认插槽，都**必须显式声明** `input-type="html|markdown"`（不支持 `auto`，缺失或非法值直接抛出异常）；`input-type="markdown"` 时渲染 GFM Markdown 与编辑器产出的混合 HTML 块，`input-type="html"` 时直出 HTML 内容或默认插槽。组件**不做 HTML 清洗**，宿主应用负责保证非受信任内容的安全。
 
 ### 图标与多语言
 

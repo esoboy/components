@@ -3,7 +3,6 @@ import { closeHistory } from '@tiptap/pm/history'
 import { DOMParser, DOMSerializer, Fragment, Slice } from '@tiptap/pm/model'
 import { NodeSelection, Selection } from '@tiptap/pm/state'
 import type { EditorView } from '@tiptap/pm/view'
-import { sanitizeHTML } from './content'
 import { mediaPresentation, type MediaRequestOptions, type PasteCommitHandler } from './media'
 import {
     mediaBatchKind,
@@ -144,7 +143,6 @@ function buildPasteSlice(
         template.content.append(domSerializer.serializeNode(schema.nodeFromJSON(node), { document: doc }))
     }
 
-    template.innerHTML = sanitizeHTML(template.innerHTML)
     if (
         !nodes.length &&
         !template.content.textContent?.trim() &&

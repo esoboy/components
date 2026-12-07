@@ -1,8 +1,11 @@
-@blaze(fold: true)
+@blaze
 @props([
+    'value' => null,
+    'inputType' => null,
     'size' => 'md',
 ])
 @php
+    $resolvedInputType = \Esoboy\Ui\Support\RichText::resolveInputType($inputType);
     $meta = \Esoboy\Ui\Support\UiAttributes::slot(
         slot: 'rich-text',
         size: $size,
@@ -11,5 +14,11 @@
     );
 @endphp
 <div {{ $attributes->merge($meta) }}>
-    {{ $slot }}
+    @if ($value !== null)
+        {{ \Esoboy\Ui\Support\RichText::render($value, $resolvedInputType) }}
+    @elseif ($resolvedInputType === 'markdown')
+        {{ \Esoboy\Ui\Support\RichText::renderSlot($slot) }}
+    @else
+        {{ $slot }}
+    @endif
 </div>

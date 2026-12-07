@@ -227,6 +227,31 @@ export const MediaAudio = Audio.extend({
             ...buildMediaAttributes('audio'),
         }
     },
+    parseHTML() {
+        return [{ tag: 'audio[src]' }]
+    },
+    renderHTML({ HTMLAttributes }) {
+        const merged = {
+            controls: this.options.controls,
+            autoplay: this.options.autoplay,
+            loop: this.options.loop,
+            muted: this.options.muted,
+            preload: this.options.preload,
+            controlslist: this.options.controlslist,
+            crossorigin: this.options.crossorigin,
+            disableremoteplayback: this.options.disableRemotePlayback,
+            ...this.options.HTMLAttributes,
+            ...HTMLAttributes,
+        }
+        return [
+            'audio',
+            Object.fromEntries(
+                Object.entries(merged).filter(
+                    ([, value]) => value !== null && value !== undefined && value !== false,
+                ),
+            ),
+        ]
+    },
 })
 
 export const Video = Node.create({
@@ -326,7 +351,6 @@ export const FileAttachment = Node.create<FileAttachmentOptions>({
                 ...HTMLAttributes,
                 'data-type': 'file',
                 download: name || '',
-                rel: 'noopener noreferrer',
             },
             ['span', title || name || src || this.options.fileLabel()],
             ...(info.length ? [['span', info.join(' · ')]] : []),

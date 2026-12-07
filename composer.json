@@ -15,6 +15,7 @@
         "endroid/qr-code": "^6.1",
         "illuminate/support": "^13.0",
         "illuminate/view": "^13.0",
+        "league/commonmark": "^2.8",
         "livewire/blaze": "^1.0",
         "livewire/livewire": "^4.4"
     },

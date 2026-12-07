@@ -708,11 +708,18 @@ return redirect()->route('settings');
 ## 9. 富文本、代码、二维码、媒体与聊天
 
 ```blade
-{{-- Editor（独立 Tiptap Web Component） --}}
-<x-ui::editor wire:model="content" output-type="html" toolbar-preset="full" />
+{{-- Editor（独立 Tiptap Web Component；必须显式声明 input-type 与 output-type：html | markdown） --}}
+<x-ui::editor wire:model="content" input-type="html" output-type="html" toolbar-preset="full" />
 
-{{-- RichText（纯展示排版壳：宿主负责转换与清洗 HTML） --}}
-<x-ui::rich-text size="md">
+{{-- RichText（必须显式声明 input-type：html | markdown；组件不做 HTML 清洗，宿主负责安全净化） --}}
+<x-ui::rich-text :value="$post->html" input-type="html" size="md" />
+<x-ui::rich-text :value="$post->markdown" input-type="markdown" size="md" />
+<x-ui::rich-text input-type="markdown" size="sm">
+    ## 更新日志
+
+    - 支持 **Markdown** 与富文本来源
+</x-ui::rich-text>
+<x-ui::rich-text input-type="html" size="md">
     {!! $sanitizedHtml !!}
 </x-ui::rich-text>
 

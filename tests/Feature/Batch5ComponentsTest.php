@@ -54,7 +54,7 @@ it('renders all 15 Batch 5A components without default class attributes', functi
         <x-ui::code-block title="artisan" language="bash" code="php artisan test" line-numbers />
         <x-ui::code-block code="echo hello" />
 
-        <x-ui::rich-text size="sm">
+        <x-ui::rich-text input-type="html" size="sm">
             <h2>Changelog</h2>
             <p>Blade-first components.</p>
         </x-ui::rich-text>

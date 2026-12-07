@@ -37,166 +37,13 @@ const AUDIO_EXTS = new Set(['mp3', 'wav', 'ogg', 'oga', 'flac', 'aac', 'm4a', 'o
 
 export const EDITOR_SCHEMA = {
     mediaDisplaySizes: MEDIA_DISPLAY_SIZES,
-    nodes: {
-        doc: [] as string[],
-        text: [] as string[],
-        paragraph: ['p'],
-        heading: ['h1', 'h2', 'h3', 'h4', 'h5', 'h6'],
-        blockquote: ['blockquote'],
-        codeBlock: ['pre', 'code'],
-        hardBreak: ['br'],
-        horizontalRule: ['hr'],
-        bulletList: ['ul'],
-        orderedList: ['ol'],
-        listItem: ['li'],
-        taskList: ['ul'],
-        taskItem: ['li', 'label', 'input', 'span', 'div'],
-        table: ['table', 'tbody', 'thead', 'colgroup', 'col'],
-        tableRow: ['tr'],
-        tableCell: ['td'],
-        tableHeader: ['th'],
-        details: ['details'],
-        detailsSummary: ['summary'],
-        detailsContent: ['div'],
-        image: ['img'],
-        audio: ['audio'],
-        video: ['video'],
-        iframe: ['iframe'],
-        file: ['a'],
-    },
-    marks: {
-        bold: ['strong', 'b'],
-        italic: ['em', 'i'],
-        strike: ['s', 'del'],
-        underline: ['u'],
-        code: ['code'],
-        link: ['a'],
-        textStyle: ['span'],
-        highlight: ['mark'],
-        subscript: ['sub'],
-        superscript: ['sup'],
-    },
-    globalAttributes: ['data-id', 'data-type', 'style'],
-    attributes: {
-        iframe: [
-            'src',
-            'title',
-            'width',
-            'height',
-            'loading',
-            'sandbox',
-            'allow',
-            'allowfullscreen',
-            'referrerpolicy',
-        ],
-        a: [
-            'href',
-            'title',
-            'target',
-            'rel',
-            'download',
-            'aria-label',
-            'data-file-id',
-            'data-name',
-            'data-size',
-            'data-ext',
-        ],
-        img: [
-            'src',
-            'alt',
-            'title',
-            'width',
-            'height',
-            'data-file-id',
-            'data-file-width',
-            'data-file-height',
-            'data-align',
-            'data-display-size',
-            'loading',
-            'draggable',
-            'data-name',
-            'data-size',
-            'data-ext',
-        ],
-        audio: [
-            'src',
-            'controls',
-            'autoplay',
-            'loop',
-            'muted',
-            'preload',
-            'controlslist',
-            'crossorigin',
-            'disableremoteplayback',
-            'title',
-            'aria-label',
-            'data-file-id',
-            'data-name',
-            'data-size',
-            'data-ext',
-            'data-seconds',
-        ],
-        video: [
-            'src',
-            'controls',
-            'loop',
-            'muted',
-            'preload',
-            'title',
-            'aria-label',
-            'width',
-            'height',
-            'data-file-id',
-            'data-file-width',
-            'data-file-height',
-            'data-align',
-            'data-display-size',
-            'data-name',
-            'data-size',
-            'data-ext',
-            'data-seconds',
-        ],
-        mark: ['data-color'],
-        ol: ['start', 'type'],
-        li: ['data-checked'],
-        input: ['type', 'checked', 'disabled'],
-        details: ['open'],
-        td: ['colspan', 'rowspan', 'colwidth'],
-        th: ['colspan', 'rowspan', 'colwidth'],
-        col: ['span', 'width'],
-        code: ['class'],
-    } as Record<string, string[]>,
-    styles: {
-        color: /^(#[0-9a-f]{3,8}|[a-z]+|(?:rgb|rgba|hsl|hsla|oklch)\([0-9.,% /+-]+\))$/iu,
-        'background-color': /^(#[0-9a-f]{3,8}|[a-z]+|(?:rgb|rgba|hsl|hsla|oklch)\([0-9.,% /+-]+\))$/iu,
-        'font-family': /^[\p{L}0-9 ,'"_-]{1,120}$/iu,
-        'font-size': /^[0-9]{1,3}(?:\.[0-9]+)?(?:px|em|rem|%)$/iu,
-        'line-height': /^(normal|[0-9]{1,3}(?:\.[0-9]+)?(?:px|em|rem|%)?)$/iu,
-        'text-align': /^(left|center|right|justify|start|end)$/iu,
-        width: /^[0-9]{1,5}(?:\.[0-9]+)?(?:px|%)$/iu,
-        'min-width': /^[0-9]{1,5}(?:\.[0-9]+)?(?:px|%)$/iu,
-        height: /^[0-9]{1,5}(?:\.[0-9]+)?(?:px|%)$/iu,
-        'list-style-type':
-            /^(decimal|decimal-leading-zero|lower-alpha|upper-alpha|lower-roman|upper-roman)$/iu,
-    } as Record<string, RegExp>,
     iframe: {
         width: 640,
         height: 360,
-        sandbox: 'allow-scripts allow-presentation',
-        playerOrigins: [
-            'https://www.youtube.com',
-            'https://youtube.com',
-            'https://www.youtube-nocookie.com',
-            'https://youtube-nocookie.com',
-            'https://player.bilibili.com',
-            'https://open.iqiyi.com',
-            'https://v.qq.com',
-        ],
         attributes: {
             loading: 'lazy',
             allow: 'autoplay; encrypted-media; picture-in-picture; fullscreen',
             allowfullscreen: '',
-            referrerpolicy: 'strict-origin-when-cross-origin',
         },
     },
     markdownNodes: new Set([
@@ -220,11 +67,6 @@ export const EDITOR_SCHEMA = {
         'image',
     ]),
 } as const
-
-export const ALLOWED_HTML_TAGS = new Set<string>([
-    ...Object.values(EDITOR_SCHEMA.nodes).flat(),
-    ...Object.values(EDITOR_SCHEMA.marks).flat(),
-])
 
 export function isVisualKind(kind: string | null | undefined): kind is 'image' | 'video' {
     return kind === 'image' || kind === 'video'
@@ -271,54 +113,11 @@ export function parseURL(value: string, base?: string): URL | null {
     }
 }
 
-export function validateUserURL(
-    raw: string,
-    allowedProtocols: readonly string[],
-    { autoHttps = false }: { autoHttps?: boolean } = {},
-): { href: string; url: URL } | null {
-    const address = raw.trim()
-    if (!address || /\s/.test(address)) return null
-
-    // Allow explicit relative paths, anchors, and query links
-    if (/^(?:\/(?!\/)|\.\/|\.\.\/|#|\?)/.test(address)) {
-        const url = parseURL(address, document.baseURI)
-        if (!url || !allowedProtocols.includes(url.protocol)) return null
-        return { href: address, url }
-    }
-
-    // Explicit scheme (http:, https:, mailto:, tel:, etc.)
-    if (/^[a-z][a-z0-9+.-]*:/i.test(address)) {
-        const url = parseURL(address)
-        if (!url || !allowedProtocols.includes(url.protocol)) return null
-        if ((url.protocol === 'http:' || url.protocol === 'https:') && !url.hostname) return null
-        return { href: address, url }
-    }
-
-    // Optional bare-domain auto-https (e.g. "example.com" or "docs.example.com/guide")
-    if (
-        autoHttps &&
-        allowedProtocols.includes('https:') &&
-        /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+(?:[:/?#].*)?$/i.test(
-            address,
-        )
-    ) {
-        const prefixed = `https://${address}`
-        const url = parseURL(prefixed)
-        if (url) return { href: prefixed, url }
-    }
-
-    return null
-}
-
 export function normalizeMediaURL(value: unknown, t: TranslateFn): string {
     if (typeof value !== 'string' || !value.trim()) {
         throw new Error(t('missingFileUrl'))
     }
-    const validated = validateUserURL(value, ['http:', 'https:'])
-    if (!validated) {
-        throw new Error(t('invalidFileUrl'))
-    }
-    return validated.href
+    return value.trim()
 }
 
 export function nameFromURL(rawUrl: string): string {
@@ -339,8 +138,6 @@ export interface NormalizedFrameAttributes {
     loading: string
     allow: string
     allowfullscreen: string
-    referrerpolicy: string
-    sandbox: string
 }
 
 function normalizeEmbedURL(url: URL): string {
@@ -402,25 +199,16 @@ export function frameAttributes(input: {
     height?: unknown
 }): NormalizedFrameAttributes | null {
     const policy = EDITOR_SCHEMA.iframe
-    const rawAddress =
-        typeof input.src === 'string' ? input.src.trim().replace(/^\/\//, 'https://') : ''
-    if (!/^https?:\/\/[^/?#@]+(?:[/?#]|$)/i.test(rawAddress) || /[\s\\<>]/u.test(rawAddress)) {
-        return null
-    }
-    const parsed = parseURL(rawAddress)
-    if (!parsed?.hostname || parsed.username || parsed.password) return null
+    const rawAddress = typeof input.src === 'string' ? input.src.trim() : ''
+    if (!rawAddress) return null
 
-    const address = normalizeEmbedURL(parsed)
-    const url = parseURL(address)
-    if (!url?.hostname) return null
+    const parsed = parseURL(rawAddress.replace(/^\/\//, 'https://'))
+    const address = parsed ? normalizeEmbedURL(parsed) : rawAddress
 
     const dimension = (value: unknown, fallback: number): number => {
         const text = String(value ?? '')
         return /^[1-9]\d{0,4}$/.test(text) ? Number(text) : fallback
     }
-    const sandbox = (policy.playerOrigins as readonly string[]).includes(url.origin)
-        ? `${policy.sandbox} allow-same-origin`
-        : policy.sandbox
     const title = typeof input.title === 'string' ? input.title.trim() : ''
 
     return {
@@ -429,7 +217,6 @@ export function frameAttributes(input: {
         width: dimension(input.width, policy.width),
         height: dimension(input.height, policy.height),
         ...policy.attributes,
-        sandbox,
     }
 }
 

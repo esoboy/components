@@ -289,12 +289,12 @@ test('uiFileUpload returns false and stops immediate propagation when all files 
     assert.equal(stopped, true)
 })
 
-test('editor schema validateUserURL and content detectInputType handle edge cases safely', async () => {
+test('editor schema does not filter URLs or inject iframe sandbox, and resolveContentFormat strictly enforces html|markdown', async () => {
     const bundle = await esbuild({
         stdin: {
             contents: `
-                export { validateUserURL } from './src/schema.ts'
-                export { detectInputType } from './src/content.ts'
+                export { frameAttributes, normalizeMediaURL } from './src/schema.ts'
+                export { resolveContentFormat } from './src/content.ts'
             `,
             resolveDir: resolve(root, 'editor'),
             loader: 'ts',
@@ -307,37 +307,40 @@ test('editor schema validateUserURL and content detectInputType handle edge case
     })
 
     const code = bundle.outputFiles[0].text
-    const prevDocument = globalThis.document
-    globalThis.document = { baseURI: 'https://app.example.com/posts/1' }
-    try {
-        const mod = await import(
-            `data:text/javascript;base64,${Buffer.from(code).toString('base64')}`
-        )
+    const mod = await import(`data:text/javascript;base64,${Buffer.from(code).toString('base64')}`)
 
-        assert.equal(mod.validateUserURL('hello world', ['https:', 'http:']), null)
-        assert.equal(mod.validateUserURL('javascript:alert(1)', ['https:', 'http:']), null)
-        assert.equal(
-            mod.validateUserURL('example.com/docs', ['https:', 'http:'], { autoHttps: true })?.href,
-            'https://example.com/docs',
-        )
-        assert.equal(
-            mod.validateUserURL('/assets/logo.png', ['https:', 'http:'])?.href,
-            '/assets/logo.png',
-        )
+    const t = (key) => key
+    assert.equal(mod.normalizeMediaURL('/assets/logo.png', t), '/assets/logo.png')
+    assert.equal(mod.normalizeMediaURL('data:image/png;base64,abc', t), 'data:image/png;base64,abc')
+    assert.throws(() => mod.normalizeMediaURL('   ', t), /missingFileUrl/)
 
-        assert.equal(
-            mod.detectInputType(
-                '<h1 style="text-align: center">Title</h1>\n\n## Section',
-                'auto',
-                'markdown',
-            ),
-            'markdown',
-        )
-        assert.equal(
-            mod.detectInputType('<p>Hello <strong>world</strong></p>', 'auto', 'html'),
-            'html',
-        )
-    } finally {
-        globalThis.document = prevDocument
-    }
+    const relativeFrame = mod.frameAttributes({ src: '/embed/demo' })
+    assert.equal(relativeFrame?.src, '/embed/demo')
+    assert.equal('sandbox' in relativeFrame, false)
+    assert.equal('referrerpolicy' in relativeFrame, false)
+
+    const ytFrame = mod.frameAttributes({ src: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ' })
+    assert.equal(ytFrame?.src, 'https://www.youtube.com/embed/dQw4w9WgXcQ')
+    assert.equal('sandbox' in ytFrame, false)
+
+    assert.equal(mod.resolveContentFormat('html', 'input-type'), 'html')
+    assert.equal(mod.resolveContentFormat('markdown', 'input-type'), 'markdown')
+    assert.equal(mod.resolveContentFormat('html', 'output-type'), 'html')
+    assert.equal(mod.resolveContentFormat('markdown', 'output-type'), 'markdown')
+    assert.throws(
+        () => mod.resolveContentFormat(null, 'input-type'),
+        /Missing required input-type\. Expected one of: html, markdown\./,
+    )
+    assert.throws(
+        () => mod.resolveContentFormat('', 'output-type'),
+        /Missing required output-type\. Expected one of: html, markdown\./,
+    )
+    assert.throws(
+        () => mod.resolveContentFormat('auto', 'input-type'),
+        /Invalid input-type \[auto\]\. Expected one of: html, markdown\./,
+    )
+    assert.throws(
+        () => mod.resolveContentFormat('auto', 'output-type'),
+        /Invalid output-type \[auto\]\. Expected one of: html, markdown\./,
+    )
 })
