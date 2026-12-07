@@ -11,12 +11,17 @@
     if ($code !== null) {
         $rawCode = (string) $code;
     } else {
-        $rawCode = trim(html_entity_decode((string) $slot, ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+        $rawCode = trim(html_entity_decode(
+            \Esoboy\Ui\Support\UiAttributes::stripMorphMarkers((string) $slot),
+            ENT_QUOTES | ENT_HTML5,
+            'UTF-8',
+        ));
     }
     $normalizedCode = preg_replace('/\r\n?/', "\n", $rawCode) ?? $rawCode;
     $hasTitle = is_string($title) && trim($title) !== '';
     $hasLanguage = is_string($language) && trim($language) !== '';
-    $hasHeader = $hasTitle || $hasLanguage || isset($actions);
+    $hasActions = isset($actions) && \Esoboy\Ui\Support\UiAttributes::hasSlotContent($actions);
+    $hasHeader = $hasTitle || $hasLanguage || $hasActions;
     $showNumbers = (bool) $lineNumbers;
     $numberedHtml = $showNumbers
         ? implode("\n", array_map(
@@ -24,6 +29,7 @@
             explode("\n", $normalizedCode),
         ))
         : '';
+    $codeOutput = $showNumbers ? new \Illuminate\Support\HtmlString($numberedHtml) : $normalizedCode;
     $copyLabel = __('ui::ui.copy');
     $copiedLabel = __('ui::ui.copied');
     $copyLabelJs = \Illuminate\Support\Js::from($copyLabel);
@@ -47,11 +53,9 @@
                     <span data-slot="code-block-language">{{ $language }}</span>
                 @endif
             </div>
-            @if (isset($actions) || $copyable)
+            @if ($hasActions || $copyable)
                 <div data-slot="code-block-actions">
-                    @isset($actions)
-                        {{ $actions }}
-                    @endisset
+                    {{ $actions ?? '' }}
                     @if ($copyable)
                         @include('ui::partials.code-copy-button', [
                             'copyLabel' => $copyLabel,
@@ -75,7 +79,7 @@
                 ])
             </div>
         @endif
-        <pre data-slot="code-block-pre" tabindex="0" dir="ltr"><code x-ref="code" data-slot="code-block-code">@if ($showNumbers){!! $numberedHtml !!}@else{{ $normalizedCode }}@endif</code></pre>
+        <pre data-slot="code-block-pre" tabindex="0" dir="ltr"><code x-ref="code" data-slot="code-block-code">{{ $codeOutput }}</code></pre>
     </div>
     @if ($copyable)
         <span data-slot="sr-only" aria-live="polite" x-text="copied ? {{ $copiedLabelJs }} : ''"></span>

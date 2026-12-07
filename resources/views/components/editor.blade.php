@@ -160,7 +160,5 @@
         ></esoboy-editor>
     </div>
 
-    @if ($slot->isNotEmpty())
-        {{ $slot }}
-    @endif
+    {{ $slot }}
 </div>

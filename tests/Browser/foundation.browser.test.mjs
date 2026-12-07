@@ -393,49 +393,33 @@ test('uiPopover anchors accurately in Top Layer across scroll, field-group, and 
     }
 })
 
-test('uiButtonLoading respects prevented submits and activates loading on valid submit', async () => {
+test('uiDialog binds aria-labelledby and omits dangling aria-describedby when description is absent', async () => {
     const session = await harness.open({
         body: `
-            <form id="cancelled-form">
-                <button id="cancelled-btn" type="submit"
-                    x-data="uiButtonLoading"
-                    x-bind:data-loading="loading ? '' : null"
-                    x-bind:disabled="loading">
-                    Cancelled
-                </button>
-            </form>
-            <iframe name="sink" style="display:none"></iframe>
-            <form id="valid-form" action="about:blank" target="sink">
-                <button id="valid-btn" type="submit"
-                    x-data="uiButtonLoading"
-                    x-bind:data-loading="loading ? '' : null"
-                    x-bind:disabled="loading">
-                    Save
-                </button>
-            </form>
+            <div x-data="uiDialog()" x-id="['ui-dialog-title', 'ui-dialog-desc']" data-slot="dialog">
+                <button id="open-dlg" type="button" x-on:click="show($el)">Open</button>
+                <dialog id="dlg-panel" x-ref="panel" data-slot="dialog-content" role="dialog" aria-modal="true">
+                    <h2 data-slot="dialog-title" x-bind:id="$id('ui-dialog-title')">Title Only</h2>
+                </dialog>
+            </div>
         `,
     })
 
     try {
         const { page } = session
-        await page.evaluate(() => {
-            document.getElementById('cancelled-form').addEventListener('submit', (e) => {
-                e.preventDefault()
-            })
+        await page.click('#open-dlg')
+        await page.waitForFunction(() => document.getElementById('dlg-panel').open === true)
+        const attrs = await page.evaluate(() => {
+            const dlg = document.getElementById('dlg-panel')
+            const title = dlg.querySelector('[data-slot="dialog-title"]')
+            return {
+                labelledBy: dlg.getAttribute('aria-labelledby'),
+                titleId: title?.getAttribute('id'),
+                hasDescribedBy: dlg.hasAttribute('aria-describedby'),
+            }
         })
-        await page.click('#cancelled-btn')
-        assert.equal(
-            await page.evaluate(() =>
-                document.getElementById('cancelled-btn').hasAttribute('data-loading'),
-            ),
-            false,
-        )
-
-        await page.click('#valid-btn')
-        await page.waitForFunction(() =>
-            document.getElementById('valid-btn').hasAttribute('data-loading'),
-        )
-        assert.equal(await page.evaluate(() => document.getElementById('valid-btn').disabled), true)
+        assert.equal(attrs.labelledBy, attrs.titleId)
+        assert.equal(attrs.hasDescribedBy, false)
         assert.deepEqual(session.errors, [])
     } finally {
         await session.close()

@@ -38,7 +38,6 @@
     />
     <button
         type="button"
-        tabindex="-1"
         data-slot="search-clear"
         x-show="Boolean({{ $modelExpr }})"
         x-cloak

@@ -10,6 +10,7 @@
 <div
     x-ref="panel"
     x-bind:id="$id('ui-tooltip')"
+    wire:ignore.self
     popover="manual"
     role="tooltip"
     {{ $attributes->merge(['data-slot' => 'tooltip-content', ...$anchor]) }}

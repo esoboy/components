@@ -24,5 +24,6 @@
             'data-indeterminate' => $indeterminate ? true : null,
         ],
     );
+    $hasSlot = \Esoboy\Ui\Support\UiAttributes::hasSlotContent($slot);
 @endphp
-<div {{ $attributes->merge($meta) }}>@if ($slot->isNotEmpty())<div data-slot="progress-header">{{ $slot }}</div>@endif<div data-slot="progress-track"><div data-slot="progress-indicator" @unless ($indeterminate) style="transform: translateX(-{{ 100 - $percent }}%)" @endunless></div></div></div>
+<div {{ $attributes->merge($meta) }}>@if ($hasSlot)<div data-slot="progress-header">{{ $slot }}</div>@endif<div data-slot="progress-track"><div data-slot="progress-indicator" @unless ($indeterminate) style="transform: translateX(-{{ 100 - $percent }}%)" @endunless></div></div></div>

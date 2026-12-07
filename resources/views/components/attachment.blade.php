@@ -43,7 +43,7 @@
             <div data-slot="attachment-meta">{{ implode(' · ', array_filter([$formattedSize, $type])) }}</div>
         @endif
     </div>
-    @if ($href !== null || ! $slot->isEmpty())
+    @if ($href !== null || \Esoboy\Ui\Support\UiAttributes::hasSlotContent($slot))
         <div data-slot="attachment-actions">
             @if ($href !== null)
                 <x-ui::button variant="ghost" size="icon-xs" :href="$href" :aria-label="__('ui::ui.download')">

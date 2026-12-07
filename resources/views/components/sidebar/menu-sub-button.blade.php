@@ -5,17 +5,19 @@
     'disabled' => false,
 ])
 @php
+    $tag = $href !== null ? 'a' : 'button';
     $meta = \Esoboy\Ui\Support\UiAttributes::slot(
         slot: 'sidebar-menu-sub-button',
         disabled: (bool) $disabled,
         extra: [
             'data-active' => $active ? '' : null,
             'aria-current' => $active ? 'page' : null,
+            'href' => $href !== null && ! $disabled ? $href : null,
+            'aria-disabled' => $href !== null && $disabled ? 'true' : null,
+            'tabindex' => $href !== null && $disabled ? '-1' : null,
+            'type' => $href === null ? 'button' : null,
+            'disabled' => $href === null && $disabled ? true : null,
         ],
     );
 @endphp
-@if ($href !== null)
-    <a @if ($disabled) aria-disabled="true" tabindex="-1" @else href="{{ $href }}" @endif {{ $attributes->except(['disabled'])->merge($meta) }}>{{ $slot }}</a>
-@else
-    <button type="button" @if ($disabled) disabled @endif {{ $attributes->except(['disabled'])->merge($meta) }}>{{ $slot }}</button>
-@endif
+<{{ $tag }} {{ $attributes->except(['disabled'])->merge($meta) }}>{{ $slot }}</{{ $tag }}>

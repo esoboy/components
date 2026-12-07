@@ -71,23 +71,46 @@ export function uiCascader(config = {}) {
             const optionsScript = this.$refs?.optionsData
             if (optionsScript) {
                 lastOptionsRaw = optionsScript.textContent ?? ''
-                if (typeof MutationObserver !== 'undefined') {
-                    optionsObserver = new MutationObserver(() => {
-                        if (!destroyed) this._syncOptionsFromDom()
-                    })
-                    optionsObserver.observe(optionsScript, {
-                        childList: true,
-                        characterData: true,
-                        subtree: true,
-                    })
-                }
             }
+            const startOptionsObserver = () => {
+                if (
+                    destroyed ||
+                    optionsObserver ||
+                    !optionsScript ||
+                    typeof MutationObserver === 'undefined'
+                ) {
+                    return
+                }
+                optionsObserver = new MutationObserver(() => {
+                    if (!destroyed) this._syncOptionsFromDom()
+                })
+                optionsObserver.observe(optionsScript, {
+                    childList: true,
+                    characterData: true,
+                    subtree: true,
+                })
+            }
+            const stopOptionsObserver = () => {
+                optionsObserver?.disconnect()
+                optionsObserver = null
+            }
+            if (this.open) startOptionsObserver()
+            this.$watch('open', (isOpen) => {
+                if (destroyed) return
+                if (isOpen) {
+                    this._syncOptionsFromDom()
+                    startOptionsObserver()
+                } else {
+                    stopOptionsObserver()
+                }
+            })
             this._validator = attachStepValidation(this, {
                 required: this.required,
                 isEmpty: () => !this.hasSelection,
                 focusTarget: () => this.$refs.trigger,
             })
             this.$watch('value', (next) => {
+                this._syncOptionsFromDom()
                 if (Array.isArray(next)) {
                     this.activePath = normalizeList(next)
                 } else if (hasScalarValue(next)) {

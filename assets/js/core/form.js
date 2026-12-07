@@ -1,12 +1,5 @@
 import { focusElement, isDisabled } from './dom.js'
 
-export function resolveForm(element) {
-    if (element?.form) return element.form
-    const formId = element?.dataset?.form
-    if (formId) return document.getElementById(formId)
-    return element?.closest('form') ?? null
-}
-
 /**
  * Register a lightweight required check on composite controls for multi-step
  * `<x-ui::questionnaire>` progression without intercepting Livewire `<form wire:submit>`.

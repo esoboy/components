@@ -32,7 +32,7 @@
         $configData['initialCommands'] = $initialCommands;
     }
     $config = \Illuminate\Support\Js::from($configData);
-    $ignoreAttr = $slot->isEmpty() ? 'wire:ignore' : 'wire:ignore.self';
+    $ignoreAttr = \Esoboy\Ui\Support\UiAttributes::hasSlotContent($slot) ? 'wire:ignore.self' : 'wire:ignore';
     $meta = \Esoboy\Ui\Support\UiAttributes::slot(
         slot: 'toaster',
         extra: [

@@ -27,7 +27,7 @@
         },
     };
     $metaText = $description ?? $duration;
-    $hasBody = ! $slot->isEmpty();
+    $hasBody = \Esoboy\Ui\Support\UiAttributes::hasSlotContent($slot);
     $meta = \Esoboy\Ui\Support\UiAttributes::slot(
         slot: 'trace-step',
         status: $statusValue,

@@ -6,7 +6,10 @@
 ])
 @php
     $strVal = (string) $value;
-    $labelText = $label !== null ? (string) $label : trim(strip_tags((string) $slot));
+    $hasSlot = \Esoboy\Ui\Support\UiAttributes::hasSlotContent($slot);
+    $labelText = $label !== null
+        ? (string) $label
+        : trim(strip_tags(\Esoboy\Ui\Support\UiAttributes::stripMorphMarkers((string) $slot)));
     $valJs = \Illuminate\Support\Js::from($strVal);
     $meta = array_filter([
         'data-slot' => 'mentions-item',
@@ -22,10 +25,4 @@
     x-on:mousedown.prevent="pick({{ $valJs }})"
     @if ($disabled) disabled @endif
     {{ $attributes->merge($meta) }}
->
-    @if ($slot->isEmpty())
-        {{ $labelText !== '' ? $labelText : $strVal }}
-    @else
-        {{ $slot }}
-    @endif
-</button>
+>{{ $hasSlot ? $slot : ($labelText !== '' ? $labelText : $strVal) }}</button>

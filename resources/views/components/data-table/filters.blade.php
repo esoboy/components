@@ -10,7 +10,7 @@
 ])
 @php
     $variantValue = \Esoboy\Ui\Support\ComponentVariant::resolve($variant, 'default', ['default', 'surface']);
-    $hasCollapsed = isset($collapsed) && $collapsed->isNotEmpty();
+    $hasCollapsed = isset($collapsed) && \Esoboy\Ui\Support\UiAttributes::hasSlotContent($collapsed);
     $isCollapsible = $hasCollapsed && \Esoboy\Ui\Support\UiAttributes::resolveBool($collapsible);
     $startOpen = ! $isCollapsible || ! \Esoboy\Ui\Support\UiAttributes::resolveBool($defaultCollapsed);
     $isClearable = \Esoboy\Ui\Support\UiAttributes::resolveBool($clearable);
@@ -18,9 +18,9 @@
     $resolvedActiveCount = $activeCount !== null ? max(0, (int) $activeCount) : null;
     $resolvedCollapsedCount = $collapsedActiveCount !== null ? max(0, (int) $collapsedActiveCount) : null;
     $clearDisabled = $resolvedActiveCount !== null && $resolvedActiveCount === 0;
-    $hasExtraActions = isset($actions) && $actions->isNotEmpty();
+    $hasExtraActions = isset($actions) && \Esoboy\Ui\Support\UiAttributes::hasSlotContent($actions);
     $hasControls = $isCollapsible || $isClearable || $hasExtraActions;
-    $hasToolbar = isset($toolbar) && $toolbar->isNotEmpty();
+    $hasToolbar = isset($toolbar) && \Esoboy\Ui\Support\UiAttributes::hasSlotContent($toolbar);
 
     $meta = \Esoboy\Ui\Support\UiAttributes::slot(
         slot: 'data-table-filters',
@@ -47,11 +47,7 @@
     <div data-slot="data-table-filters-bar">
         <div data-slot="data-table-filters-primary">
             <div data-slot="data-table-filters-fields">
-                @isset($primary)
-                    {{ $primary }}
-                @else
-                    {{ $slot }}
-                @endisset
+                {{ $primary ?? $slot }}
             </div>
 
             @if ($hasControls)
@@ -105,9 +101,7 @@
                         @endif
                     @endif
 
-                    @isset($actions)
-                        {{ $actions }}
-                    @endisset
+                    {{ $actions ?? '' }}
                 </div>
             @endif
         </div>
@@ -120,22 +114,12 @@
     </div>
 
     @if ($hasCollapsed)
-        @if ($isCollapsible)
-            <div data-slot="data-table-filters-collapsed" x-show="open" x-collapse @if (! $startOpen) x-cloak @endif>
-                <div data-slot="data-table-filters-panel">
-                    <div data-slot="data-table-filters-grid">
-                        {{ $collapsed }}
-                    </div>
+        <div data-slot="data-table-filters-collapsed"@if ($isCollapsible) x-show="open" x-collapse @if (! $startOpen) x-cloak @endif @else data-open @endif>
+            <div data-slot="data-table-filters-panel">
+                <div data-slot="data-table-filters-grid">
+                    {{ $collapsed }}
                 </div>
             </div>
-        @else
-            <div data-slot="data-table-filters-collapsed" data-open>
-                <div data-slot="data-table-filters-panel">
-                    <div data-slot="data-table-filters-grid">
-                        {{ $collapsed }}
-                    </div>
-                </div>
-            </div>
-        @endif
+        </div>
     @endif
 </div>

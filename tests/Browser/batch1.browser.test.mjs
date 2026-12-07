@@ -211,42 +211,33 @@ test('Avatar hides fallback when image loads and hides broken image when load fa
     }
 })
 
-test('Button uiButtonLoading syncs with Livewire wire:submit form data-loading attribute', async () => {
+test('Pagination uiPaginationJump validates page range and dispatches jump without form submission', async () => {
     const session = await harness.open({
         body: `
-            <form id="lw-form" wire:submit="save">
-                <button
-                    id="lw-btn"
-                    type="submit"
-                    data-slot="button"
-                    data-variant="default"
-                    data-size="md"
-                    x-data="uiButtonLoading"
-                    x-bind:disabled="loading"
-                    x-bind:data-loading="loading ? '' : null"
-                    x-bind:aria-busy="loading ? 'true' : null"
-                >Save</button>
-            </form>
+            <div id="jump-box" data-slot="pagination-jump" x-data="uiPaginationJump({ pageName: 'p', last: 5 })">
+                <input id="jump-input" type="number" x-model="page" x-on:keydown.enter.prevent="submit()" />
+                <button id="jump-btn" type="button" x-on:click="submit()">Go</button>
+            </div>
         `,
     })
 
     try {
         const { page } = session
-        assert.equal(await page.locator('#lw-btn').isDisabled(), false)
-
         await page.evaluate(() => {
-            document.getElementById('lw-form').setAttribute('data-loading', 'true')
+            window.__jumps = []
+            document.getElementById('jump-box').addEventListener('ui-page-jump', (e) => {
+                window.__jumps.push(e.detail)
+            })
         })
-        await page.waitForFunction(() => document.getElementById('lw-btn').disabled === true)
-        assert.equal(await page.locator('#lw-btn').getAttribute('data-loading'), '')
-        assert.equal(await page.locator('#lw-btn').getAttribute('aria-busy'), 'true')
 
-        await page.evaluate(() => {
-            document.getElementById('lw-form').removeAttribute('data-loading')
-        })
-        await page.waitForFunction(() => document.getElementById('lw-btn').disabled === false)
-        assert.equal(await page.locator('#lw-btn').getAttribute('data-loading'), null)
-        assert.equal(await page.locator('#lw-btn').getAttribute('aria-busy'), null)
+        await page.fill('#jump-input', '9')
+        await page.click('#jump-btn')
+        assert.deepEqual(await page.evaluate(() => window.__jumps), [])
+
+        await page.fill('#jump-input', '3')
+        await page.click('#jump-btn')
+        assert.deepEqual(await page.evaluate(() => window.__jumps), [{ page: 3, pageName: 'p' }])
+        assert.equal(await page.inputValue('#jump-input'), '')
         assert.deepEqual(session.errors, [])
     } finally {
         await session.close()

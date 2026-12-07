@@ -10,3 +10,4 @@ composer.lock
 /editor/node_modules
 /editor/dist
 /build
+/.scratch/

@@ -8,8 +8,13 @@ use Livewire\Attributes\Computed;
 
 /**
  * Lightweight, Eloquent-agnostic Livewire 4 trait for DataTable state:
- * sorting (with allow-list validation), filter reset & active counters,
- * per-page validation, deferred selection helpers, and automatic page reset.
+ * fail-closed sorting allowlist, filter reset & active counters,
+ * per-page validation, deferred selection helpers, opt-in URL state sync,
+ * and automatic page reset.
+ *
+ * Pair explicitly with Livewire's native `WithPagination` (and optionally
+ * `WithoutUrlPagination`) when paginating; override `sortableColumns()` to
+ * enable sorting and `syncUrlState()` to opt into URL query-string sync.
  */
 trait WithDataTable
 {
@@ -47,14 +52,52 @@ trait WithDataTable
     }
 
     /**
-     * Optionally whitelist sortable column keys to guard against arbitrary sort columns.
-     * An empty list permits any non-empty column key.
+     * Whitelist sortable column keys (fail-closed by default).
+     * Override to declare every column permitted for sorting;
+     * an empty list disables sorting completely to prevent arbitrary column sorting.
      *
      * @return list<string>
      */
     protected function sortableColumns(): array
     {
         return [];
+    }
+
+    /**
+     * Opt in to syncing `$sortBy`, `$sortDirection`, and `$perPage` with the URL query string.
+     * Disabled by default so embedded tables remain URL-agnostic.
+     */
+    protected function syncUrlState(): bool
+    {
+        return false;
+    }
+
+    /**
+     * Livewire 4 trait query-string hook (merged with the component's own `queryString()`).
+     * Override to customize URL aliases (`as`), history mode, or synced keys.
+     *
+     * @return array<string, array{except?: mixed, history?: bool, keep?: bool, as?: string}>
+     */
+    public function queryStringWithDataTable(): array
+    {
+        if (! $this->syncUrlState()) {
+            return [];
+        }
+
+        return [
+            'sortBy' => ['except' => '', 'history' => false],
+            'sortDirection' => ['except' => 'asc', 'history' => false],
+            'perPage' => ['except' => $this->defaultPerPage(), 'history' => false],
+        ];
+    }
+
+    /**
+     * Paginator query parameter name passed to Livewire's `resetPage()`.
+     * Override when rendering multiple paginated tables on the same page.
+     */
+    protected function pageName(): string
+    {
+        return 'page';
     }
 
     /**
@@ -84,17 +127,14 @@ trait WithDataTable
         if ($this->perPage <= 0 || ($allowed !== [] && ! in_array($this->perPage, $allowed, true))) {
             $this->perPage = $this->defaultPerPage();
         }
+
+        $this->sanitizeSortState();
     }
 
     public function sort(string $column): void
     {
         $column = trim($column);
-        if ($column === '') {
-            return;
-        }
-
-        $allowed = $this->sortableColumns();
-        if ($allowed !== [] && ! in_array($column, $allowed, true)) {
+        if ($column === '' || ! in_array($column, $this->sortableColumns(), true)) {
             return;
         }
 
@@ -139,12 +179,19 @@ trait WithDataTable
             $allowed = $this->perPageOptions();
 
             if ($allowed !== [] && ! in_array($intValue, $allowed, true)) {
-                $this->perPage = $allowed[0];
+                $this->perPage = $this->defaultPerPage();
             } else {
                 $this->perPage = max(1, $intValue);
             }
 
             $this->selectAllMatching = false;
+            $this->resetDataTablePage();
+
+            return;
+        }
+
+        if ($rootProperty === 'sortBy' || $rootProperty === 'sortDirection') {
+            $this->sanitizeSortState();
             $this->resetDataTablePage();
 
             return;
@@ -202,12 +249,10 @@ trait WithDataTable
      */
     protected function resolveSort(string $default = 'id', string $defaultDirection = 'asc'): array
     {
-        $allowed = $this->sortableColumns();
-        $isAllowed = $this->sortBy !== ''
-            && ($allowed === [] || in_array($this->sortBy, $allowed, true));
+        $column = trim($this->sortBy);
 
-        if ($isAllowed) {
-            return [$this->sortBy, $this->sortDirection === 'desc' ? 'desc' : 'asc'];
+        if ($column !== '' && in_array($column, $this->sortableColumns(), true)) {
+            return [$column, $this->sortDirection === 'desc' ? 'desc' : 'asc'];
         }
 
         return [$default, $defaultDirection === 'desc' ? 'desc' : 'asc'];
@@ -215,13 +260,28 @@ trait WithDataTable
 
     protected function resetDataTablePage(): void
     {
-        self::invokeResetPage($this);
+        self::invokeResetPage($this, $this->pageName());
     }
 
-    private static function invokeResetPage(object $component): void
+    private function sanitizeSortState(): void
+    {
+        $column = trim($this->sortBy);
+
+        if ($column === '' || ! in_array($column, $this->sortableColumns(), true)) {
+            $this->sortBy = '';
+            $this->sortDirection = 'asc';
+
+            return;
+        }
+
+        $this->sortBy = $column;
+        $this->sortDirection = $this->sortDirection === 'desc' ? 'desc' : 'asc';
+    }
+
+    private static function invokeResetPage(object $component, string $pageName): void
     {
         if (method_exists($component, 'resetPage')) {
-            $component->resetPage();
+            $component->resetPage($pageName);
         }
     }
 

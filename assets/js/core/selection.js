@@ -74,27 +74,37 @@ export function uiSelection({
                     focusTarget: () => this.$refs.search ?? this.$refs.trigger,
                 })
                 const listEl = this.$refs.list ?? this.$root
-                cleanupObserver = observeListMutations(listEl, () => {
-                    if (destroyed) return
-                    const closed = this.open === false
-                    if (!closed || (this.selectedValues().length > 0 && !this.displayValue)) {
-                        this.syncLabels()
-                    }
-                    if (closed) {
-                        optionsDirty = true
-                    } else {
-                        this.filterOptions()
-                        optionsDirty = false
-                    }
-                    onOptionsMutated?.call(this)
-                })
-                if (typeof this.open === 'boolean') {
-                    this.$watch('open', (isOpen) => {
-                        if (destroyed || !isOpen || !optionsDirty) return
+                const startObserver = () => {
+                    if (destroyed || cleanupObserver) return
+                    cleanupObserver = observeListMutations(listEl, () => {
+                        if (destroyed) return
                         this.syncLabels()
                         this.filterOptions()
                         optionsDirty = false
+                        onOptionsMutated?.call(this)
                     })
+                }
+                const stopObserver = () => {
+                    cleanupObserver?.()
+                    cleanupObserver = null
+                }
+                if (typeof this.open === 'boolean') {
+                    if (this.open) startObserver()
+                    this.$watch('open', (isOpen) => {
+                        if (destroyed) return
+                        if (isOpen) {
+                            this.syncLabels()
+                            this.filterOptions()
+                            optionsDirty = false
+                            onOptionsMutated?.call(this)
+                            startObserver()
+                        } else {
+                            stopObserver()
+                            optionsDirty = true
+                        }
+                    })
+                } else {
+                    startObserver()
                 }
                 this.$watch('query', (term) => this.onQueryChange(term))
                 this.$watch('value', () => {

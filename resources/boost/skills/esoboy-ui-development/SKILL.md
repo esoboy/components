@@ -108,7 +108,10 @@ Alpine.plugin(ui)
 
 - **组合式组件优先**：`select`、`combobox`、`icon-select`、`radio-group`、`toggle-group`、`tabs`、`accordion`、`steps`、`timeline`、`trace`、`dropdown-menu`、`context-menu`、`menubar`、`navigation-menu`、`command`、`table`、`data-table` 等全部通过子组件插槽与 `@foreach`/`@forelse` 声明内容（不传数组 `:options` / `:columns` / `:rows`）。其中 `combobox` 候选项由 Blade 渲染、仅多选芯片由 Alpine 动态维护。
 - **DataTable（纯 Livewire 4 组合式数据表）**：
-  - 彻底放弃客户端排序/过滤，排序、搜索与分页由 Livewire 4 原生指令驱动，并可选引入 `Esoboy\Ui\Concerns\WithDataTable` Trait 管理 `$sortBy`/`$sortDirection`/`$perPage`/`$selected`、`resetFilters()` 与 `activeFilterCount`。
+  - 彻底放弃客户端排序/过滤，排序、搜索与分页由 Livewire 4 原生指令驱动，并可选引入 `Esoboy\Ui\Concerns\WithDataTable` Trait 管理 `$sortBy`/`$sortDirection`/`$perPage`/`$selected`、`resetFilters()` 与 `activeFilterCount`：
+    - **显式搭配分页**：`WithDataTable` 不内置分页 Trait，分页场景必须显式 `use Livewire\WithPagination;`（如不希望 `?page=` 进入 URL，可额外 `use Livewire\WithoutUrlPagination;`；单页多表可覆写 `pageName(): string`）。
+    - **默认拒绝排序（Fail-Closed）**：`sortableColumns()` 默认返回 `[]`（禁止任意列排序）；凡启用排序必须覆写 `sortableColumns()` 白名单，并通过 `$this->resolveSort(default: ..., defaultDirection: ...)` 安全拼接查询排序。
+    - **按需 URL 还原**：组件库默认保持 URL 无关；需要 URL 还原排序与每页条数时，覆写 `syncUrlState(): bool { return true; }`（或覆写 `queryStringWithDataTable()` 自定义别名），**无需**重声明 Trait 属性，宿主自定义筛选属性直接标注 `#[Url]` 即可。
   - 使用 `<x-ui::data-table.filters>` 承载单行融合头与可折叠高级筛选（`primary`、`collapsed` 与右侧 `<x-slot:toolbar>` 插槽，支持 `collapsible`、`default-collapsed`、`clearable`、`active-count`、`collapsed-active-count`、`variant="default|surface"`）；无筛选表格可单独使用 `<x-ui::data-table.toolbar>` + 纯客户端 `<x-ui::data-table.column-toggle>` 管理操作与列显隐（表头标记 `name="..." hideable`，支持 `persist` 本地持久化）。
   - 使用独立选择列 `<x-ui::data-table.column-select>`（点击表头全选本页）与 `<x-ui::data-table.cell-select :value="..." />`（支持 Shift 连选），搭配表格下方 sticky 悬浮胶囊操作栏 `<x-ui::data-table.selection-bar variant="default|inverted">`（内置当前选择项、全选所有与清除选择三项，其余批量操作由默认插槽提供，无插槽时不显示分隔线）。
   - 使用 `<x-ui::data-table.footer :paginator="$rows" livewire>` 组合 `<x-ui::data-table.count />`、`<x-ui::data-table.page-rows wire:model.live="perPage" />` 与 `<x-ui::data-table.pagination />`。
@@ -146,7 +149,7 @@ Alpine.plugin(ui)
 ### 时间组件、QrCode、RichText 与 Editor
 
 - **时间组件**：`time-picker` 与 `datetime-picker` 统一使用 `with-seconds`（`withSeconds`）控制秒选择。
-- **QrCode**：`<x-ui::qr-code :value="$url" level="M" size="lg" />` 基于 `bacon/bacon-qr-code` 纯服务端输出 SVG（`fill="currentColor"`，自动适配暗黑模式）。
+- **QrCode**：`<x-ui::qr-code :value="$url" level="M" size="lg" />` 基于 `endroid/qr-code` 纯服务端输出 SVG（`fill="currentColor"`，自动适配暗黑模式）。
 - **RichText 与 Editor 零内容处理职责**：
   - `<x-ui::editor>` 负责富文本/Markdown 编辑，经 `wire:model` 绑定值并事件桥接上传与媒体库（`upload-event`、`media-select-event`）。
   - `<x-ui::rich-text>` 仅提供只读排版样式壳，**不做 Markdown 转换或 HTML 清洗**；宿主应用负责自行转换并净化后再将安全 HTML 放入插槽。

@@ -9,6 +9,7 @@
 @endphp
 <div
     x-ref="panel"
+    wire:ignore.self
     popover="manual"
     x-on:pointerenter="show()"
     x-on:pointerleave="scheduleClose()"

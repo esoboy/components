@@ -66,6 +66,7 @@
 
     <div
         x-ref="panel"
+        wire:ignore.self
         popover="auto"
         data-side="bottom"
         data-align="start"

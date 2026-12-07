@@ -52,6 +52,7 @@
 
     <div
         x-ref="panel"
+        wire:ignore.self
         popover="manual"
         role="listbox"
         data-side="bottom"

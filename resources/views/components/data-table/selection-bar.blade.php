@@ -15,6 +15,7 @@
 
     $selectedPrefix = __('ui::ui.table_selected_prefix');
     $selectedSuffix = __('ui::ui.table_selected_suffix');
+    $hasSlot = \Esoboy\Ui\Support\UiAttributes::hasSlotContent($slot);
 
     $meta = \Esoboy\Ui\Support\UiAttributes::slot(
         slot: 'data-table-selection-bar',
@@ -46,46 +47,34 @@
             </div>
 
             @if ($showSelectAll)
-                @if ($resolvedSelectAllAction !== null)
-                    <button
-                        type="button"
-                        data-slot="data-table-selection-btn"
-                        data-selection-all
+                <button
+                    type="button"
+                    data-slot="data-table-selection-btn"
+                    data-selection-all
+                    @if ($resolvedSelectAllAction !== null)
                         wire:click="{{ $resolvedSelectAllAction }}"
                         @if ($resolvedTotal !== null)
                             x-bind:disabled="selected.length >= {{ $resolvedTotal }}"
                         @endif
-                    >{{ __('ui::ui.table_select_all') }}</button>
-                @else
-                    <button
-                        type="button"
-                        data-slot="data-table-selection-btn"
-                        data-selection-all
+                    @else
                         x-on:click="selectPageSelection()"
                         x-bind:disabled="allPageSelected || pageRowKeys.length === 0"
-                    >{{ __('ui::ui.table_select_all') }}</button>
-                @endif
+                    @endif
+                >{{ __('ui::ui.table_select_all') }}</button>
             @endif
 
-            @if ($resolvedClearAction !== null)
-                <button
-                    type="button"
-                    data-slot="data-table-selection-btn"
-                    data-selection-clear
-                    x-on:click="clearSelection()"
+            <button
+                type="button"
+                data-slot="data-table-selection-btn"
+                data-selection-clear
+                x-on:click="clearSelection()"
+                @if ($resolvedClearAction !== null)
                     wire:click="{{ $resolvedClearAction }}"
-                >{{ __('ui::ui.table_clear_selection') }}</button>
-            @else
-                <button
-                    type="button"
-                    data-slot="data-table-selection-btn"
-                    data-selection-clear
-                    x-on:click="clearSelection()"
-                >{{ __('ui::ui.table_clear_selection') }}</button>
-            @endif
+                @endif
+            >{{ __('ui::ui.table_clear_selection') }}</button>
         </div>
 
-        @if ($slot->isNotEmpty())
+        @if ($hasSlot)
             <span data-slot="data-table-selection-divider" aria-hidden="true"></span>
             <div data-slot="data-table-selection-actions">
                 {{ $slot }}

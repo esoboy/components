@@ -11,8 +11,8 @@ final class ComponentVariant
     /** @var list<string> Shared surface & action variant preset (Button, Badge, Bubble, Item, Alert, Toast, Toggle, etc.) */
     public const array ALL = ['default', 'secondary', 'outline', 'ghost', 'link'];
 
-    /** @var list<string> Semantic status names forbidden as variants (use `status` instead) */
-    public const array FORBIDDEN = ['destructive', 'danger', 'error', 'success', 'warning', 'info'];
+    /** @var list<string> Semantic status names and non-variant aliases forbidden as variants (use `status` instead) */
+    public const array FORBIDDEN = ['destructive', 'danger', 'error', 'success', 'warning', 'info', 'type'];
 
     /**
      * Resolve a component's semantic variant against its allowed list.

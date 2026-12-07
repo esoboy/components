@@ -3,12 +3,15 @@
 declare(strict_types=1);
 
 use Esoboy\Ui\Concerns\WithDataTable;
+use Esoboy\Ui\Support\ComponentVariant;
 use Esoboy\Ui\Support\DataMapper;
 use Esoboy\Ui\Support\UiAttributes;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\View\ComponentAttributeBag;
+use Livewire\Attributes\Computed;
 use Livewire\Component;
 use Livewire\Livewire;
+use Livewire\WithPagination;
 
 it('renders spinner with inline SVG path without loading the icon catalog', function (): void {
     $html = Blade::render('<x-ui::spinner size="sm" />');
@@ -89,6 +92,186 @@ it('preserves caller-supplied perPage in WithDataTable and avoids Livewire updat
         ->assertSet('hostUpdatedPerPageCalled', true);
 });
 
+it('fails closed on WithDataTable sorting when sortableColumns is empty and sanitizes tampered sort state', function (): void {
+    $noSortComponent = new class extends Component
+    {
+        use WithDataTable;
+
+        /** @return array{0: string, 1: 'asc'|'desc'} */
+        #[Computed]
+        public function currentSort(): array
+        {
+            return $this->resolveSort(default: 'created_at', defaultDirection: 'desc');
+        }
+
+        public function render(): string
+        {
+            return '<div data-sort="{{ $this->currentSort[0] }}:{{ $this->currentSort[1] }}"></div>';
+        }
+    };
+
+    Livewire::test($noSortComponent::class)
+        ->assertSeeHtml('data-sort="created_at:desc"')
+        ->call('sort', 'name')
+        ->assertSet('sortBy', '')
+        ->assertSet('sortDirection', 'asc')
+        ->assertSeeHtml('data-sort="created_at:desc"')
+        ->set('sortBy', 'password')
+        ->assertSet('sortBy', '')
+        ->assertSet('sortDirection', 'asc')
+        ->set('sortDirection', 'desc')
+        ->assertSet('sortDirection', 'asc')
+        ->assertSeeHtml('data-sort="created_at:desc"');
+
+    $whitelistedComponent = new class extends Component
+    {
+        use WithDataTable;
+
+        /** @return list<string> */
+        protected function sortableColumns(): array
+        {
+            return ['name', 'amount'];
+        }
+
+        public function render(): string
+        {
+            return '<div>{{ $sortBy }}:{{ $sortDirection }}</div>';
+        }
+    };
+
+    Livewire::test($whitelistedComponent::class)
+        ->set('sortBy', 'name')
+        ->assertSet('sortBy', 'name')
+        ->set('sortDirection', 'invalid')
+        ->assertSet('sortDirection', 'asc')
+        ->set('sortDirection', 'desc')
+        ->assertSet('sortDirection', 'desc')
+        ->set('sortBy', 'secret_column')
+        ->assertSet('sortBy', '')
+        ->assertSet('sortDirection', 'asc');
+});
+
+it('keeps WithDataTable URL-agnostic by default and supports opt-in syncUrlState with sanitization', function (): void {
+    $defaultComponent = new class extends Component
+    {
+        use WithDataTable;
+
+        /** @return list<string> */
+        protected function sortableColumns(): array
+        {
+            return ['name'];
+        }
+
+        public function render(): string
+        {
+            return '<div>{{ $sortBy }}:{{ $sortDirection }}:{{ $perPage }}</div>';
+        }
+    };
+
+    Livewire::withQueryParams([
+        'sortBy' => 'name',
+        'sortDirection' => 'desc',
+        'perPage' => 50,
+    ])->test($defaultComponent::class)
+        ->assertSet('sortBy', '')
+        ->assertSet('sortDirection', 'asc')
+        ->assertSet('perPage', 15);
+
+    $urlSyncedComponent = new class extends Component
+    {
+        use WithDataTable;
+
+        /** @return list<string> */
+        protected function sortableColumns(): array
+        {
+            return ['name', 'created_at'];
+        }
+
+        protected function syncUrlState(): bool
+        {
+            return true;
+        }
+
+        protected function defaultPerPage(): int
+        {
+            return 25;
+        }
+
+        public function render(): string
+        {
+            return '<div>{{ $sortBy }}:{{ $sortDirection }}:{{ $perPage }}</div>';
+        }
+    };
+
+    $instance = new $urlSyncedComponent;
+    expect($instance->queryStringWithDataTable())->toBe([
+        'sortBy' => ['except' => '', 'history' => false],
+        'sortDirection' => ['except' => 'asc', 'history' => false],
+        'perPage' => ['except' => 25, 'history' => false],
+    ]);
+
+    Livewire::withQueryParams([
+        'sortBy' => 'name',
+        'sortDirection' => 'desc',
+        'perPage' => 50,
+    ])->test($urlSyncedComponent::class)
+        ->assertSet('sortBy', 'name')
+        ->assertSet('sortDirection', 'desc')
+        ->assertSet('perPage', 50);
+
+    Livewire::withQueryParams([
+        'sortBy' => 'password',
+        'sortDirection' => 'sideways',
+        'perPage' => 9999,
+    ])->test($urlSyncedComponent::class)
+        ->assertSet('sortBy', '')
+        ->assertSet('sortDirection', 'asc')
+        ->assertSet('perPage', 25);
+});
+
+it('resets the configured pageName in WithDataTable when sorting or filtering', function (): void {
+    $component = new class extends Component
+    {
+        use WithDataTable;
+        use WithPagination;
+
+        public string $search = '';
+
+        /** @return list<string> */
+        protected function filterProperties(): array
+        {
+            return ['search'];
+        }
+
+        /** @return list<string> */
+        protected function sortableColumns(): array
+        {
+            return ['name'];
+        }
+
+        protected function pageName(): string
+        {
+            return 'usersPage';
+        }
+
+        public function render(): string
+        {
+            return '<div>{{ $this->getPage("usersPage") }}|{{ $this->getPage("page") }}</div>';
+        }
+    };
+
+    Livewire::test($component::class)
+        ->call('setPage', 3, 'usersPage')
+        ->call('setPage', 2, 'page')
+        ->assertSeeHtml('3|2')
+        ->call('sort', 'name')
+        ->assertSeeHtml('1|2')
+        ->call('setPage', 4, 'usersPage')
+        ->assertSeeHtml('4|2')
+        ->set('search', 'alice')
+        ->assertSeeHtml('1|2');
+});
+
 it('disambiguates cross-branch identical child values in DataMapper::flattenTreeByPath and Cascader', function (): void {
     $options = [
         [
@@ -123,14 +306,16 @@ it('disambiguates cross-branch identical child values in DataMapper::flattenTree
         ->toContain('2026 Q1');
 });
 
-it('detects data URI media types, supports object items, and sets lazy/preload attributes in MediaPreview', function (): void {
-    $items = [
-        (object) ['src' => 'data:video/mp4;base64,AAAA', 'alt' => 'Inline clip'],
-        (object) ['src' => 'data:audio/mpeg;base64,BBBB', 'alt' => 'Inline audio'],
-        (object) ['src' => 'https://example.com/photo.jpg', 'alt' => 'Photo'],
-    ];
-
-    $html = Blade::render('<x-ui::media-preview :items="$items" />', compact('items'));
+it('detects data URI media types and sets lazy/preload attributes in composable MediaPreview', function (): void {
+    $html = Blade::render(<<<'BLADE'
+        <x-ui::media-preview>
+            <x-ui::media-preview.content>
+                <x-ui::media-preview.item src="data:video/mp4;base64,AAAA" alt="Inline clip" />
+                <x-ui::media-preview.item src="data:audio/mpeg;base64,BBBB" alt="Inline audio" />
+                <x-ui::media-preview.item src="https://example.com/photo.jpg" alt="Photo" />
+            </x-ui::media-preview.content>
+        </x-ui::media-preview>
+    BLADE);
 
     expect($html)
         ->toContain('<video')
@@ -262,4 +447,131 @@ it('emits valid ARIA links for accordion/tabs, sibling clear buttons for pickers
         ->toContain('data-aria-label="Article body"')
         ->toContain('data-aria-labelledby="body-heading"')
         ->toContain('data-aria-errormessage="body-error"');
+});
+
+it('never leaks Livewire morph markers into textarea, code-block, empty conditional slots, or calendar selects', function (): void {
+    expect(UiAttributes::stripMorphMarkers('<!--[if BLOCK]><![endif]-->hi<!--[if ENDBLOCK]><![endif]-->'))->toBe('hi')
+        ->and(UiAttributes::hasSlotContent('<!--[if BLOCK]><![endif]-->  <!--[if ENDBLOCK]><![endif]-->'))->toBeFalse()
+        ->and(UiAttributes::hasSlotContent('<!--[if BLOCK]><![endif]-->hello<!--[if ENDBLOCK]><![endif]-->'))->toBeTrue();
+
+    $component = new class extends Component
+    {
+        public string $bio = '';
+
+        public bool $show = false;
+
+        public string $snippet = "echo 1;\necho 2;";
+
+        public function render(): string
+        {
+            return <<<'BLADE'
+            <div>
+                <div data-case="ta-model"><x-ui::textarea wire:model="bio" /></div>
+                <div data-case="ta-value"><x-ui::textarea value="PropValue" /></div>
+                <div data-case="ta-slot"><x-ui::textarea>SlotValue</x-ui::textarea></div>
+                <div data-case="ta-cond"><x-ui::textarea value="Fallback">@if($show) Conditional @endif</x-ui::textarea></div>
+                <div data-case="cb-prop"><x-ui::code-block :code="$snippet" /></div>
+                <div data-case="cb-numbered"><x-ui::code-block :code="$snippet" line-numbers /></div>
+                <div data-case="cb-slot"><x-ui::code-block>@if($show) echo "yes"; @else echo "no"; @endif</x-ui::code-block></div>
+                <div data-case="sep-cond"><x-ui::separator>@if($show) Label @endif</x-ui::separator></div>
+                <div data-case="err-cond"><x-ui::field name="email"><x-ui::field.error>@if($show) Custom @endif</x-ui::field.error></x-ui::field></div>
+                <div data-case="calendar"><x-ui::calendar /></div>
+            </div>
+            BLADE;
+        }
+    };
+
+    $test = Livewire::test($component::class);
+    $html = $test->html();
+
+    expect($html)
+        ->toMatch('/data-case="ta-model"><textarea[^>]*><\/textarea>/')
+        ->toMatch('/data-case="ta-value"><textarea[^>]*>PropValue<\/textarea>/')
+        ->toMatch('/data-case="ta-slot"><textarea[^>]*>SlotValue<\/textarea>/')
+        ->toMatch('/data-case="ta-cond"><textarea[^>]*>Fallback<\/textarea>/')
+        ->not->toMatch('/<textarea[^>]*>[^<]*<!--\[if (?:END)?BLOCK\]>/s')
+        ->toContain('<code x-ref="code" data-slot="code-block-code">echo 1;')
+        ->toContain('<code x-ref="code" data-slot="code-block-code">echo &quot;no&quot;;</code>')
+        ->not->toContain('&lt;!--[if BLOCK]')
+        ->not->toContain('&lt;!--[if ENDBLOCK]')
+        ->not->toMatch('/<code[^>]*><!--\[if (?:END)?BLOCK\]>/')
+        ->not->toMatch('/<select[^>]*><!--\[if (?:END)?BLOCK\]>/')
+        ->not->toMatch('/data-case="sep-cond"><div[^>]*data-labeled/')
+        ->not->toMatch('/data-case="err-cond">.*data-slot="field-error"/s');
+
+    $shownHtml = $test->set('show', true)->html();
+    expect($shownHtml)
+        ->toMatch('/data-case="ta-cond"><textarea[^>]*>\s*Conditional\s*<\/textarea>/')
+        ->toContain('<code x-ref="code" data-slot="code-block-code">echo &quot;yes&quot;;</code>')
+        ->toMatch('/data-case="sep-cond"><div[^>]*data-labeled/')
+        ->toMatch('/data-case="err-cond">.*data-slot="field-error"[^>]*>.*Custom/s');
+});
+
+it('avoids root-wrapping and redundant Livewire morph markers on buttons, markers, actions, and slot fallbacks', function (): void {
+    $component = new class extends Component
+    {
+        public string $href = '/docs';
+
+        public function save(int $id = 1): void {}
+
+        public function render(): string
+        {
+            return <<<'BLADE'
+            <div>
+                <div data-case="zero-markers">
+                    <x-ui::button>Save</x-ui::button>
+                    <x-ui::button wire:click="save(1)" loading>Submit</x-ui::button>
+                    <x-ui::marker :href="$href">New</x-ui::marker>
+                    <x-ui::message.action :href="$href">Link</x-ui::message.action>
+                    <x-ui::sidebar.menu-sub-button :href="$href">Sub</x-ui::sidebar.menu-sub-button>
+                    <x-ui::mentions.item value="alice" label="Alice" />
+                    <x-ui::timeline.indicator />
+                    <table><tbody><x-ui::data-table.empty :colspan="2" /></tbody></table>
+                </div>
+                <div data-case="dyn-btn"><x-ui::button :href="$href">Docs</x-ui::button></div>
+            </div>
+            BLADE;
+        }
+    };
+
+    $html = Livewire::test($component::class)->html();
+
+    preg_match('/<div data-case="zero-markers">(.*?)<\/div>\s*<div data-case="dyn-btn">(.*?)<\/div>/s', $html, $matches);
+    $zeroSection = $matches[1] ?? '';
+    $dynBtnSection = $matches[2] ?? '';
+
+    expect($zeroSection)
+        ->toContain('<button data-slot="button"')
+        ->toContain('<a data-slot="marker"')
+        ->toContain('<a data-slot="message-action"')
+        ->toContain('<a data-slot="sidebar-menu-sub-button"')
+        ->toContain('data-slot="mentions-item"')
+        ->toContain('data-slot="timeline-dot"')
+        ->toContain('data-slot="data-table-empty"')
+        ->not->toContain('<!--[if BLOCK]><![endif]-->')
+        ->not->toContain('<!--[if ENDBLOCK]><![endif]-->')
+        ->and(trim($dynBtnSection))
+        ->toStartWith('<a ')
+        ->toEndWith('</a>');
+});
+
+it('enforces domain compliance across all popover, dialog, form, and variant contracts', function (): void {
+    $viewsRoot = dirname(__DIR__, 2).'/resources/views';
+    $iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($viewsRoot));
+
+    foreach ($iterator as $file) {
+        if (! $file->isFile() || ! str_ends_with($file->getFilename(), '.blade.php')) {
+            continue;
+        }
+        $content = file_get_contents($file->getPathname()) ?: '';
+        $relative = str_replace('\\', '/', substr($file->getPathname(), strlen($viewsRoot) + 1));
+
+        if (preg_match('/<dialog\b/', $content) === 1 || preg_match('/\bpopover="(?:auto|manual)"/', $content) === 1) {
+            expect($content)->toContain('wire:ignore.self');
+        }
+
+        expect($content)->not->toMatch('/type=["\']hidden["\']/');
+    }
+
+    expect(ComponentVariant::FORBIDDEN)->toContain('type');
 });

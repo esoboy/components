@@ -133,7 +133,6 @@
         );
         background-size: 220% 100%;
         color: transparent;
-        -webkit-background-clip: text;
         background-clip: text;
         animation: ui-trace-shimmer 2s linear infinite;
     }

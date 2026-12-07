@@ -35,9 +35,6 @@
             $meta['disabled'] = true;
         }
     }
+    $tag = $isLink ? 'a' : 'button';
 @endphp
-@if ($isLink)
-    <a {{ $attributes->merge($meta) }}>{{ $slot }}</a>
-@else
-    <button {{ $attributes->merge($meta) }}>{{ $slot }}</button>
-@endif
+<{{ $tag }} {{ $attributes->merge($meta) }}>{{ $slot }}</{{ $tag }}>

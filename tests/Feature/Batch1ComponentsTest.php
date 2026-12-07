@@ -58,22 +58,21 @@ it('renders Group 1A primitives and buttons without default class attributes', f
         ->not->toContain('class=');
 });
 
-it('renders explicit button loading only when opted in for Livewire and native forms', function (): void {
+it('renders explicit button loading only when opted in for Livewire actions and submit buttons', function (): void {
     $plain = Blade::render('<x-ui::button>Save</x-ui::button>');
-    expect($plain)->not->toContain('data-slot="button-spinner"')->not->toContain('uiButtonLoading');
+    expect($plain)->not->toContain('data-slot="button-spinner"')->not->toContain('wire:loading');
 
     $wire = Blade::render('<x-ui::button wire:click="save(1)" loading>Save</x-ui::button>');
     expect($wire)
         ->toContain('wire:loading.attr="disabled"')
         ->toContain('wire:target="save"')
-        ->toContain('data-slot="button-spinner"')
-        ->not->toContain('uiButtonLoading');
+        ->toContain('data-slot="button-spinner"');
 
     $form = Blade::render('<x-ui::button type="submit" loading>Submit</x-ui::button>');
     expect($form)
-        ->toContain('x-data="uiButtonLoading"')
-        ->toContain('x-bind:aria-busy')
-        ->toContain('data-slot="button-spinner"');
+        ->toContain('wire:loading.attr="disabled"')
+        ->toContain('data-slot="button-spinner"')
+        ->not->toContain('uiButtonLoading');
 
     $static = Blade::render('<x-ui::button :loading="true">Busy</x-ui::button>');
     expect($static)
@@ -172,7 +171,7 @@ it('renders Group 1B containers, feedback, media, and pagination components', fu
         ->not->toContain('class=');
 });
 
-it('renders Pagination custom jump-to-page control in HTTP and Livewire modes', function (): void {
+it('renders Pagination custom jump-to-page control without hidden inputs or inline form submission', function (): void {
     $paginator = new LengthAwarePaginator(
         items: range(1, 10),
         total: 100,
@@ -182,24 +181,26 @@ it('renders Pagination custom jump-to-page control in HTTP and Livewire modes', 
     );
 
     app()->setLocale('cn');
-    $http = Blade::render('<x-ui::pagination :paginator="$paginator" jumpable />', ['paginator' => $paginator]);
-    expect($http)
+    $cn = Blade::render('<x-ui::pagination :paginator="$paginator" jumpable />', ['paginator' => $paginator]);
+    expect($cn)
         ->toContain('data-slot="pagination-jump"')
         ->toContain('data-jumpable')
-        ->toContain('action="/users"')
-        ->toContain('name="status" value="active"')
+        ->toContain('uiPaginationJump(')
         ->toContain('max="10"')
         ->toContain('placeholder="3"')
         ->toContain('跳至')
+        ->not->toContain('type="hidden"')
+        ->not->toContain('<form')
         ->not->toContain('class=');
 
     app()->setLocale('en');
     $live = Blade::render('<x-ui::pagination :paginator="$paginator" livewire jumpable page-name="p" />', ['paginator' => $paginator]);
     expect($live)
         ->toContain('data-slot="pagination-jump"')
-        ->toContain('$wire.gotoPage')
+        ->toContain('uiPaginationJump(')
         ->toContain('Go to')
-        ->toContain('name="p"')
+        ->toContain('\u0022pageName\u0022:\u0022p\u0022')
+        ->not->toContain('type="hidden"')
         ->not->toContain('class=');
 });
 
@@ -393,4 +394,19 @@ it('avoids duplicate IDs on unnamed fields and strips dangling aria-describedby 
         ->not->toContain('aria-describedby="ui-field-agree-description"')
         ->not->toContain('id="ui-field"')
         ->not->toContain('ui-field-plain-description');
+});
+
+it('renders Empty without border by default and enables data-border via border prop', function (): void {
+    $default = Blade::render('<x-ui::empty><x-ui::empty.title>Empty</x-ui::empty.title></x-ui::empty>');
+    $bordered = Blade::render('<x-ui::empty border><x-ui::empty.title>Empty</x-ui::empty.title></x-ui::empty>');
+
+    expect($default)
+        ->toContain('data-slot="empty"')
+        ->not->toContain('data-border')
+        ->not->toContain('class=');
+
+    expect($bordered)
+        ->toContain('data-slot="empty"')
+        ->toContain('data-border')
+        ->not->toContain('class=');
 });

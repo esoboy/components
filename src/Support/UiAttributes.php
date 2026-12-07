@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Esoboy\Ui\Support;
 
+use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\View\ComponentAttributeBag;
+use Stringable;
 
 final class UiAttributes
 {
@@ -59,6 +61,42 @@ final class UiAttributes
         }
 
         return self::resolveBool($value);
+    }
+
+    /**
+     * Strip Livewire Blade morph markers (`<!--[if BLOCK]><![endif]-->` / `<!--[if ENDBLOCK]><![endif]-->`).
+     */
+    public static function stripMorphMarkers(string $html): string
+    {
+        if (! str_contains($html, '<!--[if ')) {
+            return $html;
+        }
+
+        return str_replace(
+            ['<!--[if BLOCK]><![endif]-->', '<!--[if ENDBLOCK]><![endif]-->'],
+            '',
+            $html,
+        );
+    }
+
+    /**
+     * Determine whether a Blade slot contains meaningful content after stripping Livewire morph markers.
+     */
+    public static function hasSlotContent(mixed $slot): bool
+    {
+        if ($slot === null) {
+            return false;
+        }
+
+        if ($slot instanceof Htmlable) {
+            $html = $slot->toHtml();
+        } elseif ($slot instanceof Stringable || is_scalar($slot)) {
+            $html = (string) $slot;
+        } else {
+            return false;
+        }
+
+        return trim(self::stripMorphMarkers($html)) !== '';
     }
 
     /**

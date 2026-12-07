@@ -338,7 +338,7 @@ test('dist/ui.js registers Alpine plugin idempotently with zero external depende
         'uiEditor',
         'uiFileUpload',
         'uiAvatarImage',
-        'uiButtonLoading',
+        'uiPaginationJump',
     ])
 
     // Composite controls must unify on the `change` event (zero `ui-change`)
@@ -794,7 +794,8 @@ test('popover Blade templates avoid x-anchor and computeTopLayerPosition handles
     for (const rel of [
         'tooltip/index.blade.php',
         'hover-card/index.blade.php',
-        'media-preview.blade.php',
+        'media-preview/index.blade.php',
+        'media-preview/content.blade.php',
     ]) {
         const tpl = readFileSync(resolve(viewsDir, rel), 'utf8')
         assert.equal(

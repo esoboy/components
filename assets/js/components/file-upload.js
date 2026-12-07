@@ -290,10 +290,6 @@ export function uiFileUpload(config = {}) {
                     this._syncingInput = false
                 }
             }
-
-            this.$dispatch('ui-files-change', {
-                files: this.files.map((entry) => entry.file),
-            })
         },
 
         remove(index) {
@@ -315,10 +311,6 @@ export function uiFileUpload(config = {}) {
             } finally {
                 this._syncingInput = false
             }
-            this.$dispatch('ui-file-remove', { file: target.file, name: target.name })
-            this.$dispatch('ui-files-change', {
-                files: this.files.map((entry) => entry.file),
-            })
         },
 
         clear(dispatchChange = true) {
@@ -333,9 +325,6 @@ export function uiFileUpload(config = {}) {
                 this._syncNativeInput(dispatchChange)
             } finally {
                 this._syncingInput = false
-            }
-            if (dispatchChange) {
-                this.$dispatch('ui-files-change', { files: [] })
             }
         },
 

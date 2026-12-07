@@ -29,6 +29,19 @@ export function uiSidebar(config = {}) {
         _mediaQuery: null,
         _onMediaChange: null,
 
+        _keydownBound: false,
+
+        _syncKeydownBinding() {
+            const shouldBind = this.shortcut || this.mobileOpen
+            if (shouldBind && !this._keydownBound && this._onKeydown) {
+                window.addEventListener('keydown', this._onKeydown)
+                this._keydownBound = true
+            } else if (!shouldBind && this._keydownBound && this._onKeydown) {
+                window.removeEventListener('keydown', this._onKeydown)
+                this._keydownBound = false
+            }
+        },
+
         init() {
             this._onKeydown = (event) => {
                 if (event.defaultPrevented || isComposingEvent(event)) return
@@ -57,7 +70,8 @@ export function uiSidebar(config = {}) {
                     this.toggle()
                 }
             }
-            window.addEventListener('keydown', this._onKeydown)
+            this._syncKeydownBinding()
+            this.$watch('mobileOpen', () => this._syncKeydownBinding())
 
             if (typeof window.matchMedia === 'function') {
                 this._mediaQuery = window.matchMedia('(max-width: 767px)')
@@ -71,10 +85,11 @@ export function uiSidebar(config = {}) {
         },
 
         destroy() {
-            if (this._onKeydown) {
+            if (this._keydownBound && this._onKeydown) {
                 window.removeEventListener('keydown', this._onKeydown)
-                this._onKeydown = null
+                this._keydownBound = false
             }
+            this._onKeydown = null
             if (this._mediaQuery && this._onMediaChange) {
                 this._mediaQuery.removeEventListener?.('change', this._onMediaChange)
                 this._mediaQuery = null

@@ -9,6 +9,7 @@
 @endphp
 <div
     x-ref="panel"
+    wire:ignore.self
     popover="auto"
     role="menu"
     tabindex="-1"

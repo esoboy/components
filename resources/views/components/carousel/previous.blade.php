@@ -7,7 +7,7 @@
     :aria-label="__('ui::ui.previous_slide')"
     {{ $attributes->merge(['data-carousel-previous' => '']) }}
 >
-    @if ($slot->isEmpty())
+    @if (! \Esoboy\Ui\Support\UiAttributes::hasSlotContent($slot))
         <x-ui::icon name="chevron-left" size="sm" />
     @else
         {{ $slot }}

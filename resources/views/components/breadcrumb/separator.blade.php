@@ -1,2 +1,5 @@
 @blaze(fold: true, unsafe: ['slot'])
-<li {{ $attributes->merge(['data-slot' => 'breadcrumb-separator', 'role' => 'presentation', 'aria-hidden' => 'true']) }}>@if ($slot->isNotEmpty()){{ $slot }}@else<x-ui::icon name="chevron-right" size="xs" />@endif</li>
+@php
+    $hasSlot = \Esoboy\Ui\Support\UiAttributes::hasSlotContent($slot);
+@endphp
+<li {{ $attributes->merge(['data-slot' => 'breadcrumb-separator', 'role' => 'presentation', 'aria-hidden' => 'true']) }}>@if ($hasSlot){{ $slot }}@else<x-ui::icon name="chevron-right" size="xs" />@endif</li>

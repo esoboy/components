@@ -58,6 +58,7 @@
 
     <div
         x-ref="panel"
+        wire:ignore.self
         popover="auto"
         tabindex="-1"
         data-side="bottom"

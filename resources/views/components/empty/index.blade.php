@@ -1,2 +1,11 @@
 @blaze(fold: true)
-<div {{ $attributes->merge(['data-slot' => 'empty']) }}>{{ $slot }}</div>
+@props([
+    'border' => false,
+])
+@php
+    $hasBorder = \Esoboy\Ui\Support\UiAttributes::resolveBool($border);
+@endphp
+<div {{ $attributes->merge([
+    'data-slot' => 'empty',
+    'data-border' => $hasBorder ? true : null,
+]) }}>{{ $slot }}</div>

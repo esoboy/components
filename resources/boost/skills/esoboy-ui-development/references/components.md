@@ -287,6 +287,70 @@
 </x-ui::data-table>
 ```
 
+```php
+<?php
+
+use App\Models\User;
+use Esoboy\Ui\Concerns\WithDataTable;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Livewire\Attributes\Computed;
+use Livewire\Attributes\Url;
+use Livewire\Component;
+use Livewire\WithPagination;
+
+class UsersTable extends Component
+{
+    use WithDataTable;
+    use WithPagination; // 分页需显式混入（无需 URL 页码时可叠加 WithoutUrlPagination）
+
+    #[Url(except: '')]
+    public string $search = '';
+
+    #[Url(except: null)]
+    public ?string $status = null;
+
+    #[Url(except: null)]
+    public ?string $role = null;
+
+    /** @return list<string> */
+    protected function filterProperties(): array
+    {
+        return ['search', 'status', 'role'];
+    }
+
+    /** @return list<string> */
+    protected function collapsedFilterProperties(): array
+    {
+        return ['role'];
+    }
+
+    /** 凡启用排序必须显式声明白名单（默认 [] 为 Fail-Closed 禁止排序） */
+    protected function sortableColumns(): array
+    {
+        return ['name', 'created_at'];
+    }
+
+    /** 默认 URL 无关；覆写返回 true 即通过 Livewire queryString 同步 sortBy / sortDirection / perPage */
+    protected function syncUrlState(): bool
+    {
+        return true;
+    }
+
+    #[Computed]
+    public function users(): LengthAwarePaginator
+    {
+        [$column, $direction] = $this->resolveSort(default: 'created_at', defaultDirection: 'desc');
+
+        return User::query()
+            ->when($this->search !== '', fn ($q) => $q->where('name', 'like', "%{$this->search}%"))
+            ->when($this->status !== null, fn ($q) => $q->where('active', $this->status === 'active'))
+            ->when($this->role !== null, fn ($q) => $q->where('role', $this->role))
+            ->orderBy($column, $direction)
+            ->paginate($this->perPage);
+    }
+}
+```
+
 ## 6. 分页与展示列表
 
 ```blade

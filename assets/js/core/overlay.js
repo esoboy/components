@@ -99,6 +99,40 @@ export function uiDialog({ open = false, modal = true, dismissible = true } = {}
     let boundPanel = null
     let syncedOpen = false
     let destroyed = false
+    let managedLabelledBy = false
+    let managedDescribedBy = false
+
+    const syncDialogAria = (panel) => {
+        if (!panel) return
+        if (managedLabelledBy || !panel.hasAttribute('aria-labelledby')) {
+            const titleId = panel
+                .querySelector(
+                    '[data-slot="dialog-title"], [data-slot="alert-dialog-title"], [data-slot="drawer-title"], [data-slot="sheet-title"]',
+                )
+                ?.getAttribute('id')
+            if (titleId) {
+                panel.setAttribute('aria-labelledby', titleId)
+                managedLabelledBy = true
+            } else if (managedLabelledBy) {
+                panel.removeAttribute('aria-labelledby')
+                managedLabelledBy = false
+            }
+        }
+        if (managedDescribedBy || !panel.hasAttribute('aria-describedby')) {
+            const descId = panel
+                .querySelector(
+                    '[data-slot="dialog-description"], [data-slot="alert-dialog-description"], [data-slot="drawer-description"], [data-slot="sheet-description"]',
+                )
+                ?.getAttribute('id')
+            if (descId) {
+                panel.setAttribute('aria-describedby', descId)
+                managedDescribedBy = true
+            } else if (managedDescribedBy) {
+                panel.removeAttribute('aria-describedby')
+                managedDescribedBy = false
+            }
+        }
+    }
 
     const onPanelPointerDown = (event) => {
         backdropPointerDown = isOutsidePanel(boundPanel, event)
@@ -125,6 +159,7 @@ export function uiDialog({ open = false, modal = true, dismissible = true } = {}
             this.$nextTick(() => {
                 if (destroyed) return
                 ensureBoundPanel(this.$refs.panel)
+                syncDialogAria(this.$refs.panel)
                 this.$watch('open', (value) => this._sync(Boolean(value)))
                 if (this.open) this._sync(true)
             })
@@ -184,6 +219,7 @@ export function uiDialog({ open = false, modal = true, dismissible = true } = {}
             if (value) {
                 if (syncedOpen && panel.open) return
                 closeToken++
+                syncDialogAria(panel)
                 if (
                     !returnFocusEl &&
                     document.activeElement &&

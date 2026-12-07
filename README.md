@@ -9,7 +9,7 @@ Composable, zero-class Blade UI components for **Laravel 13**, **Livewire 4**, *
 - **Tailwind CSS v4 `@theme default` tokens** — Customize surfaces, overlays, status colors, radii, shadows, and control heights directly in your host `@theme`, with pure `@variant dark` dark mode (no `.dark` class assumption).
 - **Zero-dependency Alpine plugin (`dist/ui.js`)** — Native `<dialog>`, Popover API, Livewire 4 `x-anchor` / `x-collapse`, and lightweight step validation for `<x-ui::questionnaire>`.
 - **Livewire 4 first-class form controls** — Direct `wire:model*` / `x-modelable` binding across all controls (including `Toggle`, `ToggleGroup`, `FileUpload`, and `Editor`) with unified `change` events, scoped `<x-ui::field>` `FieldContext` inheritance, and automatic Laravel `$errors` invalid state.
-- **First-class Laravel integrations** — Direct `paginate()` / `simplePaginate()` / `cursorPaginate()` support in `Pagination` and `DataTable`, Livewire `WithFileUploads` `FileUpload`, Blade-rendered `MediaPreview`, PHP-side `Toast` (Livewire & Session flash), `bacon/bacon-qr-code` SVG `QrCode`, and on-demand standalone Tiptap `Editor` (`@assets` `data-navigate-once`).
+- **First-class Laravel integrations** — Direct `paginate()` / `simplePaginate()` / `cursorPaginate()` support in `Pagination` and `DataTable`, Livewire `WithFileUploads` `FileUpload`, Blade-rendered `MediaPreview`, PHP-side `Toast` (Livewire & Session flash), `endroid/qr-code` SVG `QrCode`, and on-demand standalone Tiptap `Editor` (`@assets` `data-navigate-once`).
 - **Laravel Boost ready** — Ships with `resources/boost/guidelines/core.blade.php` and `resources/boost/skills/esoboy-ui-development/` for AI-assisted development.
 
 ## Requirements
@@ -102,6 +102,8 @@ return redirect()->route('settings');
 ```
 
 ### DataTable & Laravel Pagination
+
+Pair `<x-ui::data-table>` with Livewire's native `WithPagination` and the optional `Esoboy\Ui\Concerns\WithDataTable` trait (`sortableColumns()` is fail-closed by default; override `syncUrlState(): bool` to opt into URL query-string sync for `sortBy`, `sortDirection`, and `perPage`):
 
 ```blade
 <x-ui::data-table wire:model="selected" persist="users-table">

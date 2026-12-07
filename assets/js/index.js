@@ -1,5 +1,4 @@
 import { registerAnchorDirective } from './core/anchor.js'
-import { uiButtonLoading } from './core/button.js'
 import { uiDialog, uiPopover } from './core/overlay.js'
 import { uiAvatarImage } from './components/avatar.js'
 import { uiCalendar } from './components/calendar.js'
@@ -20,6 +19,7 @@ import { uiMentions } from './components/mentions.js'
 import { uiMenu, uiMenubar } from './components/menu.js'
 import { uiMessageScroller } from './components/message-scroller.js'
 import { uiNumberInput } from './components/number-input.js'
+import { uiPaginationJump } from './components/pagination.js'
 import { uiQuestionnaire } from './components/questionnaire.js'
 import { uiResizable } from './components/resizable.js'
 import { uiScrollArea } from './components/scroll-area.js'
@@ -119,7 +119,7 @@ export function ui(Alpine) {
     Alpine.data('uiEditor', uiEditor)
     Alpine.data('uiFileUpload', uiFileUpload)
     Alpine.data('uiAvatarImage', uiAvatarImage)
-    Alpine.data('uiButtonLoading', uiButtonLoading)
+    Alpine.data('uiPaginationJump', uiPaginationJump)
 }
 
 export default ui

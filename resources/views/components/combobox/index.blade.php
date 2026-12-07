@@ -97,7 +97,6 @@
         <span data-slot="select-actions">
             <button
                 type="button"
-                tabindex="-1"
                 data-slot="search-clear"
                 @if ($isDisabled) disabled @endif
                 x-show="Boolean(query)"
@@ -122,6 +121,7 @@
     </div>
 
     <div
+        wire:ignore.self
         x-ref="panel"
         popover="auto"
         tabindex="-1"

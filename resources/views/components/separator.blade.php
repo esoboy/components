@@ -5,7 +5,7 @@
 ])
 @php
     $orientation = $orientation === 'vertical' ? 'vertical' : 'horizontal';
-    $hasContent = $slot->isNotEmpty();
+    $hasContent = \Esoboy\Ui\Support\UiAttributes::hasSlotContent($slot);
 @endphp
 <div
     {{ $attributes->merge([

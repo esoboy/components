@@ -170,7 +170,5 @@
         </div>
     @endif
 
-    @if ($slot->isNotEmpty())
-        {{ $slot }}
-    @endif
+    {{ $slot }}
 </div>

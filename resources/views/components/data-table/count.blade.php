@@ -10,9 +10,10 @@
 ])
 @php
     $resolvedFormat = in_array($format, ['range', 'total'], true) ? $format : 'range';
+    $hasSlot = \Esoboy\Ui\Support\UiAttributes::hasSlotContent($slot);
     $summaryText = null;
 
-    if ($slot->isEmpty()) {
+    if (! $hasSlot) {
         if ($paginator instanceof \Illuminate\Contracts\Pagination\LengthAwarePaginator) {
             $serverTotal = $paginator->total();
             if ($resolvedFormat === 'range' && $paginator->firstItem() !== null && $paginator->lastItem() !== null) {
@@ -41,12 +42,6 @@
         }
     }
 @endphp
-@if ($slot->isNotEmpty() || $summaryText !== null)
-    <div {{ $attributes->merge(['data-slot' => 'data-table-count']) }}>
-        @if ($slot->isNotEmpty())
-            {{ $slot }}
-        @else
-            {{ $summaryText }}
-        @endif
-    </div>
+@if ($hasSlot || $summaryText !== null)
+    <div {{ $attributes->merge(['data-slot' => 'data-table-count']) }}>{{ $hasSlot ? $slot : $summaryText }}</div>
 @endif

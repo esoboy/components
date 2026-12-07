@@ -32,8 +32,6 @@
     $elements = [];
     $current = 1;
     $last = 1;
-    $jumpAction = '';
-    $jumpQuery = [];
 
     if ($isLengthAware) {
         if ($onEachSide !== null && method_exists($paginator, 'onEachSide')) {
@@ -49,17 +47,14 @@
             is_array($window['last']) ? '...' : null,
             $window['last'],
         ]);
-
-        if ($jumpable) {
-            $firstUrl = $paginator->url(1);
-            $fragment = parse_url($firstUrl, PHP_URL_FRAGMENT);
-            $jumpAction = $paginator->path().(is_string($fragment) && $fragment !== '' ? '#'.$fragment : '');
-            parse_str((string) parse_url($firstUrl, PHP_URL_QUERY), $jumpQuery);
-            unset($jumpQuery[$resolvedPageName]);
-        }
     }
 
     $hasPages = $isAnyPaginator ? $paginator->hasPages() : true;
+    $summaryText = ($summary && $isLengthAware)
+        ? ($paginator->firstItem() !== null
+            ? __('ui::ui.pagination_showing', ['from' => $paginator->firstItem(), 'to' => $paginator->lastItem(), 'total' => $paginator->total()])
+            : trans_choice('ui::ui.table_total', $paginator->total(), ['count' => $paginator->total()]))
+        : null;
 @endphp
 @if (! $isAnyPaginator)
 <nav {{ $attributes->except(['wire:navigate'])->merge([
@@ -77,14 +72,8 @@
     'role' => 'navigation',
     'aria-label' => __('ui::ui.pagination'),
 ]) }}>
-    @if ($summary && $isLengthAware)
-        <p data-slot="pagination-summary">
-            @if ($paginator->firstItem() !== null)
-                {{ __('ui::ui.pagination_showing', ['from' => $paginator->firstItem(), 'to' => $paginator->lastItem(), 'total' => $paginator->total()]) }}
-            @else
-                {{ trans_choice('ui::ui.table_total', $paginator->total(), ['count' => $paginator->total()]) }}
-            @endif
-        </p>
+    @if ($summaryText !== null)
+        <p data-slot="pagination-summary">{{ $summaryText }}</p>
     @endif
 
     <x-ui::pagination.content>
@@ -187,10 +176,7 @@
             :current="$current"
             :last="$last"
             :size="$resolvedSize"
-            :livewire="(bool) $livewire"
             :page-name="$resolvedPageName"
-            :action="$jumpAction"
-            :query="$jumpQuery"
         />
     @endif
 </nav>

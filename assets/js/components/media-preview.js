@@ -18,10 +18,15 @@ export function uiMediaPreview(config = {}) {
             this.$nextTick(() => {
                 if (destroyed) return
                 this.count = this._liveCount()
+                this._syncStage()
                 this.$watch('open', (isOpen) => {
                     if (destroyed) return
-                    if (isOpen) this._bindKeydown()
-                    else this._unbindKeydown()
+                    if (isOpen) {
+                        this._syncStage()
+                        this._bindKeydown()
+                    } else {
+                        this._unbindKeydown()
+                    }
                 })
                 if (this.open) this._bindKeydown()
             })
@@ -54,6 +59,18 @@ export function uiMediaPreview(config = {}) {
             return this._mediaElements()[this.index] ?? null
         },
 
+        _syncStage() {
+            const items = this._mediaElements()
+            const transform = `scale(${this.scale}) rotate(${this.rotation}deg)`
+            items.forEach((el, idx) => {
+                const active = idx === this.index
+                el.hidden = !active
+                if (el.tagName === 'IMG') {
+                    el.style.transform = active ? transform : ''
+                }
+            })
+        },
+
         _pauseActiveMedia() {
             for (const media of this._mediaElements()) {
                 if (typeof media.pause === 'function') {
@@ -80,6 +97,7 @@ export function uiMediaPreview(config = {}) {
             const safeIdx = Number.isFinite(parsed) ? parsed : 0
             this.index = Math.max(0, Math.min(total - 1, safeIdx))
             this.resetTransform()
+            this._syncStage()
             this.show()
         },
 
@@ -134,6 +152,7 @@ export function uiMediaPreview(config = {}) {
             this._pauseActiveMedia()
             this.index = (this.index + 1) % total
             this.resetTransform()
+            this._syncStage()
         },
 
         prev() {
@@ -143,26 +162,31 @@ export function uiMediaPreview(config = {}) {
             this._pauseActiveMedia()
             this.index = (this.index - 1 + total) % total
             this.resetTransform()
+            this._syncStage()
         },
 
         zoomIn() {
             if (!this.isImage) return
             this.scale = Math.min(4, Math.round((this.scale + 0.25) * 100) / 100)
+            this._syncStage()
         },
 
         zoomOut() {
             if (!this.isImage) return
             this.scale = Math.max(0.5, Math.round((this.scale - 0.25) * 100) / 100)
+            this._syncStage()
         },
 
         rotateRight() {
             if (!this.isImage) return
             this.rotation = (this.rotation + 90) % 360
+            this._syncStage()
         },
 
         resetTransform() {
             this.scale = 1
             this.rotation = 0
+            this._syncStage()
         },
 
         destroy() {

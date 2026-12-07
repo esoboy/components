@@ -51,6 +51,7 @@
 
     <div
         x-ref="panel"
+        wire:ignore.self
         popover="auto"
         role="dialog"
         aria-label="{{ __('ui::ui.select_date') }}"
@@ -64,8 +65,6 @@
         <div data-slot="picker-body">
             @include('ui::partials.calendar-grid', ['weekStartsOn' => (int) $weekStartsOn, 'isDisabled' => $split['disabled']])
         </div>
-        @if ($slot->isNotEmpty())
-            {{ $slot }}
-        @endif
+        {{ $slot }}
     </div>
 </div>

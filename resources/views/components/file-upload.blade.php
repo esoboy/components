@@ -210,7 +210,7 @@
         <span x-text="errorMessage"></span>
     </div>
 
-    @if ($slot->isNotEmpty())
+    @if (\Esoboy\Ui\Support\UiAttributes::hasSlotContent($slot))
         <div data-slot="file-upload-existing">
             {{ $slot }}
         </div>

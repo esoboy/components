@@ -9,6 +9,7 @@
 @endphp
 <div
     x-ref="panel"
+    wire:ignore.self
     popover="auto"
     x-on:toggle="onToggle($event)"
     {{ $attributes->merge(['data-slot' => 'popover-content', ...$anchor]) }}

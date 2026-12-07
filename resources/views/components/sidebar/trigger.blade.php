@@ -3,7 +3,7 @@
     x-on:click="toggleSidebar()"
     {{ $attributes->merge(['data-slot' => 'sidebar-trigger']) }}
 >
-    @if ($slot->isEmpty())
+    @if (! \Esoboy\Ui\Support\UiAttributes::hasSlotContent($slot))
         <x-ui::button
             variant="ghost"
             size="icon-sm"

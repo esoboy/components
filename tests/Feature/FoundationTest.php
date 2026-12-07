@@ -387,8 +387,8 @@ it('handles wire:click modifiers, ignores passive wire:* directives on button lo
 
     $btnSubmitKeyed = Blade::render('<x-ui::button type="submit" wire:key="submit-1" loading>Submit</x-ui::button>');
     expect($btnSubmitKeyed)
-        ->toContain('x-data="uiButtonLoading"')
-        ->not->toContain('wire:loading.attr="disabled"');
+        ->toContain('wire:loading.attr="disabled"')
+        ->not->toContain('uiButtonLoading');
 
     $dynamicBlaze = Blade::render(<<<'BLADE'
         <x-ui::separator>{{ $empty }}</x-ui::separator>

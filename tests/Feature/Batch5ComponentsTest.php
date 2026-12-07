@@ -13,13 +13,21 @@ it('encodes valid ISO QR code SVG data across ECC levels', function (): void {
     expect($svg['size'])->toBeGreaterThanOrEqual(25)
         ->and($svg['path'])->toContain('M2 2h7v1h-7z');
 
-    foreach (['L', 'M', 'Q', 'H'] as $level) {
+    foreach (['L', 'M', 'Q', 'H', 'low', 'medium', 'quartile', 'high'] as $level) {
         $matrix = QrCode::encode(str_repeat('Laravel13+', 9), $level);
-        expect(count($matrix))->toBeGreaterThanOrEqual(29);
+        expect(count($matrix))->toBeGreaterThanOrEqual(29)
+            ->and(count($matrix[0]))->toBe(count($matrix));
     }
 
     $v7 = QrCode::encode(str_repeat('Laravel13+', 9), 'H');
     expect(count($v7))->toBeGreaterThanOrEqual(45);
+
+    $utf8 = QrCode::svgData('你好世界', 'Q', 0);
+    expect($utf8['size'])->toBe(count(QrCode::encode('你好世界', 'Q')))
+        ->and($utf8['path'])->toContain('M0 0h7v1h-7z');
+
+    $empty = QrCode::svgData('', 'M', 100);
+    expect($empty['size'])->toBe(count(QrCode::encode('', 'M')) + 16);
 });
 
 it('does not double-escape HTML entities when rendering CodeBlock default slot', function (): void {
@@ -53,8 +61,15 @@ it('renders all 15 Batch 5A components without default class attributes', functi
 
         <x-ui::qr-code value="https://esoboy.dev" level="Q" size="lg" caption="Scan me" />
 
-        <x-ui::media-preview :items="$mediaItems">
-            <x-ui::button x-on:click="openAt(0)">Open Gallery</x-ui::button>
+        <x-ui::media-preview>
+            <x-ui::media-preview.trigger :index="0">
+                <x-ui::button>Open Gallery</x-ui::button>
+            </x-ui::media-preview.trigger>
+            <x-ui::media-preview.content>
+                @foreach ($mediaItems as $mediaItem)
+                    <x-ui::media-preview.item :src="$mediaItem['src']" :alt="$mediaItem['alt'] ?? ''" />
+                @endforeach
+            </x-ui::media-preview.content>
         </x-ui::media-preview>
 
         <x-ui::attachment name="report.pdf" :file-size="204800" type="application/pdf" href="/download/report.pdf" status="info" />
