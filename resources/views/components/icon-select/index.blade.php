@@ -68,7 +68,7 @@
         x-on:keydown="onPanelKeydown($event)"
         data-slot="icon-select-content"
     >
-        @if ($searchable)
+        <?php if ($searchable): ?>
             @include('ui::partials.search-box', [
                 'variant' => 'embedded',
                 'size' => 'sm',
@@ -76,7 +76,7 @@
                 'ariaControls' => "\$id('ui-icon-select-list')",
                 'keydown' => 'onSearchKeydown($event)',
             ])
-        @endif
+        <?php endif; ?>
         <div x-ref="list" x-bind:id="$id('ui-icon-select-list')" role="listbox" data-slot="icon-select-list" x-on:pointermove="onListPointerMove($event)">{{ $slot }}</div>
         <div data-slot="select-empty" x-show="visibleCount === 0" x-cloak>{{ $emptyText ?? __('ui::ui.empty.matches') }}</div>
     </div>

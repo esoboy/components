@@ -4,10 +4,10 @@
         flex-direction: column;
         width: 100%;
         padding: 0;
-        border-radius: var(--radius-panel);
-        background-color: var(--color-popover);
-        color: var(--color-foreground);
-        box-shadow: var(--ui-surface-ring);
+        border-radius: var(--radius-xl);
+        background-color: var(--background-color-floating);
+        color: var(--text-color-default);
+        box-shadow: 0 0 0 1px var(--ring-color-default);
         overflow: hidden;
     }
 
@@ -33,9 +33,9 @@
 
     [data-slot='command-group-heading'] {
         padding: 0.375rem 0.5rem 0.25rem;
-        font-size: var(--text-control-xs);
+        font-size: var(--text-xs);
         font-weight: 500;
-        color: var(--color-muted-foreground);
+        color: var(--text-color-muted);
     }
 
     [data-slot='command-item'] {
@@ -46,10 +46,10 @@
         width: 100%;
         padding: 0.375rem 0.5rem;
         border: 0;
-        border-radius: var(--radius-control-sm);
+        border-radius: var(--radius-md);
         background: transparent;
-        color: var(--color-foreground);
-        font-size: var(--text-control);
+        color: var(--text-color-default);
+        font-size: var(--text-sm);
         line-height: 1.4;
         text-align: start;
         text-decoration: none;
@@ -57,13 +57,13 @@
         outline: none;
         user-select: none;
         transition:
-            background-color var(--duration-fast) var(--ease-ui),
-            color var(--duration-fast) var(--ease-ui);
+            background-color var(--transition-duration-fast) var(--ease-ui),
+            color var(--transition-duration-fast) var(--ease-ui);
     }
 
     [data-slot='command-item'] svg {
-        width: var(--size-icon-md);
-        height: var(--size-icon-md);
+        width: calc(var(--spacing) * 4);
+        height: calc(var(--spacing) * 4);
         flex-shrink: 0;
         pointer-events: none;
     }
@@ -71,8 +71,8 @@
     [data-slot='command-list']:not([data-has-highlight]) [data-slot='command-item']:hover,
     [data-slot='command-item'][data-highlighted],
     [data-slot='command-item']:focus-visible {
-        background-color: var(--color-fill);
-        color: var(--color-foreground);
+        background-color: var(--background-color-muted);
+        color: var(--text-color-default);
     }
 
     [data-slot='command-item'][data-hidden] {
@@ -88,13 +88,13 @@
     [data-slot='command-separator'] {
         height: 1px;
         margin: 0.25rem -0.25rem;
-        background-color: var(--color-border);
+        background-color: var(--border-color-default);
     }
 
     [data-slot='command-shortcut'] {
         margin-inline-start: auto;
-        font-size: var(--text-control-xs);
+        font-size: var(--text-xs);
         letter-spacing: 0.08em;
-        color: var(--color-muted-foreground);
+        color: var(--text-color-muted);
     }
 }

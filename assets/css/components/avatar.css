@@ -6,12 +6,12 @@
         align-items: center;
         justify-content: center;
         flex-shrink: 0;
-        width: var(--size-avatar-md);
-        height: var(--size-avatar-md);
-        border-radius: var(--radius-full);
-        background-color: var(--color-fill);
-        color: var(--color-foreground-secondary);
-        font-size: var(--text-control);
+        width: calc(var(--spacing) * 8);
+        height: calc(var(--spacing) * 8);
+        border-radius: 9999px;
+        background-color: var(--background-color-muted);
+        color: var(--text-color-secondary);
+        font-size: var(--text-sm);
         font-weight: 500;
         user-select: none;
 
@@ -25,35 +25,35 @@
         position: absolute;
         inset: 0;
         z-index: 2;
-        border-radius: var(--radius-full);
-        border: 1px solid var(--color-border);
+        border-radius: 9999px;
+        border: 1px solid var(--border-color-default);
         mix-blend-mode: var(--avatar-ring-blend);
         pointer-events: none;
     }
 
     [data-slot='avatar'][data-size='xs'] {
-        width: var(--size-avatar-xs);
-        height: var(--size-avatar-xs);
+        width: calc(var(--spacing) * 6);
+        height: calc(var(--spacing) * 6);
         font-size: 0.625rem;
     }
     [data-slot='avatar'][data-size='sm'] {
-        width: var(--size-avatar-sm);
-        height: var(--size-avatar-sm);
-        font-size: var(--text-control-xs);
+        width: calc(var(--spacing) * 7);
+        height: calc(var(--spacing) * 7);
+        font-size: var(--text-xs);
     }
     [data-slot='avatar'][data-size='lg'] {
-        width: var(--size-avatar-lg);
-        height: var(--size-avatar-lg);
-        font-size: var(--text-control);
+        width: calc(var(--spacing) * 10);
+        height: calc(var(--spacing) * 10);
+        font-size: var(--text-sm);
     }
     [data-slot='avatar'][data-size='xl'] {
-        width: var(--size-avatar-xl);
-        height: var(--size-avatar-xl);
-        font-size: var(--text-title);
+        width: calc(var(--spacing) * 12);
+        height: calc(var(--spacing) * 12);
+        font-size: var(--text-base);
     }
     [data-slot='avatar'][data-size='2xl'] {
-        width: var(--size-avatar-2xl);
-        height: var(--size-avatar-2xl);
+        width: calc(var(--spacing) * 16);
+        height: calc(var(--spacing) * 16);
         font-size: 1.25rem;
     }
 
@@ -86,8 +86,8 @@
         width: 100%;
         height: 100%;
         border-radius: inherit;
-        background-color: var(--color-fill);
-        color: var(--color-foreground-secondary);
+        background-color: var(--background-color-muted);
+        color: var(--text-color-secondary);
     }
 
     [data-slot='avatar']:has([data-slot='avatar-image'][data-loaded])
@@ -105,10 +105,10 @@
         justify-content: center;
         width: 0.625rem;
         height: 0.625rem;
-        border-radius: var(--radius-full);
-        background-color: var(--ui-status-solid, var(--color-primary));
-        color: var(--ui-status-fg, var(--color-primary-foreground));
-        box-shadow: 0 0 0 2px var(--color-background);
+        border-radius: 9999px;
+        background-color: var(--status-color, var(--color-primary));
+        color: var(--status-on, var(--color-on-primary));
+        box-shadow: 0 0 0 2px var(--background-color-canvas);
         user-select: none;
     }
 
@@ -142,7 +142,7 @@
 
     [data-slot='avatar-group'] > [data-slot='avatar'],
     [data-slot='avatar-group'] > [data-slot='avatar-group-count'] {
-        box-shadow: 0 0 0 2px var(--color-background);
+        box-shadow: 0 0 0 2px var(--background-color-canvas);
     }
 
     [data-slot='avatar-group'] > :not(:first-child) {
@@ -155,47 +155,47 @@
         flex-shrink: 0;
         align-items: center;
         justify-content: center;
-        width: var(--size-avatar-md);
-        height: var(--size-avatar-md);
-        border-radius: var(--radius-full);
-        background-color: var(--color-fill);
-        color: var(--color-foreground-secondary);
-        font-size: var(--text-control);
+        width: calc(var(--spacing) * 8);
+        height: calc(var(--spacing) * 8);
+        border-radius: 9999px;
+        background-color: var(--background-color-muted);
+        color: var(--text-color-secondary);
+        font-size: var(--text-sm);
         font-weight: 500;
     }
 
     [data-slot='avatar-group']:has([data-slot='avatar'][data-size='xs'])
         [data-slot='avatar-group-count'] {
-        width: var(--size-avatar-xs);
-        height: var(--size-avatar-xs);
+        width: calc(var(--spacing) * 6);
+        height: calc(var(--spacing) * 6);
         font-size: 0.625rem;
     }
 
     [data-slot='avatar-group']:has([data-slot='avatar'][data-size='sm'])
         [data-slot='avatar-group-count'] {
-        width: var(--size-avatar-sm);
-        height: var(--size-avatar-sm);
-        font-size: var(--text-control-xs);
+        width: calc(var(--spacing) * 7);
+        height: calc(var(--spacing) * 7);
+        font-size: var(--text-xs);
     }
 
     [data-slot='avatar-group']:has([data-slot='avatar'][data-size='lg'])
         [data-slot='avatar-group-count'] {
-        width: var(--size-avatar-lg);
-        height: var(--size-avatar-lg);
-        font-size: var(--text-control);
+        width: calc(var(--spacing) * 10);
+        height: calc(var(--spacing) * 10);
+        font-size: var(--text-sm);
     }
 
     [data-slot='avatar-group']:has([data-slot='avatar'][data-size='xl'])
         [data-slot='avatar-group-count'] {
-        width: var(--size-avatar-xl);
-        height: var(--size-avatar-xl);
-        font-size: var(--text-title);
+        width: calc(var(--spacing) * 12);
+        height: calc(var(--spacing) * 12);
+        font-size: var(--text-base);
     }
 
     [data-slot='avatar-group']:has([data-slot='avatar'][data-size='2xl'])
         [data-slot='avatar-group-count'] {
-        width: var(--size-avatar-2xl);
-        height: var(--size-avatar-2xl);
+        width: calc(var(--spacing) * 16);
+        height: calc(var(--spacing) * 16);
         font-size: 1.25rem;
     }
 }

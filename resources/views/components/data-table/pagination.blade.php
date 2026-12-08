@@ -16,7 +16,7 @@
         || $paginator instanceof \Illuminate\Contracts\Pagination\CursorPaginator;
     $hasPages = $isPaginator && $paginator->hasPages();
 @endphp
-@if ($hasPages)
+<?php if ($hasPages): ?>
     <div data-slot="data-table-pagination">
         <x-ui::pagination
             :paginator="$paginator"
@@ -30,4 +30,4 @@
             {{ $attributes }}
         />
     </div>
-@endif
+<?php endif; ?>

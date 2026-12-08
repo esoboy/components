@@ -1,7 +1,7 @@
 import { isSafeUrl, waitAnimations } from '../core/dom.js'
 
 const VALID_STATUSES = new Set(['classic', 'info', 'success', 'warning', 'danger'])
-const VALID_VARIANTS = new Set(['default', 'outline'])
+const VALID_VARIANTS = new Set(['default', 'soft', 'outline'])
 const VALID_POSITIONS = new Set([
     'top-left',
     'top-center',
@@ -543,7 +543,7 @@ export function uiToaster({
             if (active.length > 0) {
                 const frontHeight = this.heights[active[0].id] || 0
                 if (frontHeight > 0) {
-                    styles.push(`--front-height:${frontHeight}px`)
+                    styles.push(`--toast-front-height:${frontHeight}px`)
                 }
 
                 let totalHeight = 0
@@ -772,14 +772,14 @@ export function uiToaster({
             const progress = Math.min(1, Math.max(0, primary) / Math.max(120, size))
 
             if (axis === 'x') {
-                drag.el.style.setProperty('--swipe-x', `${offset * sign}px`)
-                drag.el.style.setProperty('--swipe-y', '0px')
+                drag.el.style.setProperty('--toast-swipe-x', `${offset * sign}px`)
+                drag.el.style.setProperty('--toast-swipe-y', '0px')
             } else {
-                drag.el.style.setProperty('--swipe-x', '0px')
-                drag.el.style.setProperty('--swipe-y', `${offset * sign}px`)
+                drag.el.style.setProperty('--toast-swipe-x', '0px')
+                drag.el.style.setProperty('--toast-swipe-y', `${offset * sign}px`)
             }
             drag.el.style.setProperty(
-                '--swipe-opacity',
+                '--toast-swipe-opacity',
                 String(Math.max(0.25, 1 - progress * 0.75)),
             )
         },
@@ -832,9 +832,9 @@ export function uiToaster({
             el.removeAttribute('data-swiping')
             // Commit current dragged transform with transition re-enabled before animating out/back
             void el.offsetWidth
-            el.style.removeProperty('--swipe-x')
-            el.style.removeProperty('--swipe-y')
-            el.style.removeProperty('--swipe-opacity')
+            el.style.removeProperty('--toast-swipe-x')
+            el.style.removeProperty('--toast-swipe-y')
+            el.style.removeProperty('--toast-swipe-opacity')
 
             if (shouldDismiss) {
                 this.dismiss(item.id, { swipeOut: dir })

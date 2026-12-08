@@ -41,7 +41,7 @@
     [data-slot='button-group'] > [data-slot='button'][data-size='sm'],
     [data-slot='button-group'] > [data-slot='button'][data-size='icon-xs'],
     [data-slot='button-group'] > [data-slot='button'][data-size='icon-sm'] {
-        border-radius: var(--radius-control);
+        border-radius: var(--radius-lg);
     }
 
     [data-slot='button-group'][data-orientation='vertical']
@@ -60,11 +60,11 @@
         align-items: center;
         gap: 0.5rem;
         padding-inline: 0.625rem;
-        border: 1px solid var(--color-border-strong);
-        border-radius: var(--radius-control);
-        background-color: var(--color-fill);
-        color: var(--color-foreground);
-        font-size: var(--text-control);
+        border: 1px solid var(--border-color-strong);
+        border-radius: var(--radius-lg);
+        background-color: var(--background-color-muted);
+        color: var(--text-color-default);
+        font-size: var(--text-sm);
         font-weight: 500;
         white-space: nowrap;
     }
@@ -72,14 +72,14 @@
     [data-slot='button-group-text'] svg {
         pointer-events: none;
         flex-shrink: 0;
-        width: var(--size-icon-md);
-        height: var(--size-icon-md);
+        width: calc(var(--spacing) * 4);
+        height: calc(var(--spacing) * 4);
     }
 
     [data-slot='button-group'] > [data-group-separator] {
         position: relative;
         align-self: stretch;
-        background-color: var(--color-border-strong);
+        background-color: var(--border-color-strong);
     }
 
     [data-slot='button-group'][data-orientation='horizontal'] > [data-group-separator] {

@@ -106,6 +106,10 @@ it('renders Group 1B containers, feedback, media, and pagination components', fu
             <x-ui::alert.title>Failed</x-ui::alert.title>
             <x-ui::alert.description>Something went wrong.</x-ui::alert.description>
         </x-ui::alert>
+        <x-ui::alert status="info" variant="soft">
+            <x-ui::icon name="info" />
+            <x-ui::alert.title>Notice</x-ui::alert.title>
+        </x-ui::alert>
         <x-ui::alert status="warning" variant="outline">
             <x-ui::icon name="triangle-alert" />
             <x-ui::alert.title>Expiring</x-ui::alert.title>
@@ -155,6 +159,7 @@ it('renders Group 1B containers, feedback, media, and pagination components', fu
     expect($html)
         ->toContain('data-slot="card-action"')
         ->toContain('data-slot="alert"')
+        ->toContain('data-variant="soft"')
         ->toContain('x-data="uiAvatarImage()"')
         ->toContain('data-slot="avatar-group-count"')
         ->not->toContain('alt="Empty"')

@@ -1,4 +1,5 @@
 @layer components {
+    /* Neutral default variant: status only tints the icon */
     [data-slot='alert'] {
         position: relative;
         display: grid;
@@ -7,11 +8,11 @@
         gap: 0.125rem;
         width: 100%;
         padding: 0.5rem 0.625rem;
-        border-radius: var(--radius-control);
-        border: 1px solid var(--ui-status-border, var(--color-border));
-        background-color: var(--ui-status-soft, var(--color-surface-subtle));
-        color: var(--ui-status-ink, var(--color-foreground));
-        font-size: var(--text-control);
+        border-radius: var(--radius-lg);
+        border: 1px solid var(--border-color-default);
+        background-color: var(--background-color-surface);
+        color: var(--text-color-default);
+        font-size: var(--text-sm);
         line-height: 1.45;
         text-align: start;
     }
@@ -29,18 +30,25 @@
     [data-slot='alert'] > [data-slot='icon'],
     [data-slot='alert'] > svg {
         grid-row: span 2;
-        width: var(--size-icon-md);
-        height: var(--size-icon-md);
+        width: calc(var(--spacing) * 4);
+        height: calc(var(--spacing) * 4);
         transform: translateY(0.125rem);
-        color: var(--ui-status-solid, currentColor);
+        color: var(--status-color, currentColor);
         flex-shrink: 0;
     }
 
-    /* Hollow outline variant: transparent background, status-colored border */
+    /* Soft tinted variant: status-colored soft surface, border, and text */
+    [data-slot='alert'][data-variant='soft'] {
+        border-color: var(--status-border, var(--border-color-default));
+        background-color: var(--status-soft, var(--background-color-surface-sunken));
+        color: var(--status-text, var(--text-color-default));
+    }
+
+    /* Hollow outline variant: transparent background, status-colored border, text, and icon */
     [data-slot='alert'][data-variant='outline'] {
         background-color: transparent;
-        border-color: var(--ui-status-solid, var(--color-border-strong));
-        color: var(--ui-status-ink, var(--color-foreground));
+        border-color: var(--status-color, var(--border-color-strong));
+        color: var(--status-text, var(--text-color-default));
     }
 
     [data-slot='alert-title'] {
@@ -56,14 +64,16 @@
     }
 
     [data-slot='alert-description'] {
-        font-size: var(--text-control);
-        color: var(--color-muted-foreground);
+        font-size: var(--text-sm);
+        color: var(--text-color-muted);
         text-wrap: pretty;
     }
 
-    [data-slot='alert'][data-status]:not([data-status='classic'])
+    [data-slot='alert'][data-variant='soft'][data-status]:not([data-status='classic'])
+        > [data-slot='alert-description'],
+    [data-slot='alert'][data-variant='outline'][data-status]:not([data-status='classic'])
         > [data-slot='alert-description'] {
-        color: color-mix(in oklab, var(--ui-status-ink) 88%, transparent);
+        color: color-mix(in oklab, var(--status-text) 88%, transparent);
     }
 
     [data-slot='alert-action'] {

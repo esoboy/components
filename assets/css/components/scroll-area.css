@@ -11,12 +11,12 @@
         overflow: auto;
         outline: none;
         scrollbar-width: thin;
-        scrollbar-color: var(--color-fill-strong) transparent;
-        transition: box-shadow var(--duration-fast) var(--ease-ui);
+        scrollbar-color: var(--background-color-muted-strong) transparent;
+        transition: box-shadow var(--transition-duration-fast) var(--ease-ui);
     }
 
     [data-slot='scroll-area-viewport']:focus-visible {
-        box-shadow: inset 0 0 0 2px color-mix(in oklab, var(--color-ring) 45%, transparent);
+        box-shadow: inset 0 0 0 2px color-mix(in oklab, var(--color-focus) 45%, transparent);
     }
 
     [data-slot='scroll-area'][data-orientation='vertical'] > [data-slot='scroll-area-viewport'] {
@@ -43,7 +43,7 @@
         inset-block-start: 0;
         background: linear-gradient(
             to bottom,
-            var(--scroll-area-fade-bg, var(--color-background)),
+            var(--scroll-area-fade-bg, var(--background-color-canvas)),
             transparent
         );
     }
@@ -52,7 +52,7 @@
         inset-block-end: 0;
         background: linear-gradient(
             to top,
-            var(--scroll-area-fade-bg, var(--color-background)),
+            var(--scroll-area-fade-bg, var(--background-color-canvas)),
             transparent
         );
     }
@@ -71,7 +71,7 @@
         inset-inline-start: 0;
         background: linear-gradient(
             to right,
-            var(--scroll-area-fade-bg, var(--color-background)),
+            var(--scroll-area-fade-bg, var(--background-color-canvas)),
             transparent
         );
     }
@@ -79,7 +79,7 @@
     [data-slot='scroll-area'][data-orientation='horizontal'][data-fade-left]:dir(rtl)::before {
         background: linear-gradient(
             to left,
-            var(--scroll-area-fade-bg, var(--color-background)),
+            var(--scroll-area-fade-bg, var(--background-color-canvas)),
             transparent
         );
     }
@@ -88,7 +88,7 @@
         inset-inline-end: 0;
         background: linear-gradient(
             to left,
-            var(--scroll-area-fade-bg, var(--color-background)),
+            var(--scroll-area-fade-bg, var(--background-color-canvas)),
             transparent
         );
     }
@@ -96,7 +96,7 @@
     [data-slot='scroll-area'][data-orientation='horizontal'][data-fade-right]:dir(rtl)::after {
         background: linear-gradient(
             to right,
-            var(--scroll-area-fade-bg, var(--color-background)),
+            var(--scroll-area-fade-bg, var(--background-color-canvas)),
             transparent
         );
     }

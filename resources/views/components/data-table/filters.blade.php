@@ -29,15 +29,28 @@
         allowedVariants: ['default', 'surface'],
         extra: [
             'data-collapsible' => $isCollapsible ? true : null,
+            'x-data' => $isCollapsible ? 'uiDisclosure({ open: '.($startOpen ? 'true' : 'false').' })' : null,
+            'x-bind:data-open' => $isCollapsible ? "open ? '' : null" : null,
+            'x-bind:data-closed' => $isCollapsible ? "!open ? '' : null" : null,
         ],
+    );
+    $expandCloakAttrs = \Esoboy\Ui\Support\UiAttributes::bag(['x-cloak' => $startOpen ? '' : null]);
+    $collapseCloakAttrs = \Esoboy\Ui\Support\UiAttributes::bag(['x-cloak' => ! $startOpen ? '' : null]);
+    $collapsedContainerAttrs = \Esoboy\Ui\Support\UiAttributes::bag(
+        $isCollapsible
+            ? [
+                'data-slot' => 'data-table-filters-collapsed',
+                'x-show' => 'open',
+                'x-collapse' => '',
+                'x-cloak' => ! $startOpen ? '' : null,
+            ]
+            : [
+                'data-slot' => 'data-table-filters-collapsed',
+                'data-open' => '',
+            ],
     );
 @endphp
 <div
-    @if ($isCollapsible)
-        x-data="uiDisclosure({ open: {{ $startOpen ? 'true' : 'false' }} })"
-        x-bind:data-open="open ? '' : null"
-        x-bind:data-closed="!open ? '' : null"
-    @endif
     {{ $attributes->merge([
         ...$meta,
         'role' => 'search',
@@ -50,9 +63,9 @@
                 {{ $primary ?? $slot }}
             </div>
 
-            @if ($hasControls)
+            <?php if ($hasControls): ?>
                 <div data-slot="data-table-filters-controls">
-                    @if ($isCollapsible)
+                    <?php if ($isCollapsible): ?>
                         <x-ui::button
                             type="button"
                             variant="outline"
@@ -62,19 +75,19 @@
                             x-bind:aria-expanded="String(open)"
                         >
                             <x-ui::icon name="list-filter" size="xs" />
-                            <span x-show="!open" @if ($startOpen) x-cloak @endif>{{ __('ui::ui.table_filters_expand') }}</span>
-                            <span x-show="open" @if (! $startOpen) x-cloak @endif>{{ __('ui::ui.table_filters_collapse') }}</span>
-                            @if ($resolvedCollapsedCount !== null && $resolvedCollapsedCount > 0)
-                                <span data-slot="data-table-filters-badge" x-show="!open" @if ($startOpen) x-cloak @endif>{{ $resolvedCollapsedCount }}</span>
-                            @endif
+                            <span x-show="!open" {{ $expandCloakAttrs }}>{{ __('ui::ui.table_filters_expand') }}</span>
+                            <span x-show="open" {{ $collapseCloakAttrs }}>{{ __('ui::ui.table_filters_collapse') }}</span>
+                            <?php if ($resolvedCollapsedCount !== null && $resolvedCollapsedCount > 0): ?>
+                                <span data-slot="data-table-filters-badge" x-show="!open" {{ $expandCloakAttrs }}>{{ $resolvedCollapsedCount }}</span>
+                            <?php endif; ?>
                             <span data-slot="data-table-filters-chevron" aria-hidden="true">
                                 <x-ui::icon name="chevron-down" size="xs" />
                             </span>
                         </x-ui::button>
-                    @endif
+                    <?php endif; ?>
 
-                    @if ($isClearable)
-                        @if (is_string($clearAction) && trim($clearAction) !== '')
+                    <?php if ($isClearable): ?>
+                        <?php if (is_string($clearAction) && trim($clearAction) !== ''): ?>
                             <x-ui::button
                                 type="button"
                                 variant="ghost"
@@ -86,7 +99,7 @@
                                 <x-ui::icon name="rotate-ccw" size="xs" />
                                 <span>{{ __('ui::ui.table_clear_filters') }}</span>
                             </x-ui::button>
-                        @else
+                        <?php else: ?>
                             <x-ui::button
                                 type="button"
                                 variant="ghost"
@@ -98,28 +111,28 @@
                                 <x-ui::icon name="rotate-ccw" size="xs" />
                                 <span>{{ __('ui::ui.table_clear_filters') }}</span>
                             </x-ui::button>
-                        @endif
-                    @endif
+                        <?php endif; ?>
+                    <?php endif; ?>
 
                     {{ $actions ?? '' }}
                 </div>
-            @endif
+            <?php endif; ?>
         </div>
 
-        @if ($hasToolbar)
+        <?php if ($hasToolbar): ?>
             <div data-slot="data-table-filters-toolbar">
                 {{ $toolbar }}
             </div>
-        @endif
+        <?php endif; ?>
     </div>
 
-    @if ($hasCollapsed)
-        <div data-slot="data-table-filters-collapsed"@if ($isCollapsible) x-show="open" x-collapse @if (! $startOpen) x-cloak @endif @else data-open @endif>
+    <?php if ($hasCollapsed): ?>
+        <div {{ $collapsedContainerAttrs }}>
             <div data-slot="data-table-filters-panel">
                 <div data-slot="data-table-filters-grid">
                     {{ $collapsed }}
                 </div>
             </div>
         </div>
-    @endif
+    <?php endif; ?>
 </div>

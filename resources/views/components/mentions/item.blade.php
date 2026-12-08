@@ -15,6 +15,7 @@
         'data-slot' => 'mentions-item',
         'data-value' => $strVal,
         'data-label' => $labelText,
+        'disabled' => $disabled ? true : null,
         'data-disabled' => $disabled ? '' : null,
         'aria-disabled' => $disabled ? 'true' : null,
     ], static fn (mixed $v): bool => $v !== null);
@@ -23,6 +24,5 @@
     type="button"
     role="option"
     x-on:mousedown.prevent="pick({{ $valJs }})"
-    @if ($disabled) disabled @endif
     {{ $attributes->merge($meta) }}
 >{{ $hasSlot ? $slot : ($labelText !== '' ? $labelText : $strVal) }}</button>

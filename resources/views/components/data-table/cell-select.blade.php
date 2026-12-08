@@ -18,20 +18,17 @@
             'data-column-select' => true,
             'data-selectable-key' => ! $isDisabled ? $rowVal : null,
             'data-pin' => $resolvedPin,
+            'x-on:click' => ! $isDisabled ? "if (\$event.target.tagName !== 'INPUT') toggleRow({$rowValJs}, \$event.shiftKey)" : null,
         ],
     );
+    $checkboxAttrs = \Esoboy\Ui\Support\UiAttributes::bag(['disabled' => $isDisabled]);
 @endphp
-<td
-    @if (! $isDisabled)
-        x-on:click="if ($event.target.tagName !== 'INPUT') toggleRow({{ $rowValJs }}, $event.shiftKey)"
-    @endif
-    {{ $attributes->merge($meta) }}
->
+<td {{ $attributes->merge($meta) }}>
     <input
         type="checkbox"
         data-slot="checkbox"
         data-size="sm"
-        @if ($isDisabled) disabled @endif
+        {{ $checkboxAttrs }}
         x-bind:checked="isRowSelected({{ $rowValJs }})"
         x-on:click="captureShift($event)"
         x-on:change.stop="toggleRow({{ $rowValJs }}, consumeShift())"

@@ -26,7 +26,7 @@
         inset-block-start: 1.875rem;
         inset-block-end: 0.125rem;
         width: 1px;
-        background-color: var(--color-border);
+        background-color: var(--border-color-default);
     }
 
     [data-slot='timeline-indicator'] {
@@ -37,22 +37,22 @@
         justify-content: center;
         width: 1.75rem;
         height: 1.75rem;
-        border-radius: var(--radius-full);
-        border: 1px solid var(--color-border-strong);
-        background-color: var(--color-background);
-        color: var(--color-muted-foreground);
+        border-radius: 9999px;
+        border: 1px solid var(--border-color-strong);
+        background-color: var(--background-color-canvas);
+        color: var(--text-color-muted);
     }
 
     [data-slot='timeline-dot'] {
         width: 0.5rem;
         height: 0.5rem;
-        border-radius: var(--radius-full);
+        border-radius: 9999px;
         background-color: currentColor;
     }
 
     [data-slot='timeline-item'][data-status] [data-slot='timeline-indicator'] {
-        border-color: var(--ui-status-solid);
-        color: var(--ui-status-solid);
+        border-color: var(--status-color);
+        color: var(--status-color);
     }
 
     [data-slot='timeline-content'] {
@@ -64,20 +64,20 @@
     }
 
     [data-slot='timeline-title'] {
-        font-size: var(--text-control);
+        font-size: var(--text-sm);
         font-weight: 500;
-        color: var(--color-foreground);
+        color: var(--text-color-default);
     }
 
     [data-slot='timeline-time'] {
-        font-size: var(--text-control-xs);
+        font-size: var(--text-xs);
         font-variant-numeric: tabular-nums;
-        color: var(--color-muted-foreground);
+        color: var(--text-color-muted);
     }
 
     [data-slot='timeline-description'] {
-        font-size: var(--text-control);
+        font-size: var(--text-sm);
         line-height: 1.5;
-        color: var(--color-muted-foreground);
+        color: var(--text-color-muted);
     }
 }

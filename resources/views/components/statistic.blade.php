@@ -19,35 +19,39 @@
         defaultSize: 'md',
         allowedSizes: \Esoboy\Ui\Support\ComponentSize::TYPOGRAPHY,
     );
+    $trendAttrs = \Esoboy\Ui\Support\UiAttributes::bag([
+        'data-slot' => 'statistic-trend',
+        'data-direction' => $dir,
+    ]);
 @endphp
 <div {{ $attributes->merge($meta) }}>
-    @if ($label !== null)
+    <?php if ($label !== null): ?>
         <div data-slot="statistic-label">{{ $label }}</div>
-    @endif
+    <?php endif; ?>
     <div data-slot="statistic-value">
-        @if ($prefix !== null)
+        <?php if ($prefix !== null): ?>
             <span data-slot="statistic-affix">{{ $prefix }}</span>
-        @endif
+        <?php endif; ?>
         <span>{{ $value !== null ? $value : $slot }}</span>
-        @if ($suffix !== null)
+        <?php if ($suffix !== null): ?>
             <span data-slot="statistic-affix">{{ $suffix }}</span>
-        @endif
+        <?php endif; ?>
     </div>
-    @if ($trend !== null || $description !== null)
+    <?php if ($trend !== null || $description !== null): ?>
         <div data-slot="statistic-footer">
-            @if ($trend !== null)
-                <span data-slot="statistic-trend" @if ($dir) data-direction="{{ $dir }}" @endif>
-                    @if ($dir === 'up')
+            <?php if ($trend !== null): ?>
+                <span {{ $trendAttrs }}>
+                    <?php if ($dir === 'up'): ?>
                         <x-ui::icon name="trending-up" size="xs" />
-                    @elseif ($dir === 'down')
+                    <?php elseif ($dir === 'down'): ?>
                         <x-ui::icon name="trending-down" size="xs" />
-                    @endif
+                    <?php endif; ?>
                     <span>{{ $trend }}</span>
                 </span>
-            @endif
-            @if ($description !== null)
+            <?php endif; ?>
+            <?php if ($description !== null): ?>
                 <span>{{ $description }}</span>
-            @endif
+            <?php endif; ?>
         </div>
-    @endif
+    <?php endif; ?>
 </div>

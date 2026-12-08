@@ -27,17 +27,17 @@
         display: flex;
         flex-direction: column;
         min-width: 0;
-        border-radius: var(--radius-panel);
-        background-color: var(--color-surface);
-        color: var(--color-foreground);
-        box-shadow: var(--ui-surface-ring);
+        border-radius: var(--radius-xl);
+        background-color: var(--background-color-surface);
+        color: var(--text-color-default);
+        box-shadow: 0 0 0 1px var(--ring-color-default);
         overflow: hidden;
     }
 
     [data-slot='transfer'][data-invalid] [data-slot='transfer-pane'] {
         box-shadow:
             0 0 0 1px var(--color-danger),
-            var(--ui-invalid-ring);
+            0 0 0 3px var(--ring-color-invalid);
     }
 
     [data-slot='transfer-header'] {
@@ -46,9 +46,9 @@
         justify-content: space-between;
         gap: 0.5rem;
         padding: 0.5rem 0.75rem;
-        border-block-end: 1px solid var(--color-border);
-        background-color: var(--color-surface-subtle);
-        font-size: var(--text-control);
+        border-block-end: 1px solid var(--border-color-default);
+        background-color: var(--background-color-surface-sunken);
+        font-size: var(--text-sm);
         font-weight: 500;
     }
 
@@ -60,10 +60,10 @@
     }
 
     [data-slot='transfer-count'] {
-        font-size: var(--text-control-xs);
+        font-size: var(--text-xs);
         font-weight: 400;
         font-variant-numeric: tabular-nums;
-        color: var(--color-muted-foreground);
+        color: var(--text-color-muted);
     }
 
     [data-slot='transfer-list'] {
@@ -82,14 +82,14 @@
         align-items: center;
         gap: 0.5rem;
         padding: 0.25rem 0.5rem;
-        border-radius: var(--radius-control-sm);
-        font-size: var(--text-control);
+        border-radius: var(--radius-md);
+        font-size: var(--text-sm);
         cursor: pointer;
     }
 
     [data-slot='transfer-item']:hover {
-        background-color: var(--color-fill);
-        color: var(--color-foreground);
+        background-color: var(--background-color-muted);
+        color: var(--text-color-default);
     }
 
     [data-slot='transfer-item'][data-disabled] {
@@ -99,7 +99,7 @@
 
     [data-slot='transfer'][data-size='xs'] [data-slot='transfer-header'],
     [data-slot='transfer'][data-size='xs'] [data-slot='transfer-item'] {
-        font-size: var(--text-control-xs);
+        font-size: var(--text-xs);
     }
 
     [data-slot='transfer'][data-size='xs'] [data-slot='transfer-list'] {
@@ -108,7 +108,7 @@
 
     [data-slot='transfer'][data-size='sm'] [data-slot='transfer-header'],
     [data-slot='transfer'][data-size='sm'] [data-slot='transfer-item'] {
-        font-size: var(--text-control-sm);
+        font-size: var(--text-xs);
     }
 
     [data-slot='transfer'][data-size='sm'] [data-slot='transfer-list'] {
@@ -129,7 +129,7 @@
     [data-slot='transfer-empty'] {
         padding: 1.5rem 0.5rem;
         text-align: center;
-        font-size: var(--text-control);
-        color: var(--color-muted-foreground);
+        font-size: var(--text-sm);
+        color: var(--text-color-muted);
     }
 }

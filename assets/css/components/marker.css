@@ -4,9 +4,9 @@
         align-items: center;
         gap: 0.25rem;
         padding: 0.0625rem 0.375rem;
-        border-radius: var(--radius-control-xs);
-        background-color: var(--color-fill);
-        color: var(--color-foreground);
+        border-radius: var(--radius-sm);
+        background-color: var(--background-color-muted);
+        color: var(--text-color-default);
         font-size: 0.92em;
         font-weight: 500;
         text-decoration: none;
@@ -15,41 +15,41 @@
 
     [data-slot='marker'][data-variant='outline'] {
         background-color: transparent;
-        border: 1px solid var(--color-border-strong);
+        border: 1px solid var(--border-color-strong);
     }
 
     [data-slot='marker'][data-variant='secondary'] {
-        background-color: var(--color-surface-subtle);
-        color: var(--color-foreground-secondary);
+        background-color: var(--background-color-surface-sunken);
+        color: var(--text-color-secondary);
     }
 
     [data-slot='marker'][data-status] {
-        background-color: var(--ui-status-soft);
-        color: var(--ui-status-ink);
+        background-color: var(--status-soft);
+        color: var(--status-text);
     }
 
     [data-slot='marker'][data-status][data-variant='outline'] {
         background-color: transparent;
-        border-color: var(--ui-status-border);
+        border-color: var(--status-border);
     }
 
     a[data-slot='marker'] {
         outline: none;
         transition:
-            background-color var(--duration-fast) var(--ease-ui),
-            border-color var(--duration-fast) var(--ease-ui),
-            box-shadow var(--duration-fast) var(--ease-ui);
+            background-color var(--transition-duration-fast) var(--ease-ui),
+            border-color var(--transition-duration-fast) var(--ease-ui),
+            box-shadow var(--transition-duration-fast) var(--ease-ui);
     }
 
     a[data-slot='marker']:hover {
-        background-color: var(--ui-status-soft-hover, var(--color-fill-hover));
+        background-color: var(--status-soft-hover, var(--background-color-muted-hover));
     }
 
     a[data-slot='marker'][data-variant='outline']:hover {
-        background-color: var(--ui-status-soft, var(--color-fill));
+        background-color: var(--status-soft, var(--background-color-muted));
     }
 
     a[data-slot='marker']:focus-visible {
-        box-shadow: var(--ui-focus-ring);
+        box-shadow: 0 0 0 3px var(--status-ring, var(--ring-color-focus));
     }
 }

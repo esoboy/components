@@ -1,6 +1,6 @@
 @layer components {
     [data-slot='progress'] {
-        --ui-progress-dir: 1;
+        --progress-dir: 1;
         display: flex;
         flex-direction: column;
         gap: 0.5rem;
@@ -8,7 +8,7 @@
     }
 
     [data-slot='progress']:dir(rtl) {
-        --ui-progress-dir: -1;
+        --progress-dir: -1;
     }
 
     [data-slot='progress-header'] {
@@ -16,17 +16,17 @@
         align-items: center;
         justify-content: space-between;
         gap: 0.5rem;
-        font-size: var(--text-control);
+        font-size: var(--text-sm);
     }
 
     [data-slot='progress-label'] {
         font-weight: 500;
-        color: var(--color-foreground);
+        color: var(--text-color-default);
     }
 
     [data-slot='progress-value'] {
         margin-inline-start: auto;
-        color: var(--color-muted-foreground);
+        color: var(--text-color-muted);
         font-variant-numeric: tabular-nums;
     }
 
@@ -34,8 +34,8 @@
         position: relative;
         width: 100%;
         height: 0.25rem;
-        border-radius: var(--radius-full);
-        background-color: var(--color-fill-hover);
+        border-radius: 9999px;
+        background-color: var(--background-color-muted-hover);
         overflow: hidden;
     }
 
@@ -53,8 +53,8 @@
         width: 100%;
         height: 100%;
         border-radius: inherit;
-        background-color: var(--ui-status-solid, var(--color-primary));
-        transition: transform var(--duration-normal) var(--ease-ui);
+        background-color: var(--status-color, var(--color-primary));
+        transition: transform var(--transition-duration-normal) var(--ease-ui);
     }
 
     [data-slot='progress'][data-indeterminate] [data-slot='progress-indicator'] {
@@ -64,10 +64,10 @@
 
     @keyframes ui-progress-indeterminate {
         0% {
-            transform: translateX(calc(var(--ui-progress-dir, 1) * -100%));
+            transform: translateX(calc(var(--progress-dir, 1) * -100%));
         }
         100% {
-            transform: translateX(calc(var(--ui-progress-dir, 1) * 300%));
+            transform: translateX(calc(var(--progress-dir, 1) * 300%));
         }
     }
 }

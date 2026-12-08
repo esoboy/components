@@ -555,7 +555,14 @@ test('Sidebar opens off-canvas mobile drawer on narrow viewport and closes on ba
 
     try {
         const { page } = session
+        assert.equal(await page.locator('#sb-mob-trigger').getAttribute('aria-expanded'), 'true')
+
         await page.setViewportSize({ width: 375, height: 812 })
+        await page.waitForFunction(
+            () =>
+                document.getElementById('sb-mob-trigger').getAttribute('aria-expanded') === 'false',
+        )
+
         await page.locator('#sb-mob-trigger').click()
         assert.equal(await page.locator('#sb-aside').getAttribute('data-mobile-open'), '')
         assert.equal(await page.locator('#sb-backdrop').getAttribute('data-mobile-open'), '')
@@ -565,9 +572,11 @@ test('Sidebar opens off-canvas mobile drawer on narrow viewport and closes on ba
         await page.waitForFunction(
             () => !document.getElementById('sb-aside').hasAttribute('data-mobile-open'),
         )
+        assert.equal(await page.locator('#sb-mob-trigger').getAttribute('aria-expanded'), 'false')
 
         await page.locator('#sb-mob-trigger').click()
         assert.equal(await page.locator('#sb-aside').getAttribute('data-mobile-open'), '')
+        assert.equal(await page.locator('#sb-mob-trigger').getAttribute('aria-expanded'), 'true')
         await page.evaluate(() => {
             const el = document.getElementById('sb-aside')
             return Promise.allSettled((el?.getAnimations() ?? []).map((a) => a.finished))
@@ -575,6 +584,13 @@ test('Sidebar opens off-canvas mobile drawer on narrow viewport and closes on ba
         await page.locator('#sb-backdrop').click({ position: { x: 340, y: 200 } })
         await page.waitForFunction(
             () => !document.getElementById('sb-aside').hasAttribute('data-mobile-open'),
+        )
+        assert.equal(await page.locator('#sb-mob-trigger').getAttribute('aria-expanded'), 'false')
+
+        await page.setViewportSize({ width: 1280, height: 800 })
+        await page.waitForFunction(
+            () =>
+                document.getElementById('sb-mob-trigger').getAttribute('aria-expanded') === 'true',
         )
         assert.deepEqual(session.errors, [])
     } finally {
@@ -863,6 +879,93 @@ test('P0 regressions: Sidebar mobile inset/RTL/header tooltip, Cascader ArrowRig
         await page.waitForFunction(() =>
             document.getElementById('tour-ext-card').getAttribute('style')?.includes('top:'),
         )
+
+        assert.deepEqual(session.errors, [])
+    } finally {
+        await session.close()
+    }
+})
+
+test('Tree and TreeSelect keep consistent vertical gap between parent row and child rows', async () => {
+    const nodes = JSON.stringify({
+        root: {
+            value: 'root',
+            label: 'Root',
+            parent: null,
+            children: ['c1', 'c2'],
+            disabled: false,
+        },
+        c1: { value: 'c1', label: 'Child 1', parent: 'root', children: [], disabled: false },
+        c2: { value: 'c2', label: 'Child 2', parent: 'root', children: [], disabled: false },
+        other: { value: 'other', label: 'Other', parent: null, children: [], disabled: false },
+    })
+
+    const renderList = (prefix) => `
+        <ul role="tree" data-slot="tree-list">
+            <li role="treeitem" data-node-id="root">
+                <div id="${prefix}-root" data-slot="tree-node-row">Root</div>
+                <ul role="group" data-slot="tree-children" x-show="isExpanded('root')">
+                    <li role="treeitem" data-node-id="c1">
+                        <div id="${prefix}-c1" data-slot="tree-node-row">Child 1</div>
+                    </li>
+                    <li role="treeitem" data-node-id="c2">
+                        <div id="${prefix}-c2" data-slot="tree-node-row">Child 2</div>
+                    </li>
+                </ul>
+            </li>
+            <li role="treeitem" data-node-id="other">
+                <div id="${prefix}-other" data-slot="tree-node-row">Other</div>
+            </li>
+        </ul>
+    `
+
+    const session = await harness.open({
+        body: `
+            <div x-data='uiTree({ nodes: ${nodes}, defaultExpandAll: true })' data-slot="tree">
+                ${renderList('tr-row')}
+            </div>
+
+            <div data-slot="tree-select" x-data='uiTree({ nodes: ${nodes}, popover: true, defaultExpandAll: true })'>
+                <button id="ts-gap-trigger" type="button" x-ref="trigger" x-on:click="toggle()" data-slot="picker-trigger">Open</button>
+                <div x-ref="panel" popover="auto" data-slot="tree-select-content">
+                    ${renderList('ts-row')}
+                </div>
+            </div>
+        `,
+    })
+
+    try {
+        const { page } = session
+        const measure = (prefix) =>
+            page.evaluate((p) => {
+                const root = document.getElementById(`${p}-root`).getBoundingClientRect()
+                const c1 = document.getElementById(`${p}-c1`).getBoundingClientRect()
+                const c2 = document.getElementById(`${p}-c2`).getBoundingClientRect()
+                const other = document.getElementById(`${p}-other`).getBoundingClientRect()
+                return {
+                    parentToFirstChild: Math.round((c1.top - root.bottom) * 100) / 100,
+                    childToChild: Math.round((c2.top - c1.bottom) * 100) / 100,
+                    lastChildToNextSibling: Math.round((other.top - c2.bottom) * 100) / 100,
+                }
+            }, prefix)
+
+        const treeGaps = await measure('tr-row')
+        assert.ok(
+            treeGaps.parentToFirstChild > 0,
+            `Expected positive tree gap, got ${treeGaps.parentToFirstChild}`,
+        )
+        assert.equal(treeGaps.parentToFirstChild, treeGaps.childToChild)
+        assert.equal(treeGaps.lastChildToNextSibling, treeGaps.childToChild)
+
+        await page.locator('#ts-gap-trigger').click()
+        const treeSelectGaps = await measure('ts-row')
+        assert.ok(
+            treeSelectGaps.parentToFirstChild > 0,
+            `Expected positive tree-select gap, got ${treeSelectGaps.parentToFirstChild}`,
+        )
+        assert.equal(treeSelectGaps.parentToFirstChild, treeSelectGaps.childToChild)
+        assert.equal(treeSelectGaps.lastChildToNextSibling, treeSelectGaps.childToChild)
+        assert.equal(treeSelectGaps.parentToFirstChild, treeGaps.parentToFirstChild)
 
         assert.deepEqual(session.errors, [])
     } finally {

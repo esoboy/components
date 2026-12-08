@@ -11,10 +11,13 @@
 @endphp
 <button
     type="button"
-    @if ($isDisabled) disabled @endif
     x-bind:disabled="disabled || {{ $isDisabled ? 'true' : 'false' }}"
     x-on:click="toggle({{ $valJs }})"
     x-bind:aria-pressed="String(isPressed({{ $valJs }}))"
     x-bind:data-pressed="isPressed({{ $valJs }}) ? '' : null"
-    {{ $attributes->except(['disabled'])->merge(['data-slot' => 'toggle-group-item', 'data-value' => (string) $value]) }}
+    {{ $attributes->except(['disabled'])->merge([
+        'data-slot' => 'toggle-group-item',
+        'data-value' => (string) $value,
+        'disabled' => $isDisabled ? true : null,
+    ]) }}
 >{{ $slot }}</button>

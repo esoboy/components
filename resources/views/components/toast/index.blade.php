@@ -11,7 +11,7 @@
         variant: $variant,
         status: $resolvedStatus,
         defaultVariant: 'default',
-        allowedVariants: ['default', 'outline'],
+        allowedVariants: ['default', 'soft', 'outline'],
         extra: ['role' => $role],
     );
 @endphp

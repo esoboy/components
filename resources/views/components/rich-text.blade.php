@@ -14,11 +14,11 @@
     );
 @endphp
 <div {{ $attributes->merge($meta) }}>
-    @if ($value !== null)
+    <?php if ($value !== null): ?>
         {{ \Esoboy\Ui\Support\RichText::render($value, $resolvedInputType) }}
-    @elseif ($resolvedInputType === 'markdown')
+    <?php elseif ($resolvedInputType === 'markdown'): ?>
         {{ \Esoboy\Ui\Support\RichText::renderSlot($slot) }}
-    @else
+    <?php else: ?>
         {{ $slot }}
-    @endif
+    <?php endif; ?>
 </div>

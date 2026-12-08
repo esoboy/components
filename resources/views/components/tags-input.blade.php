@@ -20,6 +20,16 @@
         'disabled' => $isDisabled,
         'required' => $isRequired,
     ]);
+    $removeAttrs = \Esoboy\Ui\Support\UiAttributes::bag(['disabled' => $isDisabled]);
+    $draftAttrs = \Esoboy\Ui\Support\UiAttributes::bag([
+        'id' => $fieldId ?: null,
+        'disabled' => $isDisabled,
+        'aria-required' => $isRequired ? 'true' : null,
+        'aria-invalid' => $isInvalid ? 'true' : null,
+        'aria-describedby' => $describedBy ?: null,
+        'aria-label' => $split['ariaLabel'] ?: null,
+        'aria-labelledby' => $split['ariaLabelledBy'] ?: null,
+    ]);
 @endphp
 <div
     x-data="uiTagsInput({{ $config }})"
@@ -33,7 +43,7 @@
             <button
                 type="button"
                 data-slot="tags-input-remove"
-                @if ($isDisabled) disabled @endif
+                {{ $removeAttrs }}
                 x-on:click.stop="remove(idx)"
                 aria-label="{{ __('ui::ui.remove') }}"
             ><x-ui::icon name="x" size="xs" /></button>
@@ -42,13 +52,7 @@
     <input
         x-ref="draft"
         type="text"
-        @if ($fieldId) id="{{ $fieldId }}" @endif
-        @if ($isDisabled) disabled @endif
-        @if ($isRequired) aria-required="true" @endif
-        @if ($isInvalid) aria-invalid="true" @endif
-        @if ($describedBy) aria-describedby="{{ $describedBy }}" @endif
-        @if ($split['ariaLabel']) aria-label="{{ $split['ariaLabel'] }}" @endif
-        @if ($split['ariaLabelledBy']) aria-labelledby="{{ $split['ariaLabelledBy'] }}" @endif
+        {{ $draftAttrs }}
         x-model="draft"
         x-on:change.stop
         x-on:keydown="onKeydown($event)"

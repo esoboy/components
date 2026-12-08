@@ -20,6 +20,7 @@
     ));
     $wrapperAttrs = $attributes->only($wrapperKeys);
     $inputAttrs = $attributes->except([...(\Esoboy\Ui\Support\UiAttributes::INTERNAL_CONTROL_ATTRS), ...$wrapperKeys]);
+    $toggleAttrs = \Esoboy\Ui\Support\UiAttributes::bag(['disabled' => $isDisabled]);
 @endphp
 <div {{ $wrapperAttrs->merge([
     'data-slot' => 'password-input',
@@ -31,7 +32,7 @@
     <button
         type="button"
         data-slot="password-input-toggle"
-        @if ($isDisabled) disabled @endif
+        {{ $toggleAttrs }}
         x-on:click="toggle()"
         x-bind:aria-pressed="String(revealed)"
         aria-label="{{ __('ui::ui.password_visibility') }}"

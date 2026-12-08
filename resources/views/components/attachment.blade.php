@@ -31,26 +31,26 @@
 @endphp
 <div {{ $attributes->merge($meta) }}>
     <div data-slot="attachment-thumb">
-        @if ($thumbnail !== null)
+        <?php if ($thumbnail !== null): ?>
             <img src="{{ $thumbnail }}" alt="{{ $name }}" />
-        @else
+        <?php else: ?>
             <x-ui::icon :name="$resolvedIcon" size="sm" />
-        @endif
+        <?php endif; ?>
     </div>
     <div data-slot="attachment-body">
         <div data-slot="attachment-name">{{ $name }}</div>
-        @if ($formattedSize !== null || $type !== null)
+        <?php if ($formattedSize !== null || $type !== null): ?>
             <div data-slot="attachment-meta">{{ implode(' · ', array_filter([$formattedSize, $type])) }}</div>
-        @endif
+        <?php endif; ?>
     </div>
-    @if ($href !== null || \Esoboy\Ui\Support\UiAttributes::hasSlotContent($slot))
+    <?php if ($href !== null || \Esoboy\Ui\Support\UiAttributes::hasSlotContent($slot)): ?>
         <div data-slot="attachment-actions">
-            @if ($href !== null)
+            <?php if ($href !== null): ?>
                 <x-ui::button variant="ghost" size="icon-xs" :href="$href" :aria-label="__('ui::ui.download')">
                     <x-ui::icon name="download" size="xs" />
                 </x-ui::button>
-            @endif
+            <?php endif; ?>
             {{ $slot }}
         </div>
-    @endif
+    <?php endif; ?>
 </div>

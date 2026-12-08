@@ -23,17 +23,18 @@ test('MediaPreview opens Blade-rendered img/video/audio in native dialog, zooms/
     const session = await harness.open({
         body: `
             <div x-data='uiMediaPreview({ count: 3 })' data-slot="media-preview">
-                <button id="mp-open" type="button" x-on:click="openAt(0)">Open</button>
+                <button id="mp-open" type="button" x-on:click="openAt(0, $el, $event)">Open</button>
                 <dialog id="mp-dialog" x-ref="panel" data-slot="media-preview-dialog"
-                    x-on:click="onBackdropClick($event)"
+                    x-on:click.stop="onBackdropClick($event)"
                     x-on:cancel="onCancel($event)"
                     x-on:close="onNativeClose()">
                     <div data-slot="media-preview-toolbar">
-                        <span id="mp-counter" x-text="count ? \`\${index + 1} / \${count}\` : ''"></span>
+                        <span id="mp-counter" data-slot="media-preview-counter" x-text="count ? \`\${index + 1} / \${count}\` : ''"></span>
                         <div data-slot="media-preview-controls">
-                            <button id="mp-zoom" type="button" data-slot="media-preview-btn" x-bind:hidden="!isImage" x-on:click="zoomIn()">Zoom</button>
-                            <button id="mp-rotate" type="button" data-slot="media-preview-btn" x-bind:hidden="!isImage" x-on:click="rotateRight()">Rotate</button>
-                            <button id="mp-next" type="button" data-slot="media-preview-btn" x-on:click="next()">Next</button>
+                            <button id="mp-zoom" type="button" data-slot="media-preview-btn" x-bind:hidden="!isImage" x-on:click.stop="zoomIn()">Zoom</button>
+                            <button id="mp-rotate" type="button" data-slot="media-preview-btn" x-bind:hidden="!isImage" x-on:click.stop="rotateRight()">Rotate</button>
+                            <button id="mp-next" type="button" data-slot="media-preview-btn" x-bind:hidden="count <= 1" x-on:click.stop="next()">Next</button>
+                            <button id="mp-close" type="button" data-slot="media-preview-btn" x-on:click.stop="close()">Close</button>
                         </div>
                     </div>
                     <div x-ref="stage" data-slot="media-preview-stage">
@@ -51,6 +52,10 @@ test('MediaPreview opens Blade-rendered img/video/audio in native dialog, zooms/
         await page.locator('#mp-open').click()
         assert.equal(await page.locator('#mp-dialog').evaluate((el) => el.open), true)
         assert.equal(await page.locator('#mp-counter').textContent(), '1 / 3')
+        assert.equal(
+            await page.locator('#mp-counter').evaluate((el) => getComputedStyle(el).color),
+            'rgb(255, 255, 255)',
+        )
         assert.equal(await page.locator('#mp-zoom').isVisible(), true)
         assert.equal(await page.locator('#mp-img-0').isVisible(), true)
         assert.equal(await page.locator('#mp-img-1').isVisible(), false)
@@ -73,6 +78,27 @@ test('MediaPreview opens Blade-rendered img/video/audio in native dialog, zooms/
         assert.equal(await page.locator('#mp-zoom').isVisible(), false)
         assert.equal(await page.locator('#mp-vid').isVisible(), true)
 
+        await page.locator('#mp-close').click()
+        await page.waitForFunction(() => !document.getElementById('mp-dialog').open)
+        const closedState = await page.evaluate(() => {
+            const dlg = document.getElementById('mp-dialog')
+            const root = dlg.closest('[data-slot="media-preview"]')
+            return {
+                alpineOpen: window.Alpine.$data(root).open,
+                hasDataOpen: dlg.hasAttribute('data-open'),
+                hasDataClosed: dlg.hasAttribute('data-closed'),
+                overflow: document.documentElement.style.overflow,
+            }
+        })
+        assert.deepEqual(closedState, {
+            alpineOpen: false,
+            hasDataOpen: false,
+            hasDataClosed: false,
+            overflow: '',
+        })
+
+        await page.locator('#mp-open').click()
+        assert.equal(await page.locator('#mp-dialog').evaluate((el) => el.open), true)
         await page.keyboard.press('Escape')
         await page.waitForFunction(() => !document.getElementById('mp-dialog').open)
         assert.deepEqual(session.errors, [])

@@ -26,25 +26,27 @@
         static fn (mixed $wd): string => '<div data-slot="calendar-weekday" role="columnheader">'.e((string) $wd).'</div>',
         $weekdays,
     )));
+    $selectDisabledAttrs = \Esoboy\Ui\Support\UiAttributes::bag(['disabled' => $calendarDisabled]);
+    $gridAttrs = \Esoboy\Ui\Support\UiAttributes::bag([
+        'role' => 'grid',
+        'id' => ! empty($gridId) ? (string) $gridId : null,
+        'aria-describedby' => ! empty($gridDescribedBy) ? (string) $gridDescribedBy : null,
+        'aria-invalid' => ! empty($gridInvalid) ? 'true' : null,
+        'aria-required' => ! empty($gridRequired) ? 'true' : null,
+        'aria-disabled' => $calendarDisabled ? 'true' : null,
+    ]);
 @endphp
 <div data-slot="calendar">
     <div data-slot="calendar-header">
         <x-ui::button variant="ghost" size="icon-xs" :disabled="$calendarDisabled" x-on:click="prevMonth()" :aria-label="__('ui::ui.previous_month')"><x-ui::icon name="chevron-left" size="sm" /></x-ui::button>
         <div data-slot="calendar-caption">
-            <select data-slot="calendar-select" x-model.number="viewYear" x-on:change.stop @if ($calendarDisabled) disabled @endif aria-label="{{ __('ui::ui.select_year') }}">{{ $yearOptionsHtml }}</select>
-            <select data-slot="calendar-select" x-model.number="viewMonth" x-on:change.stop @if ($calendarDisabled) disabled @endif aria-label="{{ __('ui::ui.select_month') }}">{{ $monthOptionsHtml }}</select>
+            <select data-slot="calendar-select" x-model.number="viewYear" x-on:change.stop {{ $selectDisabledAttrs }} aria-label="{{ __('ui::ui.select_year') }}">{{ $yearOptionsHtml }}</select>
+            <select data-slot="calendar-select" x-model.number="viewMonth" x-on:change.stop {{ $selectDisabledAttrs }} aria-label="{{ __('ui::ui.select_month') }}">{{ $monthOptionsHtml }}</select>
         </div>
         <x-ui::button variant="ghost" size="icon-xs" :disabled="$calendarDisabled" x-on:click="nextMonth()" :aria-label="__('ui::ui.next_month')"><x-ui::icon name="chevron-right" size="sm" /></x-ui::button>
     </div>
 
-    <div
-        role="grid"
-        @if (! empty($gridId)) id="{{ $gridId }}" @endif
-        @if (! empty($gridDescribedBy)) aria-describedby="{{ $gridDescribedBy }}" @endif
-        @if (! empty($gridInvalid)) aria-invalid="true" @endif
-        @if (! empty($gridRequired)) aria-required="true" @endif
-        @if ($calendarDisabled) aria-disabled="true" @endif
-    >
+    <div {{ $gridAttrs }}>
         <div data-slot="calendar-weekdays" role="row">{{ $weekdaysHtml }}</div>
 
         <div data-slot="calendar-grid" role="rowgroup">

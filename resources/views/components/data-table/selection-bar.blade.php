@@ -23,6 +23,20 @@
         defaultVariant: 'default',
         allowedVariants: ['default', 'inverted'],
     );
+    $selectAllBtnAttrs = \Esoboy\Ui\Support\UiAttributes::bag(
+        $resolvedSelectAllAction !== null
+            ? [
+                'wire:click' => $resolvedSelectAllAction,
+                'x-bind:disabled' => $resolvedTotal !== null ? "selected.length >= {$resolvedTotal}" : null,
+            ]
+            : [
+                'x-on:click' => 'selectPageSelection()',
+                'x-bind:disabled' => 'allPageSelected || pageRowKeys.length === 0',
+            ],
+    );
+    $clearBtnAttrs = \Esoboy\Ui\Support\UiAttributes::bag([
+        'wire:click' => $resolvedClearAction,
+    ]);
 @endphp
 <div
     data-slot="data-table-selection-anchor"
@@ -37,48 +51,38 @@
     >
         <div data-slot="data-table-selection-group">
             <div data-slot="data-table-selection-count">
-                @if ($selectedPrefix !== '')
+                <?php if ($selectedPrefix !== ''): ?>
                     <span>{{ $selectedPrefix }}</span>
-                @endif
+                <?php endif; ?>
                 <span data-slot="data-table-selection-badge" x-text="selected.length"></span>
-                @if ($selectedSuffix !== '')
+                <?php if ($selectedSuffix !== ''): ?>
                     <span>{{ $selectedSuffix }}</span>
-                @endif
+                <?php endif; ?>
             </div>
 
-            @if ($showSelectAll)
+            <?php if ($showSelectAll): ?>
                 <button
                     type="button"
                     data-slot="data-table-selection-btn"
                     data-selection-all
-                    @if ($resolvedSelectAllAction !== null)
-                        wire:click="{{ $resolvedSelectAllAction }}"
-                        @if ($resolvedTotal !== null)
-                            x-bind:disabled="selected.length >= {{ $resolvedTotal }}"
-                        @endif
-                    @else
-                        x-on:click="selectPageSelection()"
-                        x-bind:disabled="allPageSelected || pageRowKeys.length === 0"
-                    @endif
+                    {{ $selectAllBtnAttrs }}
                 >{{ __('ui::ui.table_select_all') }}</button>
-            @endif
+            <?php endif; ?>
 
             <button
                 type="button"
                 data-slot="data-table-selection-btn"
                 data-selection-clear
                 x-on:click="clearSelection()"
-                @if ($resolvedClearAction !== null)
-                    wire:click="{{ $resolvedClearAction }}"
-                @endif
+                {{ $clearBtnAttrs }}
             >{{ __('ui::ui.table_clear_selection') }}</button>
         </div>
 
-        @if ($hasSlot)
+        <?php if ($hasSlot): ?>
             <span data-slot="data-table-selection-divider" aria-hidden="true"></span>
             <div data-slot="data-table-selection-actions">
                 {{ $slot }}
             </div>
-        @endif
+        <?php endif; ?>
     </div>
 </div>

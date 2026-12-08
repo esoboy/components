@@ -10,6 +10,7 @@
 
 ### 1.1 Blade（DOM 渲染层）
 - **结构决策在服务端完成**：基于 PHP 数据的标签切换（如传 `href` 时渲染 `<a>` 而非 `<button>`）、条件节点（如 `loading` 指示器、清除按钮、图标槽）必须在 Blade 中直接控制 DOM 渲染，禁止先输出再靠 CSS `display: none` 或 Alpine 隐藏。
+- **禁止在组件模板 HTML 内使用 Blade 控制流指令**：组件与 partial 模板严禁在 HTML 标签内部（属性位）或 HTML 结构内部使用 `@if`、`@unless`、`@isset`、`@empty`、`@switch`、`@foreach`、`@forelse`、`@for`、`@while`、`@auth`、`@guest`、`@error` 等 Blade 控制流指令，避免 Livewire 预编译器输出 `<!--[if BLOCK]><![endif]-->` / `<!--[if ENDBLOCK]><![endif]-->` 注释破坏标签或污染组件 DOM（参见 ADR-0005）。条件属性一律在 HTML 外的 `@php` 块中通过 `$attributes->merge(...)` 或 `UiAttributes::bag(...)` 组装；组件内部的条件节点与循环结构统一使用原生 `<?php if (...): ?>` / `<?php foreach (...): ?>` 或在 `@php` 中预计算。
 - **无默认类名**：组件模板严禁输出默认 `class="..."`。统一通过 `data-slot`、正交属性（`data-variant`、`data-status`、`data-size`）与 **State Attribute** 表达结构与状态，并完整透传 `$attributes`。
 - **充分利用 `@blaze`**：无状态或纯结构原子组件标注 `@blaze(fold: true)`；依赖 `$errors`、翻译函数或 **Field Context** 的组件标注 `@blaze`。透传 `$attributes` 给下层组件的薄封装不得在不声明 `@props` 的情况下启用 `fold: true`。
 - **组合优先**：集合、选项、导航与表格类组件必须实现为 **Composable Component**（父容器 + 子组件插槽），禁止新增 `:options` / `:items` / `:columns` 等数组快捷模式（参见 ADR-0006）。

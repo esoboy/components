@@ -59,7 +59,7 @@
     );
 @endphp
 <th {{ $headerAttrs->except($mergedStyle !== null ? ['style'] : [])->merge($meta) }}>
-    @if ($isSortable)
+    <?php if ($isSortable): ?>
         <button
             type="button"
             data-slot="data-table-sort"
@@ -68,16 +68,16 @@
         >
             <span>{{ $slot }}</span>
             <span data-slot="data-table-sort-icon" aria-hidden="true">
-                @if ($sortState === 'asc')
+                <?php if ($sortState === 'asc'): ?>
                     <x-ui::icon name="arrow-up" size="xs" />
-                @elseif ($sortState === 'desc')
+                <?php elseif ($sortState === 'desc'): ?>
                     <x-ui::icon name="arrow-down" size="xs" />
-                @else
+                <?php else: ?>
                     <x-ui::icon name="arrow-up-down" size="xs" />
-                @endif
+                <?php endif; ?>
             </span>
         </button>
-    @else
+    <?php else: ?>
         {{ $slot }}
-    @endif
+    <?php endif; ?>
 </th>

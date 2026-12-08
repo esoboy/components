@@ -68,7 +68,7 @@
         x-on:keydown="onPanelKeydown($event)"
         data-slot="select-content"
     >
-        @if ($searchable)
+        <?php if ($searchable): ?>
             @include('ui::partials.search-box', [
                 'variant' => 'embedded',
                 'size' => 'sm',
@@ -76,7 +76,7 @@
                 'ariaControls' => "\$id('ui-select-list')",
                 'keydown' => 'onSearchKeydown($event)',
             ])
-        @endif
+        <?php endif; ?>
         <div
             x-ref="list"
             x-bind:id="$id('ui-select-list')"

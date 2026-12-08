@@ -6,7 +6,7 @@ Composable, zero-class Blade UI components for **Laravel 13**, **Livewire 4**, *
 
 - **Blade-first & `@blaze` ready** — Structural DOM rendered in Blade with zero internal Livewire components and zero global config files.
 - **Zero-class CSS architecture** — All component styles live in `@layer components` with zero class selectors, zero hardcoded colors outside `theme.css`, and `[data-slot]` / `data-*` state attributes, so host Tailwind utilities override cleanly without `tailwind-merge`.
-- **Tailwind CSS v4 `@theme default` tokens** — Customize surfaces, overlays, status colors, radii, shadows, and control heights directly in your host `@theme`, with pure `@variant dark` dark mode (no `.dark` class assumption).
+- **Tailwind CSS v4 `@theme default` tokens** — Pure semantic color, adaptive shadow, and motion tokens using Tailwind v4's scoped color namespaces (`--background-color-*`, `--text-color-*`, `--border-color-*`, `--ring-color-*`, `--color-*`) and native `light-dark()`, while reusing Tailwind's native `--spacing`, `--text-*`, `--radius-*`, and `--container-*` scales directly (with pure `@variant dark` + `scheme-dark` subtree support).
 - **Zero-dependency Alpine plugin (`dist/ui.js`)** — Native `<dialog>`, Popover API, Livewire 4 `x-anchor` / `x-collapse`, and lightweight step validation for `<x-ui::questionnaire>`.
 - **Livewire 4 first-class form controls** — Direct `wire:model*` / `x-modelable` binding across all controls (including `Toggle`, `ToggleGroup`, `FileUpload`, and `Editor`) with unified `change` events, scoped `<x-ui::field>` `FieldContext` inheritance, and automatic Laravel `$errors` invalid state.
 - **First-class Laravel integrations** — Direct `paginate()` / `simplePaginate()` / `cursorPaginate()` support in `Pagination` and `DataTable`, Livewire `WithFileUploads` `FileUpload`, Blade-rendered `MediaPreview`, PHP-side `Toast` (Livewire & Session flash), `endroid/qr-code` SVG `QrCode`, and on-demand standalone Tiptap `Editor` (`@assets` `data-navigate-once`).
@@ -34,17 +34,21 @@ composer require esoboy/ui
 @custom-variant dark (&:where(.dark, .dark *));
 ```
 
-Customize theme tokens directly in your host `@theme`. All 6 palettes (`primary`, `classic`, `info`, `success`, `warning`, `danger`) use the same 8-role base → derived model: overriding the base seed (and optionally `-foreground`) automatically generates `-hover`, `-active`, `-subtle`, `-subtle-hover`, `-border`, and `-text` across both light and dark modes, while any derived token can still be overridden individually:
+Customize theme tokens directly in your host `@theme`. All 6 palettes (`primary`, `classic`, `info`, `success`, `warning`, `danger`) use a 4+4 A+B hybrid model powered by native CSS `light-dark()` and `oklab` alpha compositing: overriding the base seed (with a single color or `light-dark(light, dark)`) and optionally `--color-on-*` automatically derives `-hover`, `-active`, `--background-color-*-soft`, `--background-color-*-soft-hover`, `--border-color-*-soft`, and WCAG AA calibrated `--text-color-*` across both light and dark modes (including `scheme-dark` subtrees):
 
 ```css
 @theme {
-    --color-primary: oklch(0.55 0.22 262);
-    --color-primary-foreground: #ffffff;
-    /* Optional: override a single derived role while keeping the rest auto-derived */
-    /* --color-primary-text: oklch(0.45 0.22 262); */
-    --radius-control: 0.5rem;
+    --color-primary: light-dark(oklch(0.55 0.22 262), oklch(0.68 0.18 262));
+    --color-on-primary: #ffffff;
+    /* Optional: override a single derived role or canvas color */
+    /* --background-color-canvas: light-dark(#f7f8fa, #17171a); */
+    /* --text-color-primary: light-dark(#854d0e, #fde047); */
 }
 ```
+
+Component sizes map directly to standard Tailwind CSS v4 native scales (no custom size/radius/z-index tokens to memorize):
+- **Controls (`xs` / `sm` / `md` / `lg`)**: `h-6` / `h-7` / `h-8` / `h-9`, `px-2` / `px-2.5` / `px-3` / `px-3.5`, `text-xs` (`xs`/`sm`) / `text-sm` (`md`/`lg`), `rounded-md` (`xs`/`sm`) / `rounded-lg` (`md`/`lg`), icons `size-3` / `size-3.5` / `size-4` / `size-4`.
+- **Surfaces & Dialogs**: cards/dialogs use `rounded-xl`; dialog sizes `xs..2xl` map to `max-w-xs` / `max-w-sm` / `max-w-md` / `max-w-xl` / `max-w-3xl` / `max-w-5xl`.
 
 ### 2. Register Alpine Plugin (`resources/js/app.js`)
 

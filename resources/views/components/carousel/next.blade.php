@@ -7,9 +7,9 @@
     :aria-label="__('ui::ui.next_slide')"
     {{ $attributes->merge(['data-carousel-next' => '']) }}
 >
-    @if (! \Esoboy\Ui\Support\UiAttributes::hasSlotContent($slot))
+    <?php if (! \Esoboy\Ui\Support\UiAttributes::hasSlotContent($slot)): ?>
         <x-ui::icon name="chevron-right" size="sm" />
-    @else
+    <?php else: ?>
         {{ $slot }}
-    @endif
+    <?php endif; ?>
 </x-ui::button>

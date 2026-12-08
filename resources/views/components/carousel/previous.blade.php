@@ -7,9 +7,9 @@
     :aria-label="__('ui::ui.previous_slide')"
     {{ $attributes->merge(['data-carousel-previous' => '']) }}
 >
-    @if (! \Esoboy\Ui\Support\UiAttributes::hasSlotContent($slot))
+    <?php if (! \Esoboy\Ui\Support\UiAttributes::hasSlotContent($slot)): ?>
         <x-ui::icon name="chevron-left" size="sm" />
-    @else
+    <?php else: ?>
         {{ $slot }}
-    @endif
+    <?php endif; ?>
 </x-ui::button>

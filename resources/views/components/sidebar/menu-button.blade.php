@@ -26,13 +26,13 @@
         ],
     );
 @endphp
-@if (is_string($tooltip) && $tooltip !== '')
+<?php if (is_string($tooltip) && $tooltip !== ''): ?>
     <x-ui::tooltip>
         <x-ui::tooltip.trigger>
             <{{ $tag }} {{ $attributes->except(['disabled'])->merge($meta) }}>{{ $slot }}</{{ $tag }}>
         </x-ui::tooltip.trigger>
         <x-ui::tooltip.content side="right">{{ $tooltip }}</x-ui::tooltip.content>
     </x-ui::tooltip>
-@else
+<?php else: ?>
     <{{ $tag }} {{ $attributes->except(['disabled'])->merge($meta) }}>{{ $slot }}</{{ $tag }}>
-@endif
+<?php endif; ?>

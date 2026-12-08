@@ -34,39 +34,39 @@
         extra: ['data-state' => $stateValue],
     );
 @endphp
-@if ($hasBody)
+<?php if ($hasBody): ?>
     <x-ui::collapsible :open="$open" {{ $attributes->merge($meta) }}>
         <x-ui::trace.collapsible-trigger>
             <x-ui::trace.line :status="$statusValue" :state="$stateValue">
                 <x-ui::trace.icon>
-                    @if ($stateValue === 'running' && ! $icon)
+                    <?php if ($stateValue === 'running' && ! $icon): ?>
                         <x-ui::spinner size="sm" decorative />
-                    @else
+                    <?php else: ?>
                         <x-ui::icon :name="$resolvedIcon" size="md" />
-                    @endif
+                    <?php endif; ?>
                 </x-ui::trace.icon>
                 <x-ui::trace.title>{{ $title }}</x-ui::trace.title>
-                @if ($metaText !== null && $metaText !== '')
+                <?php if ($metaText !== null && $metaText !== ''): ?>
                     <x-ui::trace.description>{{ $metaText }}</x-ui::trace.description>
-                @endif
+                <?php endif; ?>
             </x-ui::trace.line>
         </x-ui::trace.collapsible-trigger>
         <x-ui::trace.collapsible-content>{{ $slot }}</x-ui::trace.collapsible-content>
     </x-ui::collapsible>
-@else
+<?php else: ?>
     <div {{ $attributes->merge($meta) }}>
         <x-ui::trace.line :status="$statusValue" :state="$stateValue">
             <x-ui::trace.icon>
-                @if ($stateValue === 'running' && ! $icon)
+                <?php if ($stateValue === 'running' && ! $icon): ?>
                     <x-ui::spinner size="sm" decorative />
-                @else
+                <?php else: ?>
                     <x-ui::icon :name="$resolvedIcon" size="md" />
-                @endif
+                <?php endif; ?>
             </x-ui::trace.icon>
             <x-ui::trace.title>{{ $title }}</x-ui::trace.title>
-            @if ($metaText !== null && $metaText !== '')
+            <?php if ($metaText !== null && $metaText !== ''): ?>
                 <x-ui::trace.description>{{ $metaText }}</x-ui::trace.description>
-            @endif
+            <?php endif; ?>
         </x-ui::trace.line>
     </div>
-@endif
+<?php endif; ?>

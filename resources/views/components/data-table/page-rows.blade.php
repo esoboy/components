@@ -38,9 +38,9 @@
     $suffixUnit = $unit ?? __('ui::ui.table_per_page_unit');
 @endphp
 <div data-slot="data-table-page-rows">
-    @if ($prefixLabel !== '')
+    <?php if ($prefixLabel !== ''): ?>
         <span data-slot="data-table-page-rows-label">{{ $prefixLabel }}</span>
-    @endif
+    <?php endif; ?>
     <x-ui::select
         :size="$selectSize"
         :value="$resolvedValue"
@@ -48,11 +48,11 @@
         aria-label="{{ __('ui::ui.table_per_page_aria') }}"
         {{ $attributes }}
     >
-        @foreach ($normalizedOptions as $opt)
+        <?php foreach ($normalizedOptions as $opt): ?>
             <x-ui::select.option :value="$opt">{{ $opt }}</x-ui::select.option>
-        @endforeach
+        <?php endforeach; ?>
     </x-ui::select>
-    @if ($suffixUnit !== '')
+    <?php if ($suffixUnit !== ''): ?>
         <span data-slot="data-table-page-rows-unit">{{ $suffixUnit }}</span>
-    @endif
+    <?php endif; ?>
 </div>

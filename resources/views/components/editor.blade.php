@@ -122,41 +122,44 @@
         'hasUploadListener' => $hasUploadListener,
         'hasMediaListener' => $hasMediaListener,
     ]);
+    $editorAttrs = \Esoboy\Ui\Support\UiAttributes::bag([
+        'id' => is_string($fieldId) && $fieldId !== '' ? $fieldId : null,
+        'lang' => is_string($explicitLang) && $explicitLang !== '' ? $explicitLang : null,
+        'input-type' => $resolvedInputType,
+        'output-type' => $resolvedOutputType,
+        'toolbar-preset' => $resolvedPreset,
+        'toolbar-collapsed' => $resolvedToolbarCollapsed,
+        'upload-pasted' => $resolvedUploadPasted ? 'true' : 'false',
+        'upload-remote-images' => $resolvedUploadRemote ? 'true' : 'false',
+        'initial-value' => (string) ($value ?? ''),
+        'placeholder' => is_string($placeholder) && $placeholder !== '' ? $placeholder : null,
+        'max-height' => is_string($resolvedMaxHeight) && $resolvedMaxHeight !== '' ? $resolvedMaxHeight : null,
+        'min-height' => is_string($resolvedMinHeight) && $resolvedMinHeight !== '' ? $resolvedMinHeight : null,
+        'maxlength' => $resolvedMaxLength,
+        'aria-label' => is_string($explicitAriaLabel) && $explicitAriaLabel !== '' ? $explicitAriaLabel : null,
+        'aria-labelledby' => is_string($labelledBy) && $labelledBy !== '' ? $labelledBy : null,
+        'aria-describedby' => is_string($describedBy) && $describedBy !== '' ? $describedBy : null,
+        'aria-errormessage' => is_string($errorMessageId) && $errorMessageId !== '' ? $errorMessageId : null,
+        'aria-invalid' => $isInvalid ? 'true' : null,
+        'disabled' => $isDisabled,
+        'readonly' => $resolvedReadonly,
+        'aria-required' => $isRequired ? 'true' : null,
+    ]);
 @endphp
 <div
     x-data="uiEditor({{ $config }})"
     x-modelable="value"
     {{ $attributes->except([...$split['rootExcept'], 'lang', 'readonly', 'aria-label', 'aria-labelledby', 'aria-errormessage'])->merge($split['root']) }}
 >
-    @isset($toolbar)
+    <?php if (isset($toolbar)): ?>
         <div data-slot="editor-external-toolbar">{{ $toolbar }}</div>
-    @endisset
+    <?php endif; ?>
 
     <div data-slot="editor-host" wire:ignore>
         <esoboy-editor
             x-ref="editor"
             x-on:change.stop
-            @if (is_string($fieldId) && $fieldId !== '') id="{{ $fieldId }}" @endif
-            @if (is_string($explicitLang) && $explicitLang !== '') lang="{{ $explicitLang }}" @endif
-            input-type="{{ $resolvedInputType }}"
-            output-type="{{ $resolvedOutputType }}"
-            toolbar-preset="{{ $resolvedPreset }}"
-            @if ($resolvedToolbarCollapsed !== null) toolbar-collapsed="{{ $resolvedToolbarCollapsed }}" @endif
-            upload-pasted="{{ $resolvedUploadPasted ? 'true' : 'false' }}"
-            upload-remote-images="{{ $resolvedUploadRemote ? 'true' : 'false' }}"
-            initial-value="{{ (string) ($value ?? '') }}"
-            @if (is_string($placeholder) && $placeholder !== '') placeholder="{{ $placeholder }}" @endif
-            @if (is_string($resolvedMaxHeight) && $resolvedMaxHeight !== '') max-height="{{ $resolvedMaxHeight }}" @endif
-            @if (is_string($resolvedMinHeight) && $resolvedMinHeight !== '') min-height="{{ $resolvedMinHeight }}" @endif
-            @if ($resolvedMaxLength !== null) maxlength="{{ $resolvedMaxLength }}" @endif
-            @if (is_string($explicitAriaLabel) && $explicitAriaLabel !== '') aria-label="{{ $explicitAriaLabel }}" @endif
-            @if (is_string($labelledBy) && $labelledBy !== '') aria-labelledby="{{ $labelledBy }}" @endif
-            @if (is_string($describedBy) && $describedBy !== '') aria-describedby="{{ $describedBy }}" @endif
-            @if (is_string($errorMessageId) && $errorMessageId !== '') aria-errormessage="{{ $errorMessageId }}" @endif
-            @if ($isInvalid) aria-invalid="true" @endif
-            @if ($isDisabled) disabled @endif
-            @if ($resolvedReadonly) readonly @endif
-            @if ($isRequired) aria-required="true" @endif
+            {{ $editorAttrs }}
         ></esoboy-editor>
     </div>
 

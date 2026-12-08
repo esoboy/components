@@ -16,11 +16,11 @@
         flex: 1 1 auto;
         min-width: 0;
         min-height: 0;
-        border-radius: var(--radius-panel);
+        border-radius: var(--radius-xl);
     }
 
     [data-slot='editor'][data-invalid] [data-slot='editor-host'] {
-        box-shadow: var(--ui-invalid-ring);
+        box-shadow: 0 0 0 3px var(--ring-color-invalid);
     }
 
     [data-slot='editor'][data-disabled] [data-slot='editor-host'] {

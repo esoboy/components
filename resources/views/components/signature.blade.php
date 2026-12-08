@@ -37,6 +37,14 @@
         'disabled' => $isDisabled,
         'required' => $isRequired,
     ]);
+    $padAttrs = \Esoboy\Ui\Support\UiAttributes::bag([
+        ...($split['ariaLabelledBy']
+            ? ['aria-labelledby' => $split['ariaLabelledBy']]
+            : ['aria-label' => $split['ariaLabel'] ?? __('ui::ui.signature')]),
+        'id' => $split['id'] ?: null,
+        'aria-describedby' => $split['describedBy'] ?: null,
+        'aria-invalid' => $split['invalid'] ? 'true' : null,
+    ]);
 @endphp
 <div
     x-data="uiSignature({{ $config }})"
@@ -45,14 +53,7 @@
     <div
         data-slot="signature-pad"
         role="group"
-        @if ($split['ariaLabelledBy'])
-            aria-labelledby="{{ $split['ariaLabelledBy'] }}"
-        @else
-            aria-label="{{ $split['ariaLabel'] ?? __('ui::ui.signature') }}"
-        @endif
-        @if ($split['id']) id="{{ $split['id'] }}" @endif
-        @if ($split['describedBy']) aria-describedby="{{ $split['describedBy'] }}" @endif
-        @if ($split['invalid']) aria-invalid="true" @endif
+        {{ $padAttrs }}
         tabindex="{{ $isDisabled ? '-1' : '0' }}"
         x-on:keydown="onKeydown($event)"
     >
@@ -72,9 +73,9 @@
         </div>
     </div>
 
-    @if ($showToolbar || isset($actions))
+    <?php if ($showToolbar || isset($actions)): ?>
         <div data-slot="signature-toolbar">
-            @if ($showToolbar)
+            <?php if ($showToolbar): ?>
                 <div data-slot="signature-controls">
                     <x-ui::button variant="ghost" size="xs" x-on:click="undo()" x-bind:disabled="!canUndo || _isDisabled()">
                         <x-ui::icon name="undo-2" size="xs" />
@@ -89,12 +90,12 @@
                         {{ __('ui::ui.clear') }}
                     </x-ui::button>
                 </div>
-            @endif
-            @isset($actions)
+            <?php endif; ?>
+            <?php if (isset($actions)): ?>
                 <div data-slot="signature-actions">{{ $actions }}</div>
-            @endisset
+            <?php endif; ?>
         </div>
-    @endif
+    <?php endif; ?>
 
     {{ $slot }}
 </div>

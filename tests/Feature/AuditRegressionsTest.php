@@ -6,6 +6,7 @@ use Esoboy\Ui\Concerns\WithDataTable;
 use Esoboy\Ui\Support\ComponentVariant;
 use Esoboy\Ui\Support\DataMapper;
 use Esoboy\Ui\Support\UiAttributes;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\View\ComponentAttributeBag;
 use Livewire\Attributes\Computed;
@@ -573,7 +574,48 @@ it('enforces domain compliance across all popover, dialog, form, and variant con
         }
 
         expect($content)->not->toMatch('/type=["\']hidden["\']/');
+
+        $withoutPhpBlocks = preg_replace('/@php\b.*?@endphp|<\?php.*?\?>|\{\{--.*?--\}\}/s', '', $content) ?? $content;
+        expect($withoutPhpBlocks)
+            ->not->toMatch(
+                '/\B@(?:if|elseif|else|endif|unless|endunless|isset|endisset|empty|endempty|switch|endswitch|foreach|endforeach|forelse|endforelse|for|endfor|while|endwhile|auth|endauth|guest|endguest|error|enderror)\b/',
+                "Component template [{$relative}] must not use Blade control-flow directives inside HTML; assemble attributes in @php or use native <?php ?> blocks to avoid Livewire morph marker comments.",
+            );
     }
 
     expect(ComponentVariant::FORBIDDEN)->toContain('type');
+});
+
+it('renders code-block and pagination inside Livewire without emitting morph marker comments', function (): void {
+    $component = new class extends Component
+    {
+        public function getPaginatorProperty(): LengthAwarePaginator
+        {
+            return new LengthAwarePaginator(
+                items: ['a', 'b'],
+                total: 20,
+                perPage: 2,
+                currentPage: 2,
+                options: ['path' => '/items'],
+            );
+        }
+
+        public function render(): string
+        {
+            return <<<'BLADE'
+            <div>
+                <x-ui::code-block title="demo.php" language="php" code="echo 1;" />
+                <x-ui::pagination :paginator="$this->paginator" summary jumpable />
+            </div>
+            BLADE;
+        }
+    };
+
+    $html = Livewire::test($component::class)->html();
+
+    expect($html)
+        ->toContain('data-slot="code-block"')
+        ->toContain('data-slot="pagination"')
+        ->not->toContain('<!--[if BLOCK]><![endif]-->')
+        ->not->toContain('<!--[if ENDBLOCK]><![endif]-->');
 });

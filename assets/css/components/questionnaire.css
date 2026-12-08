@@ -5,10 +5,10 @@
         gap: 1rem;
         width: 100%;
         padding: 1rem;
-        border-radius: var(--radius-panel);
-        background-color: var(--color-surface);
-        color: var(--color-foreground);
-        box-shadow: var(--ui-surface-ring);
+        border-radius: var(--radius-xl);
+        background-color: var(--background-color-surface);
+        color: var(--text-color-default);
+        box-shadow: 0 0 0 1px var(--ring-color-default);
         overflow: clip;
     }
 
@@ -22,8 +22,8 @@
         display: flex;
         align-items: center;
         justify-content: space-between;
-        font-size: var(--text-control-xs);
-        color: var(--color-muted-foreground);
+        font-size: var(--text-xs);
+        color: var(--text-color-muted);
         font-variant-numeric: tabular-nums;
     }
 
@@ -38,19 +38,19 @@
     }
 
     [data-slot='questionnaire-title'] {
-        font-size: var(--text-title);
+        font-size: var(--text-base);
         font-weight: 500;
-        color: var(--color-foreground);
+        color: var(--text-color-default);
     }
 
     [data-slot='questionnaire-description'] {
-        font-size: var(--text-control);
-        color: var(--color-muted-foreground);
+        font-size: var(--text-sm);
+        color: var(--text-color-muted);
     }
 
     [data-slot='questionnaire-error'] {
-        font-size: var(--text-control-sm);
-        color: var(--color-danger-text);
+        font-size: var(--text-xs);
+        color: var(--text-color-danger);
     }
 
     [data-slot='questionnaire-footer'] {
@@ -61,9 +61,9 @@
         margin-inline: -1rem;
         margin-block-end: -1rem;
         padding: 0.875rem 1rem;
-        border-block-start: 1px solid var(--color-border);
+        border-block-start: 1px solid var(--border-color-default);
         border-end-start-radius: inherit;
         border-end-end-radius: inherit;
-        background-color: var(--color-surface-subtle);
+        background-color: var(--background-color-surface-sunken);
     }
 }

@@ -17,4 +17,4 @@
     x-on:cancel="onCancel($event)"
     x-on:close="onNativeClose()"
     {{ $attributes->merge(['data-slot' => 'drawer-content', 'data-side' => $resolvedSide, 'role' => 'dialog', 'aria-modal' => 'true']) }}
->@if ($showHandle && ($resolvedSide === 'bottom' || $resolvedSide === 'top'))<div data-slot="drawer-handle" x-on:pointerdown="onPointerDown($event)" x-on:pointermove="onPointerMove($event)" x-on:pointerup="onPointerUp($event)" x-on:pointercancel="onPointerCancel($event)"></div>@endif{{ $slot }}</dialog>
+><?php if ($showHandle && ($resolvedSide === 'bottom' || $resolvedSide === 'top')): ?><div data-slot="drawer-handle" x-on:pointerdown="onPointerDown($event)" x-on:pointermove="onPointerMove($event)" x-on:pointerup="onPointerUp($event)" x-on:pointercancel="onPointerCancel($event)"></div><?php endif; ?>{{ $slot }}</dialog>

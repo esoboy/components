@@ -2,8 +2,8 @@
     [data-slot='icon'] {
         display: inline-block;
         flex-shrink: 0;
-        width: var(--size-icon-md);
-        height: var(--size-icon-md);
+        width: calc(var(--spacing) * 4);
+        height: calc(var(--spacing) * 4);
         vertical-align: middle;
         pointer-events: none;
     }
@@ -11,35 +11,35 @@
     [data-slot='icon'][data-size='xs'],
     [data-slot='spinner'][data-size='xs'],
     [data-slot='button-spinner'][data-size='xs'] {
-        width: var(--size-icon-xs);
-        height: var(--size-icon-xs);
+        width: calc(var(--spacing) * 3);
+        height: calc(var(--spacing) * 3);
     }
 
     [data-slot='icon'][data-size='sm'],
     [data-slot='spinner'][data-size='sm'],
     [data-slot='button-spinner'][data-size='sm'] {
-        width: var(--size-icon-sm);
-        height: var(--size-icon-sm);
+        width: calc(var(--spacing) * 3.5);
+        height: calc(var(--spacing) * 3.5);
     }
 
     [data-slot='icon'][data-size='lg'],
     [data-slot='spinner'][data-size='lg'],
     [data-slot='button-spinner'][data-size='lg'] {
-        width: var(--size-icon-lg);
-        height: var(--size-icon-lg);
+        width: calc(var(--spacing) * 5);
+        height: calc(var(--spacing) * 5);
     }
 
     [data-slot='icon'][data-size='xl'],
     [data-slot='spinner'][data-size='xl'],
     [data-slot='button-spinner'][data-size='xl'] {
-        width: var(--size-icon-xl);
-        height: var(--size-icon-xl);
+        width: calc(var(--spacing) * 6);
+        height: calc(var(--spacing) * 6);
     }
 
     [data-slot='icon'][data-size='2xl'],
     [data-slot='spinner'][data-size='2xl'],
     [data-slot='button-spinner'][data-size='2xl'] {
-        width: var(--size-icon-2xl);
-        height: var(--size-icon-2xl);
+        width: calc(var(--spacing) * 8);
+        height: calc(var(--spacing) * 8);
     }
 }

@@ -33,28 +33,35 @@
     } else {
         $rootAttrs['aria-label'] = $split['ariaLabel'] ?? $codeLabel;
     }
+    $sharedSlotAttrs = [
+        'disabled' => $isDisabled,
+        'aria-required' => $isRequired ? 'true' : null,
+        'aria-invalid' => $isInvalid ? 'true' : null,
+        'aria-describedby' => $describedBy ?: null,
+    ];
+    $firstSlotAttrs = \Esoboy\Ui\Support\UiAttributes::bag([
+        'id' => $fieldId ?: null,
+        ...$sharedSlotAttrs,
+    ]);
+    $otherSlotAttrs = \Esoboy\Ui\Support\UiAttributes::bag($sharedSlotAttrs);
 @endphp
 <div
     x-data="uiInputOtp({{ $config }})"
     x-modelable="value"
     {{ $attributes->except($split['rootExcept'])->merge($rootAttrs) }}
 >
-    @foreach ($groups as $groupIndex => [$start, $end])
-        @if ($groupIndex > 0)
+    <?php foreach ($groups as $groupIndex => [$start, $end]): ?>
+        <?php if ($groupIndex > 0): ?>
             <span data-slot="input-otp-separator" aria-hidden="true"><x-ui::icon name="minus" size="sm" /></span>
-        @endif
+        <?php endif; ?>
         <div data-slot="input-otp-group">
-            @for ($i = $start; $i < $end; $i++)
+            <?php for ($i = $start; $i < $end; $i++): ?>
                 <input
                     type="text"
                     inputmode="{{ $pattern === 'numeric' ? 'numeric' : 'text' }}"
                     autocomplete="{{ $i === 0 ? 'one-time-code' : 'off' }}"
                     maxlength="1"
-                    @if ($i === 0 && $fieldId) id="{{ $fieldId }}" @endif
-                    @if ($isDisabled) disabled @endif
-                    @if ($isRequired) aria-required="true" @endif
-                    @if ($isInvalid) aria-invalid="true" @endif
-                    @if ($describedBy) aria-describedby="{{ $describedBy }}" @endif
+                    {{ $i === 0 ? $firstSlotAttrs : $otherSlotAttrs }}
                     aria-label="{{ __('ui::ui.code_position', ['label' => $codeLabel, 'current' => $i + 1, 'total' => $length]) }}"
                     x-bind:value="charAt({{ $i }})"
                     x-on:input="onInput({{ $i }}, $event)"
@@ -63,7 +70,7 @@
                     x-on:paste="onPaste($event)"
                     data-slot="input-otp-slot"
                 />
-            @endfor
+            <?php endfor; ?>
         </div>
-    @endforeach
+    <?php endforeach; ?>
 </div>

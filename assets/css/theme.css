@@ -1,398 +1,260 @@
 /*
- * Esoboy UI 2.2.0 Theme Tokens (Tailwind CSS v4)
+ * Esoboy UI Theme Tokens (Tailwind CSS v4)
  *
- * Layered semantic architecture combining Arco Design's visual discipline
- * (surface elevation, control surfaces, text hierarchy, interactive fills,
- * border strengths, and unified 8-role base->derived palettes) with Tailwind
- * CSS v4 `@theme default` ergonomics.
- *
- * All 6 semantic palettes (`primary`, `classic`, `info`, `success`, `warning`,
- * `danger`) share the exact same 2-seed + 6-derived token model: overriding a
- * base seed (and optionally its `-foreground`) automatically updates the entire
- * palette in both light and dark modes, while any derived token can still be
- * overridden individually.
- *
- * All theme variable definitions and dark-mode overrides live strictly inside
- * `@layer theme` so host `@theme` / dark overrides win predictably.
+ * Pure semantic layer complementing Tailwind CSS v4's native `--spacing`,
+ * `--text-*`, `--radius-*`, and `--container-*` scales:
+ * - Scheme A (`--color-*`) for cross-property semantic palette cores & focus.
+ * - Scheme B (`--background-color-*`, `--text-color-*`, `--border-color-*`,
+ *   `--ring-color-*`) for property-scoped neutral roles & calibrated soft/text
+ *   palette derivations.
+ * - Native CSS `light-dark()` + `oklab` alpha compositing for zero-boilerplate
+ *   host overrides and built-in `scheme-dark` / `scheme-light` subtree support.
  */
 @theme default {
-    /* Surfaces (Elevation ladder: canvas -> container -> recessed -> control -> floating -> tooltip) */
-    --color-background: #ffffff;
-    --color-surface: #ffffff;
-    --color-surface-subtle: #f7f8fa;
-    --color-control: #ffffff;
-    --color-control-hover: #ffffff;
-    --color-popover: #ffffff;
-    --color-tooltip: #1d2129;
-    --color-tooltip-foreground: #ffffff;
+    /* 1. Spatial Elevation Surfaces (Opaque) */
+    --background-color-canvas: light-dark(#ffffff, #17171a);
+    --background-color-surface-sunken: light-dark(#f7f8fa, #2a2a2b);
+    --background-color-surface: light-dark(#ffffff, #232324);
+    --background-color-floating: light-dark(#ffffff, #373739);
+    --background-color-field: light-dark(#ffffff, rgb(255 255 255 / 0.04));
 
-    /* Text / Foregrounds (Arco 4-level hierarchy) */
-    --color-foreground: #1d2129;
-    --color-foreground-secondary: #4e5969;
-    --color-muted-foreground: #636e7b;
-    --color-disabled-foreground: #a9aeb8;
+    /* 2. Interactive Neutral Fills (Symmetric translucent alpha in light & dark) */
+    --background-color-muted-subtle: light-dark(rgb(29 33 41 / 0.035), rgb(255 255 255 / 0.04));
+    --background-color-muted: light-dark(rgb(29 33 41 / 0.055), rgb(255 255 255 / 0.08));
+    --background-color-muted-hover: light-dark(rgb(29 33 41 / 0.095), rgb(255 255 255 / 0.12));
+    --background-color-muted-strong: light-dark(rgb(29 33 41 / 0.2), rgb(255 255 255 / 0.18));
 
-    /* Interactive Fills (Arco 4-level neutral fill ladder) */
-    --color-fill-subtle: #f7f8fa;
-    --color-fill: #f2f3f5;
-    --color-fill-hover: #e5e6eb;
-    --color-fill-strong: #c9cdd4;
+    /* 3. Inverted Chrome, Overlays & Media */
+    --background-color-tooltip: light-dark(#1d2129, #373739);
+    --background-color-overlay-subtle: light-dark(rgb(29 33 41 / 0.18), rgb(0 0 0 / 0.5));
+    --background-color-overlay: light-dark(rgb(29 33 41 / 0.55), rgb(0 0 0 / 0.7));
+    --background-color-media: rgb(15 17 21 / 0.88);
 
-    /* Borders (Arco 4-level border strength ladder) */
-    --color-border-subtle: #f2f3f5;
-    --color-border: #e5e6eb;
-    --color-border-strong: #c9cdd4;
-    --color-border-emphasis: #86909c;
+    /* 4. Text Hierarchy (Property-scoped --text-color-*) */
+    --text-color-default: light-dark(#1d2129, rgb(255 255 255 / 0.92));
+    --text-color-secondary: light-dark(#4e5969, rgb(255 255 255 / 0.74));
+    --text-color-muted: light-dark(#636e7b, rgb(255 255 255 / 0.6));
+    --text-color-disabled: light-dark(#a9aeb8, rgb(255 255 255 / 0.3));
+    --text-color-tooltip: light-dark(#ffffff, rgb(255 255 255 / 0.92));
+    --text-color-media: #ffffff;
 
-    /* Primary Brand (Unified 8-role base -> derived palette) */
-    --color-primary: var(--ui-default-primary);
-    --color-primary-foreground: var(--ui-default-primary-foreground);
-    --color-primary-hover: color-mix(
-        in srgb,
-        var(--color-primary) var(--ui-hover-mix),
-        var(--color-primary-foreground)
-    );
-    --color-primary-active: color-mix(in srgb, var(--color-primary) var(--ui-active-mix), #000000);
-    --color-primary-subtle: color-mix(
-        in srgb,
-        var(--color-primary) var(--ui-subtle-mix),
-        var(--color-surface)
-    );
-    --color-primary-subtle-hover: color-mix(
-        in srgb,
-        var(--color-primary) var(--ui-subtle-hover-mix),
-        var(--color-surface)
-    );
-    --color-primary-border: color-mix(
-        in srgb,
-        var(--color-primary) var(--ui-border-mix),
-        var(--color-surface)
-    );
-    --color-primary-text: color-mix(
-        in srgb,
-        var(--color-primary) var(--ui-text-mix),
-        var(--ui-text-target)
-    );
+    /* 5. Borders & Hairline Rings (Symmetric translucent alpha in light & dark) */
+    --border-color-subtle: light-dark(rgb(29 33 41 / 0.055), rgb(255 255 255 / 0.06));
+    --border-color-default: light-dark(rgb(29 33 41 / 0.1), rgb(255 255 255 / 0.11));
+    --border-color-strong: light-dark(rgb(29 33 41 / 0.21), rgb(255 255 255 / 0.18));
+    --border-color-emphasis: light-dark(rgb(29 33 41 / 0.45), rgb(255 255 255 / 0.3));
+    --ring-color-default: var(--border-color-default);
 
-    /* Focus Ring (Follows primary by default, independently overridable) */
-    --color-ring: color-mix(
-        in srgb,
-        var(--color-primary-text) var(--ui-ring-mix),
-        var(--color-surface)
+    /* 6. Semantic Palette: Primary (4+4 A+B hybrid, WCAG AA 74% text calibration) */
+    --color-primary: light-dark(#171717, #e5e5e5);
+    --color-on-primary: light-dark(#fafafa, #171717);
+    --color-primary-hover: light-dark(
+        color-mix(in oklab, var(--color-primary) 86%, var(--color-on-primary)),
+        color-mix(in oklab, var(--color-primary) 88%, var(--color-on-primary))
+    );
+    --color-primary-active: light-dark(
+        color-mix(in oklab, var(--color-primary) 84%, #000000),
+        color-mix(in oklab, var(--color-primary) 80%, #000000)
+    );
+    --background-color-primary-soft: light-dark(
+        color-mix(in oklab, var(--color-primary) 10%, transparent),
+        color-mix(in oklab, var(--color-primary) 18%, transparent)
+    );
+    --background-color-primary-soft-hover: light-dark(
+        color-mix(in oklab, var(--color-primary) 16%, transparent),
+        color-mix(in oklab, var(--color-primary) 26%, transparent)
+    );
+    --border-color-primary-soft: light-dark(
+        color-mix(in oklab, var(--color-primary) 30%, transparent),
+        color-mix(in oklab, var(--color-primary) 40%, transparent)
+    );
+    --text-color-primary: light-dark(
+        color-mix(in oklab, var(--color-primary) 74%, #000000),
+        color-mix(in oklab, var(--color-primary) 74%, #ffffff)
     );
 
-    /* Semantic Status: Classic (shadcn Neutral, unified 8-role base -> derived palette) */
-    --color-classic: var(--ui-default-classic);
-    --color-classic-foreground: var(--ui-default-classic-foreground);
-    --color-classic-hover: color-mix(
-        in srgb,
-        var(--color-classic) var(--ui-hover-mix),
-        var(--color-classic-foreground)
+    /* 7. Semantic Palette: Classic */
+    --color-classic: light-dark(#171717, #e5e5e5);
+    --color-on-classic: light-dark(#fafafa, #171717);
+    --color-classic-hover: light-dark(
+        color-mix(in oklab, var(--color-classic) 86%, var(--color-on-classic)),
+        color-mix(in oklab, var(--color-classic) 88%, var(--color-on-classic))
     );
-    --color-classic-active: color-mix(in srgb, var(--color-classic) var(--ui-active-mix), #000000);
-    --color-classic-subtle: color-mix(
-        in srgb,
-        var(--color-classic) var(--ui-subtle-mix),
-        var(--color-surface)
+    --color-classic-active: light-dark(
+        color-mix(in oklab, var(--color-classic) 84%, #000000),
+        color-mix(in oklab, var(--color-classic) 80%, #000000)
     );
-    --color-classic-subtle-hover: color-mix(
-        in srgb,
-        var(--color-classic) var(--ui-subtle-hover-mix),
-        var(--color-surface)
+    --background-color-classic-soft: light-dark(
+        color-mix(in oklab, var(--color-classic) 10%, transparent),
+        color-mix(in oklab, var(--color-classic) 18%, transparent)
     );
-    --color-classic-border: color-mix(
-        in srgb,
-        var(--color-classic) var(--ui-border-mix),
-        var(--color-surface)
+    --background-color-classic-soft-hover: light-dark(
+        color-mix(in oklab, var(--color-classic) 16%, transparent),
+        color-mix(in oklab, var(--color-classic) 26%, transparent)
     );
-    --color-classic-text: color-mix(
-        in srgb,
-        var(--color-classic) var(--ui-text-mix),
-        var(--ui-text-target)
+    --border-color-classic-soft: light-dark(
+        color-mix(in oklab, var(--color-classic) 30%, transparent),
+        color-mix(in oklab, var(--color-classic) 40%, transparent)
+    );
+    --text-color-classic: light-dark(
+        color-mix(in oklab, var(--color-classic) 74%, #000000),
+        color-mix(in oklab, var(--color-classic) 74%, #ffffff)
     );
 
-    /* Semantic Status: Info (Arco Blue, unified 8-role base -> derived palette) */
-    --color-info: var(--ui-default-info);
-    --color-info-foreground: #ffffff;
-    --color-info-hover: color-mix(
-        in srgb,
-        var(--color-info) var(--ui-hover-mix),
-        var(--color-info-foreground)
+    /* 8. Semantic Palette: Info */
+    --color-info: light-dark(#165dff, #3c7eff);
+    --color-on-info: #ffffff;
+    --color-info-hover: light-dark(
+        color-mix(in oklab, var(--color-info) 86%, var(--color-on-info)),
+        color-mix(in oklab, var(--color-info) 88%, var(--color-on-info))
     );
-    --color-info-active: color-mix(in srgb, var(--color-info) var(--ui-active-mix), #000000);
-    --color-info-subtle: color-mix(
-        in srgb,
-        var(--color-info) var(--ui-subtle-mix),
-        var(--color-surface)
+    --color-info-active: light-dark(
+        color-mix(in oklab, var(--color-info) 84%, #000000),
+        color-mix(in oklab, var(--color-info) 80%, #000000)
     );
-    --color-info-subtle-hover: color-mix(
-        in srgb,
-        var(--color-info) var(--ui-subtle-hover-mix),
-        var(--color-surface)
+    --background-color-info-soft: light-dark(
+        color-mix(in oklab, var(--color-info) 10%, transparent),
+        color-mix(in oklab, var(--color-info) 18%, transparent)
     );
-    --color-info-border: color-mix(
-        in srgb,
-        var(--color-info) var(--ui-border-mix),
-        var(--color-surface)
+    --background-color-info-soft-hover: light-dark(
+        color-mix(in oklab, var(--color-info) 16%, transparent),
+        color-mix(in oklab, var(--color-info) 26%, transparent)
     );
-    --color-info-text: color-mix(
-        in srgb,
-        var(--color-info) var(--ui-text-mix),
-        var(--ui-text-target)
+    --border-color-info-soft: light-dark(
+        color-mix(in oklab, var(--color-info) 30%, transparent),
+        color-mix(in oklab, var(--color-info) 40%, transparent)
+    );
+    --text-color-info: light-dark(
+        color-mix(in oklab, var(--color-info) 74%, #000000),
+        color-mix(in oklab, var(--color-info) 74%, #ffffff)
     );
 
-    /* Semantic Status: Success (Arco Green, unified 8-role base -> derived palette) */
-    --color-success: var(--ui-default-success);
-    --color-success-foreground: #ffffff;
-    --color-success-hover: color-mix(
-        in srgb,
-        var(--color-success) var(--ui-hover-mix),
-        var(--color-success-foreground)
+    /* 9. Semantic Palette: Success */
+    --color-success: light-dark(#00b42a, #27c346);
+    --color-on-success: #ffffff;
+    --color-success-hover: light-dark(
+        color-mix(in oklab, var(--color-success) 86%, var(--color-on-success)),
+        color-mix(in oklab, var(--color-success) 88%, var(--color-on-success))
     );
-    --color-success-active: color-mix(in srgb, var(--color-success) var(--ui-active-mix), #000000);
-    --color-success-subtle: color-mix(
-        in srgb,
-        var(--color-success) var(--ui-subtle-mix),
-        var(--color-surface)
+    --color-success-active: light-dark(
+        color-mix(in oklab, var(--color-success) 84%, #000000),
+        color-mix(in oklab, var(--color-success) 80%, #000000)
     );
-    --color-success-subtle-hover: color-mix(
-        in srgb,
-        var(--color-success) var(--ui-subtle-hover-mix),
-        var(--color-surface)
+    --background-color-success-soft: light-dark(
+        color-mix(in oklab, var(--color-success) 10%, transparent),
+        color-mix(in oklab, var(--color-success) 18%, transparent)
     );
-    --color-success-border: color-mix(
-        in srgb,
-        var(--color-success) var(--ui-border-mix),
-        var(--color-surface)
+    --background-color-success-soft-hover: light-dark(
+        color-mix(in oklab, var(--color-success) 16%, transparent),
+        color-mix(in oklab, var(--color-success) 26%, transparent)
     );
-    --color-success-text: color-mix(
-        in srgb,
-        var(--color-success) var(--ui-text-mix),
-        var(--ui-text-target)
+    --border-color-success-soft: light-dark(
+        color-mix(in oklab, var(--color-success) 30%, transparent),
+        color-mix(in oklab, var(--color-success) 40%, transparent)
+    );
+    --text-color-success: light-dark(
+        color-mix(in oklab, var(--color-success) 74%, #000000),
+        color-mix(in oklab, var(--color-success) 74%, #ffffff)
     );
 
-    /* Semantic Status: Warning (Arco Orange, unified 8-role base -> derived palette) */
-    --color-warning: var(--ui-default-warning);
-    --color-warning-foreground: #ffffff;
-    --color-warning-hover: color-mix(
-        in srgb,
-        var(--color-warning) var(--ui-hover-mix),
-        var(--color-warning-foreground)
+    /* 10. Semantic Palette: Warning */
+    --color-warning: light-dark(#ff7d00, #ff9626);
+    --color-on-warning: #ffffff;
+    --color-warning-hover: light-dark(
+        color-mix(in oklab, var(--color-warning) 86%, var(--color-on-warning)),
+        color-mix(in oklab, var(--color-warning) 88%, var(--color-on-warning))
     );
-    --color-warning-active: color-mix(in srgb, var(--color-warning) var(--ui-active-mix), #000000);
-    --color-warning-subtle: color-mix(
-        in srgb,
-        var(--color-warning) var(--ui-subtle-mix),
-        var(--color-surface)
+    --color-warning-active: light-dark(
+        color-mix(in oklab, var(--color-warning) 84%, #000000),
+        color-mix(in oklab, var(--color-warning) 80%, #000000)
     );
-    --color-warning-subtle-hover: color-mix(
-        in srgb,
-        var(--color-warning) var(--ui-subtle-hover-mix),
-        var(--color-surface)
+    --background-color-warning-soft: light-dark(
+        color-mix(in oklab, var(--color-warning) 10%, transparent),
+        color-mix(in oklab, var(--color-warning) 18%, transparent)
     );
-    --color-warning-border: color-mix(
-        in srgb,
-        var(--color-warning) var(--ui-border-mix),
-        var(--color-surface)
+    --background-color-warning-soft-hover: light-dark(
+        color-mix(in oklab, var(--color-warning) 16%, transparent),
+        color-mix(in oklab, var(--color-warning) 26%, transparent)
     );
-    --color-warning-text: color-mix(
-        in srgb,
-        var(--color-warning) var(--ui-text-mix),
-        var(--ui-text-target)
+    --border-color-warning-soft: light-dark(
+        color-mix(in oklab, var(--color-warning) 30%, transparent),
+        color-mix(in oklab, var(--color-warning) 40%, transparent)
+    );
+    --text-color-warning: light-dark(
+        color-mix(in oklab, var(--color-warning) 74%, #000000),
+        color-mix(in oklab, var(--color-warning) 74%, #ffffff)
     );
 
-    /* Semantic Status: Danger (Arco Red, unified 8-role base -> derived palette) */
-    --color-danger: var(--ui-default-danger);
-    --color-danger-foreground: #ffffff;
-    --color-danger-hover: color-mix(
-        in srgb,
-        var(--color-danger) var(--ui-hover-mix),
-        var(--color-danger-foreground)
+    /* 11. Semantic Palette: Danger */
+    --color-danger: light-dark(#f53f3f, #f76965);
+    --color-on-danger: #ffffff;
+    --color-danger-hover: light-dark(
+        color-mix(in oklab, var(--color-danger) 86%, var(--color-on-danger)),
+        color-mix(in oklab, var(--color-danger) 88%, var(--color-on-danger))
     );
-    --color-danger-active: color-mix(in srgb, var(--color-danger) var(--ui-active-mix), #000000);
-    --color-danger-subtle: color-mix(
-        in srgb,
-        var(--color-danger) var(--ui-subtle-mix),
-        var(--color-surface)
+    --color-danger-active: light-dark(
+        color-mix(in oklab, var(--color-danger) 84%, #000000),
+        color-mix(in oklab, var(--color-danger) 80%, #000000)
     );
-    --color-danger-subtle-hover: color-mix(
-        in srgb,
-        var(--color-danger) var(--ui-subtle-hover-mix),
-        var(--color-surface)
+    --background-color-danger-soft: light-dark(
+        color-mix(in oklab, var(--color-danger) 10%, transparent),
+        color-mix(in oklab, var(--color-danger) 18%, transparent)
     );
-    --color-danger-border: color-mix(
-        in srgb,
-        var(--color-danger) var(--ui-border-mix),
-        var(--color-surface)
+    --background-color-danger-soft-hover: light-dark(
+        color-mix(in oklab, var(--color-danger) 16%, transparent),
+        color-mix(in oklab, var(--color-danger) 26%, transparent)
     );
-    --color-danger-text: color-mix(
-        in srgb,
-        var(--color-danger) var(--ui-text-mix),
-        var(--ui-text-target)
+    --border-color-danger-soft: light-dark(
+        color-mix(in oklab, var(--color-danger) 30%, transparent),
+        color-mix(in oklab, var(--color-danger) 40%, transparent)
+    );
+    --text-color-danger: light-dark(
+        color-mix(in oklab, var(--color-danger) 74%, #000000),
+        color-mix(in oklab, var(--color-danger) 74%, #ffffff)
     );
 
-    /* Overlays & Media Surfaces (Arco neutral mask #1d2129) */
-    --color-overlay-subtle: rgb(29 33 41 / 0.18);
-    --color-overlay: rgb(29 33 41 / 0.55);
-    --color-media-backdrop: rgb(15 17 21 / 0.88);
-    --color-media-foreground: #ffffff;
+    /* 12. Focus & Invalid Ring Colors (Surface-independent) */
+    --color-focus: light-dark(
+        color-mix(in oklab, var(--text-color-primary) 62%, transparent),
+        color-mix(in oklab, var(--text-color-primary) 58%, transparent)
+    );
+    --ring-color-focus: light-dark(
+        color-mix(in oklab, var(--color-focus) 32%, transparent),
+        color-mix(in oklab, var(--color-focus) 45%, transparent)
+    );
+    --ring-color-invalid: light-dark(
+        color-mix(in oklab, var(--color-danger) 20%, transparent),
+        color-mix(in oklab, var(--color-danger) 32%, transparent)
+    );
 
-    /* Control Heights (4-step 24 / 28 / 32 / 36px scale) */
-    --height-control-xs: 1.5rem;
-    --height-control-sm: 1.75rem;
-    --height-control-md: 2rem;
-    --height-control-lg: 2.25rem;
+    /* 13. Elevation Shadows (Light & Dark adaptive) */
+    --shadow-control: 0 1px 2px 0 light-dark(rgb(29 33 41 / 0.06), rgb(0 0 0 / 0.32));
+    --shadow-surface:
+        0 2px 8px -2px light-dark(rgb(29 33 41 / 0.08), rgb(0 0 0 / 0.4)),
+        0 1px 3px -1px light-dark(rgb(29 33 41 / 0.05), rgb(0 0 0 / 0.28));
+    --shadow-floating:
+        0 4px 16px -2px light-dark(rgb(29 33 41 / 0.1), rgb(0 0 0 / 0.48)),
+        0 2px 6px -2px light-dark(rgb(29 33 41 / 0.06), rgb(0 0 0 / 0.32));
+    --shadow-dialog:
+        0 16px 36px -6px light-dark(rgb(29 33 41 / 0.14), rgb(0 0 0 / 0.6)),
+        0 6px 14px -4px light-dark(rgb(29 33 41 / 0.08), rgb(0 0 0 / 0.4));
 
-    /* Media Scales (Icon, Spinner, Avatar) */
-    --size-icon-xs: 0.75rem;
-    --size-icon-sm: 0.875rem;
-    --size-icon-md: 1rem;
-    --size-icon-lg: 1.25rem;
-    --size-icon-xl: 1.5rem;
-    --size-icon-2xl: 2rem;
-
-    --size-avatar-xs: 1.5rem;
-    --size-avatar-sm: 1.75rem;
-    --size-avatar-md: 2rem;
-    --size-avatar-lg: 2.5rem;
-    --size-avatar-xl: 3rem;
-    --size-avatar-2xl: 4rem;
-
-    /* Container Scales (Dialog, Sheet, Drawer) */
-    --width-dialog-xs: 20rem;
-    --width-dialog-sm: 24rem;
-    --width-dialog-md: 28rem;
-    --width-dialog-lg: 36rem;
-    --width-dialog-xl: 48rem;
-    --width-dialog-2xl: 64rem;
-
-    /* Typography */
-    --text-control-xs: 0.75rem;
-    --text-control-xs--line-height: 1rem;
-    --text-control-sm: 0.8125rem;
-    --text-control-sm--line-height: 1.125rem;
-    --text-control: 0.875rem;
-    --text-control--line-height: 1.25rem;
-    --text-title: 1rem;
-    --text-title--line-height: 1.375rem;
-
-    /* Radius */
-    --radius-control-xs: 0.25rem;
-    --radius-control-sm: 0.375rem;
-    --radius-control: 0.5rem;
-    --radius-panel: 0.75rem;
-    --radius-dialog: 0.75rem;
-    --radius-full: 9999px;
-
-    /* Elevation / Shadows (4-level ladder) */
-    --shadow-control: 0 1px 2px 0 rgb(29 33 41 / 0.06);
-    --shadow-panel: 0 2px 8px -2px rgb(29 33 41 / 0.08), 0 1px 3px -1px rgb(29 33 41 / 0.05);
-    --shadow-popover: 0 4px 12px -2px rgb(29 33 41 / 0.1), 0 2px 6px -2px rgb(29 33 41 / 0.06);
-    --shadow-dialog: 0 12px 32px -4px rgb(29 33 41 / 0.14), 0 4px 10px -4px rgb(29 33 41 / 0.08);
-
-    /* Layering (Non-top-layer floating Chrome; native <dialog> & [popover] use browser top-layer) */
-    --z-sticky: 10;
-    --z-sidebar: 50;
-    --z-toast: 60;
-    --z-tour: 70;
-
-    /* Motion */
-    --duration-fast: 120ms;
-    --duration-normal: 180ms;
-    --duration-slow: 300ms;
+    /* 14. Motion & Default Tailwind Transition Alignment */
+    --transition-duration-fast: 120ms;
+    --transition-duration-normal: 180ms;
+    --transition-duration-slow: 300ms;
     --ease-ui: cubic-bezier(0.22, 1, 0.36, 1);
+    --default-transition-duration: var(--transition-duration-fast);
+    --default-transition-timing-function: var(--ease-ui);
 }
 
 @layer theme {
-    :root,
-    :host {
-        /* Default palette seeds (Light mode; overridden via `--color-*` in host `@theme` without dark-mode clobbering) */
-        --ui-default-primary: #171717;
-        --ui-default-primary-foreground: #fafafa;
-        --ui-default-classic: #171717;
-        --ui-default-classic-foreground: #fafafa;
-        --ui-default-info: #165dff;
-        --ui-default-success: #00b42a;
-        --ui-default-warning: #ff7d00;
-        --ui-default-danger: #f53f3f;
-
-        /* Palette derivation ratios (Light mode) */
-        --ui-hover-mix: 86%;
-        --ui-active-mix: 84%;
-        --ui-subtle-mix: 9%;
-        --ui-subtle-hover-mix: 16%;
-        --ui-border-mix: 36%;
-        --ui-text-mix: 80%;
-        --ui-text-target: #000000;
-        --ui-ring-mix: 58%;
-
-        @variant dark {
-            /* Surfaces (Arco dark elevation ladder: bg-1 / bg-2 / bg-3 / control / bg-5) */
-            --color-background: #17171a;
-            --color-surface: #232324;
-            --color-surface-subtle: #2a2a2b;
-            --color-control: rgb(255 255 255 / 0.04);
-            --color-control-hover: rgb(255 255 255 / 0.08);
-            --color-popover: #373739;
-            --color-tooltip: #373739;
-            --color-tooltip-foreground: rgb(255 255 255 / 0.92);
-
-            /* Text / Foregrounds (Arco dark translucent white hierarchy) */
-            --color-foreground: rgb(255 255 255 / 0.92);
-            --color-foreground-secondary: rgb(255 255 255 / 0.74);
-            --color-muted-foreground: rgb(255 255 255 / 0.6);
-            --color-disabled-foreground: rgb(255 255 255 / 0.3);
-
-            /* Interactive Fills (Arco dark fill-1..4) */
-            --color-fill-subtle: rgb(255 255 255 / 0.04);
-            --color-fill: rgb(255 255 255 / 0.08);
-            --color-fill-hover: rgb(255 255 255 / 0.12);
-            --color-fill-strong: rgb(255 255 255 / 0.18);
-
-            /* Borders (Arco dark border-1..4) */
-            --color-border-subtle: rgb(255 255 255 / 0.06);
-            --color-border: rgb(255 255 255 / 0.11);
-            --color-border-strong: rgb(255 255 255 / 0.18);
-            --color-border-emphasis: rgb(255 255 255 / 0.3);
-
-            /* Default palette seeds (Dark mode; never clobbers host `@theme` overrides of `--color-*`) */
-            --ui-default-primary: #e5e5e5;
-            --ui-default-primary-foreground: #171717;
-            --ui-default-classic: #e5e5e5;
-            --ui-default-classic-foreground: #171717;
-            --ui-default-info: #3c7eff;
-            --ui-default-success: #27c346;
-            --ui-default-warning: #ff9626;
-            --ui-default-danger: #f76965;
-
-            /* Palette derivation ratios (Dark mode) */
-            --ui-hover-mix: 88%;
-            --ui-active-mix: 80%;
-            --ui-subtle-mix: 16%;
-            --ui-subtle-hover-mix: 24%;
-            --ui-border-mix: 40%;
-            --ui-text-mix: 74%;
-            --ui-text-target: #ffffff;
-            --ui-ring-mix: 55%;
-
-            /* Overlays */
-            --color-overlay-subtle: rgb(0 0 0 / 0.5);
-            --color-overlay: rgb(0 0 0 / 0.7);
-
-            /* Elevation / Shadows */
-            --shadow-control: 0 1px 2px 0 rgb(0 0 0 / 0.32);
-            --shadow-panel: 0 4px 12px -2px rgb(0 0 0 / 0.4), 0 1px 3px -1px rgb(0 0 0 / 0.28);
-            --shadow-popover: 0 8px 24px -4px rgb(0 0 0 / 0.48), 0 2px 6px -2px rgb(0 0 0 / 0.32);
-            --shadow-dialog: 0 20px 44px -8px rgb(0 0 0 / 0.6), 0 8px 18px -6px rgb(0 0 0 / 0.4);
-        }
-    }
-
     @media (prefers-reduced-motion: reduce) {
         :root,
         :host {
-            --duration-fast: 0ms;
-            --duration-normal: 0ms;
-            --duration-slow: 0ms;
+            --transition-duration-fast: 0ms;
+            --transition-duration-normal: 0ms;
+            --transition-duration-slow: 0ms;
         }
     }
 }
@@ -402,9 +264,13 @@
         color-scheme: light;
     }
 
-    :where(:root, :host) {
+    :where(:root, :host, body) {
         @variant dark {
             color-scheme: dark;
         }
+    }
+
+    :where(*, ::after, ::before, ::backdrop, ::file-selector-button) {
+        border-color: var(--border-color-default);
     }
 }

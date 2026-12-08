@@ -10,8 +10,8 @@
         width: 1rem;
         height: 1rem;
         flex-shrink: 0;
-        border-radius: var(--radius-control-xs);
-        border: 1px solid var(--color-border-strong);
+        border-radius: var(--radius-sm);
+        border: 1px solid var(--border-color-strong);
     }
 
     [data-slot='color-picker-content'] {
@@ -30,22 +30,22 @@
 
     [data-slot='color-picker-native'] {
         flex-shrink: 0;
-        width: var(--height-control-md);
-        height: var(--height-control-md);
+        width: calc(var(--spacing) * 8);
+        height: calc(var(--spacing) * 8);
         padding: 0;
-        border: 1px solid var(--color-border-strong);
-        border-radius: var(--radius-control-sm);
+        border: 1px solid var(--border-color-strong);
+        border-radius: var(--radius-md);
         background: transparent;
         cursor: pointer;
         outline: none;
         transition:
-            border-color var(--duration-fast) var(--ease-ui),
-            box-shadow var(--duration-fast) var(--ease-ui);
+            border-color var(--transition-duration-fast) var(--ease-ui),
+            box-shadow var(--transition-duration-fast) var(--ease-ui);
     }
 
     [data-slot='color-picker-native']:focus-visible {
-        border-color: var(--color-ring);
-        box-shadow: var(--ui-focus-ring);
+        border-color: var(--color-focus);
+        box-shadow: 0 0 0 3px var(--ring-color-focus);
     }
 
     [data-slot='color-picker-presets'] {
@@ -57,11 +57,11 @@
     [data-slot='color-picker-preset'] {
         width: 100%;
         aspect-ratio: 1;
-        border-radius: var(--radius-control-sm);
-        border: 1px solid var(--color-border-strong);
+        border-radius: var(--radius-md);
+        border: 1px solid var(--border-color-strong);
         cursor: pointer;
         outline: none;
-        transition: transform var(--duration-fast) var(--ease-ui);
+        transition: transform var(--transition-duration-fast) var(--ease-ui);
     }
 
     [data-slot='color-picker-preset']:hover {
@@ -69,6 +69,6 @@
     }
 
     [data-slot='color-picker-preset']:focus-visible {
-        box-shadow: var(--ui-focus-ring);
+        box-shadow: 0 0 0 3px var(--ring-color-focus);
     }
 }

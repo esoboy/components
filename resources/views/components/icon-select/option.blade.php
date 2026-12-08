@@ -15,7 +15,6 @@
     data-value="{{ $iconName }}"
     data-label="{{ $labelStr }}"
     title="{{ $labelStr }}"
-    @if ($disabled) disabled data-disabled @endif
     x-bind:aria-selected="String(isSelected({{ $valJs }}))"
     x-on:click="choose({{ $valJs }}, {{ $labelJs }})"
     {{ $attributes->merge([
@@ -23,5 +22,7 @@
         'role' => 'option',
         'tabindex' => '-1',
         'aria-label' => $labelStr,
+        'disabled' => $disabled ? true : null,
+        'data-disabled' => $disabled ? true : null,
     ]) }}
 ><x-ui::icon :name="$iconName" size="md" /></button>

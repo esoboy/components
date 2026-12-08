@@ -898,7 +898,7 @@ export class EditorUIShell {
 
     private updateToolbarStickyOffset(): void {
         if (!this.root.isConnected || this.isScrollConstrained() || !this.toolbarStickyTarget) {
-            this.root.style.removeProperty('--_ed-sticky-top')
+            this.root.style.removeProperty('--editor-sticky-top')
             this.toolbarSlot.style.transform = ''
             return
         }
@@ -947,9 +947,9 @@ export class EditorUIShell {
 
         // Commit style writes in one pass.
         if (detectedTop > 0) {
-            this.root.style.setProperty('--_ed-sticky-top', `${detectedTop}px`)
+            this.root.style.setProperty('--editor-sticky-top', `${detectedTop}px`)
         } else {
-            this.root.style.removeProperty('--_ed-sticky-top')
+            this.root.style.removeProperty('--editor-sticky-top')
         }
 
         if (!this.toolbarStickyBlocked) {
@@ -971,7 +971,7 @@ export class EditorUIShell {
             this.toolbarStickyRafId = 0
         }
         this.root.removeAttribute('data-toolbar-fallback')
-        this.root.style.removeProperty('--_ed-sticky-top')
+        this.root.style.removeProperty('--editor-sticky-top')
         this.toolbarSlot.style.transform = ''
     }
 

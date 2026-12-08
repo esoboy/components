@@ -474,6 +474,8 @@ it('handles P1 FieldContext, boolean parsing, key normalization, ToastMessage va
 
     expect(ToastMessage::fromOptions('Title', variant: '')->toArray())
         ->not->toHaveKey('variant');
+    expect(ToastMessage::fromOptions('Title', status: 'success', variant: 'soft')->toArray())
+        ->toMatchArray(['status' => 'success', 'variant' => 'soft']);
 
     $radioHtml = Blade::render(<<<'BLADE'
         <x-ui::radio-group name="plan" required>

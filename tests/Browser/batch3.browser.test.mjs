@@ -689,7 +689,7 @@ test('Unified Search keeps focus in input, hides empty groups & separators, supp
             const box = document.getElementById('us-search-box')
             const icon = document.getElementById('us-search-icon')
             const probe = document.createElement('div')
-            probe.style.borderBottom = '1px solid var(--color-border)'
+            probe.style.borderBottom = '1px solid var(--border-color-default)'
             document.body.appendChild(probe)
             const expectedBorder = getComputedStyle(probe).borderBottomColor
             probe.remove()
@@ -1173,10 +1173,10 @@ test('P1 regressions: Calendar grid ARIA rows & keyboard nav, Slider status focu
         // 2. Slider status focus ring inherits onto thumb, no double opacity on Field/ToggleGroup, Table xs < sm
         const cssCheck = await page.evaluate(() => ({
             okRing: getComputedStyle(document.getElementById('sl-ok-thumb'))
-                .getPropertyValue('--ui-focus-ring')
+                .getPropertyValue('--status-ring')
                 .trim(),
             neutralRing: getComputedStyle(document.getElementById('sl-neutral-thumb'))
-                .getPropertyValue('--ui-focus-ring')
+                .getPropertyValue('--status-ring')
                 .trim(),
             fieldOpacity: getComputedStyle(document.getElementById('fld-dis')).opacity,
             tgOpacity: getComputedStyle(document.getElementById('tg-dis')).opacity,

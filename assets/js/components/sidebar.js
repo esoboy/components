@@ -19,10 +19,19 @@ function isEditableShortcutTarget(event) {
     return false
 }
 
+const MOBILE_MEDIA_QUERY = '(max-width: 767px)'
+
+function matchMobileViewport() {
+    return typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+        ? window.matchMedia(MOBILE_MEDIA_QUERY).matches
+        : false
+}
+
 export function uiSidebar(config = {}) {
     return {
         open: config.defaultOpen !== false,
         mobileOpen: false,
+        mobile: matchMobileViewport(),
         collapsible: config.collapsible ?? 'offcanvas',
         shortcut: config.shortcut !== false,
         _onKeydown: null,
@@ -73,9 +82,11 @@ export function uiSidebar(config = {}) {
             this._syncKeydownBinding()
             this.$watch('mobileOpen', () => this._syncKeydownBinding())
 
-            if (typeof window.matchMedia === 'function') {
-                this._mediaQuery = window.matchMedia('(max-width: 767px)')
+            if (typeof window !== 'undefined' && typeof window.matchMedia === 'function') {
+                this._mediaQuery = window.matchMedia(MOBILE_MEDIA_QUERY)
+                this.mobile = this._mediaQuery.matches
                 this._onMediaChange = (event) => {
+                    this.mobile = event.matches
                     if (!event.matches && this.mobileOpen) {
                         this.mobileOpen = false
                     }
@@ -106,10 +117,12 @@ export function uiSidebar(config = {}) {
         },
 
         isMobile() {
-            if (this._mediaQuery) return this._mediaQuery.matches
-            return typeof window.matchMedia === 'function'
-                ? window.matchMedia('(max-width: 767px)').matches
-                : false
+            const current = this.mobile
+            const matches = this._mediaQuery ? this._mediaQuery.matches : matchMobileViewport()
+            if (current !== matches) {
+                this.mobile = matches
+            }
+            return matches
         },
 
         isSidebarMobile() {

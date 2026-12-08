@@ -24,6 +24,19 @@
         'disabled' => $isDisabled,
         'required' => $isRequired,
     ]);
+    $inputAttrs = \Esoboy\Ui\Support\UiAttributes::bag([
+        'id' => $fieldId ?: null,
+        'placeholder' => $placeholder,
+        'disabled' => $isDisabled,
+        'required' => $isRequired,
+        'aria-required' => $isRequired ? 'true' : null,
+        'aria-invalid' => $isInvalid ? 'true' : null,
+        'aria-describedby' => $describedBy ?: null,
+        'aria-label' => $split['ariaLabel'] ?: null,
+        'aria-labelledby' => $split['ariaLabelledBy'] ?: null,
+        'aria-valuemin' => $min,
+        'aria-valuemax' => $max,
+    ]);
 @endphp
 <div
     x-data="uiNumberInput({{ $config }})"
@@ -43,16 +56,7 @@
         type="text"
         inputmode="decimal"
         role="spinbutton"
-        @if ($fieldId) id="{{ $fieldId }}" @endif
-        @if ($placeholder !== null) placeholder="{{ $placeholder }}" @endif
-        @if ($isDisabled) disabled @endif
-        @if ($isRequired) required aria-required="true" @endif
-        @if ($isInvalid) aria-invalid="true" @endif
-        @if ($describedBy) aria-describedby="{{ $describedBy }}" @endif
-        @if ($split['ariaLabel']) aria-label="{{ $split['ariaLabel'] }}" @endif
-        @if ($split['ariaLabelledBy']) aria-labelledby="{{ $split['ariaLabelledBy'] }}" @endif
-        @if ($min !== null) aria-valuemin="{{ $min }}" @endif
-        @if ($max !== null) aria-valuemax="{{ $max }}" @endif
+        {{ $inputAttrs }}
         x-bind:aria-valuenow="value"
         x-bind:value="value"
         x-on:change.stop="commit($event.target.value)"

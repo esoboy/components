@@ -100,6 +100,26 @@ final class UiAttributes
     }
 
     /**
+     * Build a ComponentAttributeBag from conditional attributes, omitting null and false values.
+     *
+     * @param  array<string, string|int|float|bool|null>  $attributes
+     */
+    public static function bag(array $attributes = []): ComponentAttributeBag
+    {
+        $filtered = [];
+
+        foreach ($attributes as $key => $value) {
+            if ($value === null || $value === false) {
+                continue;
+            }
+
+            $filtered[$key] = is_bool($value) ? true : (string) $value;
+        }
+
+        return (new ComponentAttributeBag)->merge($filtered);
+    }
+
+    /**
      * Build Top-Layer popover anchor attributes (`data-side`, `data-align`, `data-offset`, and optional `data-anchor`).
      *
      * @return array<string, string>

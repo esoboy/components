@@ -19,26 +19,26 @@
 @endphp
 <article {{ $attributes->merge($meta) }}>
     <x-ui::bubble :placement="$placement" :variant="$variant" :status="$statusValue" :loading="$loading">
-        @isset($avatar)
+        <?php if (isset($avatar)): ?>
             <x-slot:avatar>{{ $avatar }}</x-slot:avatar>
-        @endisset
-        @if ($author !== null || $timestamp !== null)
+        <?php endif; ?>
+        <?php if ($author !== null || $timestamp !== null): ?>
             <x-slot:header>
                 <div data-slot="message-meta">
-                    @if ($author !== null)
+                    <?php if ($author !== null): ?>
                         <span data-slot="message-author">{{ $author }}</span>
-                    @endif
-                    @if ($timestamp !== null)
+                    <?php endif; ?>
+                    <?php if ($timestamp !== null): ?>
                         <time>{{ $timestamp }}</time>
-                    @endif
+                    <?php endif; ?>
                 </div>
             </x-slot:header>
-        @endif
+        <?php endif; ?>
         {{ $slot }}
-        @isset($actions)
+        <?php if (isset($actions)): ?>
             <x-slot:footer>
                 <x-ui::message.actions>{{ $actions }}</x-ui::message.actions>
             </x-slot:footer>
-        @endisset
+        <?php endif; ?>
     </x-ui::bubble>
 </article>

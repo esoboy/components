@@ -1,15 +1,15 @@
 @layer components {
     [data-slot='card'] {
-        --card-spacing: 1rem;
+        --card-gap: 1rem;
         display: flex;
         flex-direction: column;
-        gap: var(--card-spacing);
-        padding-block: var(--card-spacing);
-        border-radius: var(--radius-panel);
-        background-color: var(--color-surface);
-        color: var(--color-foreground);
-        font-size: var(--text-control);
-        box-shadow: var(--ui-surface-ring);
+        gap: var(--card-gap);
+        padding-block: var(--card-gap);
+        border-radius: var(--radius-xl);
+        background-color: var(--background-color-surface);
+        color: var(--text-color-default);
+        font-size: var(--text-sm);
+        box-shadow: 0 0 0 1px var(--ring-color-default);
         overflow: clip;
     }
 
@@ -32,11 +32,11 @@
     }
 
     [data-slot='card'][data-size='sm'] {
-        --card-spacing: 0.75rem;
+        --card-gap: 0.75rem;
     }
 
     [data-slot='card'][data-size='lg'] {
-        --card-spacing: 1.5rem;
+        --card-gap: 1.5rem;
     }
 
     [data-slot='card-header'] {
@@ -44,7 +44,7 @@
         grid-auto-rows: min-content;
         align-items: start;
         gap: 0.25rem;
-        padding-inline: var(--card-spacing);
+        padding-inline: var(--card-gap);
     }
 
     [data-slot='card-header']:has(> [data-slot='card-action']) {
@@ -57,20 +57,20 @@
     }
 
     [data-slot='card-title'] {
-        font-size: var(--text-title);
+        font-size: var(--text-base);
         font-weight: 500;
-        line-height: var(--text-title--line-height);
+        line-height: var(--text-base--line-height);
         letter-spacing: -0.01em;
     }
 
     [data-slot='card'][data-size='sm'] > [data-slot='card-header'] > [data-slot='card-title'] {
-        font-size: var(--text-control);
+        font-size: var(--text-sm);
     }
 
     [data-slot='card-description'] {
-        font-size: var(--text-control);
+        font-size: var(--text-sm);
         line-height: 1.45;
-        color: var(--color-muted-foreground);
+        color: var(--text-color-muted);
     }
 
     [data-slot='card-action'] {
@@ -81,7 +81,7 @@
     }
 
     [data-slot='card-content'] {
-        padding-inline: var(--card-spacing);
+        padding-inline: var(--card-gap);
     }
 
     [data-slot='card-footer'] {
@@ -89,9 +89,9 @@
         align-items: center;
         gap: 0.5rem;
         margin-block-start: auto;
-        padding: var(--card-spacing);
-        border-block-start: 1px solid var(--color-border);
-        background-color: var(--color-surface-subtle);
+        padding: var(--card-gap);
+        border-block-start: 1px solid var(--border-color-default);
+        background-color: var(--background-color-surface-sunken);
         border-end-start-radius: inherit;
         border-end-end-radius: inherit;
     }

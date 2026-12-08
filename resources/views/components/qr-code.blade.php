@@ -26,7 +26,7 @@
     >
         <path d="{{ $svg['path'] }}" fill="currentColor" />
     </svg>
-    @if ($caption !== null)
+    <?php if ($caption !== null): ?>
         <figcaption data-slot="qr-code-caption">{{ $caption }}</figcaption>
-    @endif
+    <?php endif; ?>
 </figure>

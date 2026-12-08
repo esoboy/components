@@ -43,33 +43,33 @@
     );
 @endphp
 <div x-data="uiCodeBlock()" {{ $attributes->merge($meta) }}>
-    @if ($hasHeader)
+    <?php if ($hasHeader): ?>
         <div data-slot="code-block-header">
             <div data-slot="code-block-heading">
-                @if ($hasTitle)
+                <?php if ($hasTitle): ?>
                     <span data-slot="code-block-title">{{ $title }}</span>
-                @endif
-                @if ($hasLanguage)
+                <?php endif; ?>
+                <?php if ($hasLanguage): ?>
                     <span data-slot="code-block-language">{{ $language }}</span>
-                @endif
+                <?php endif; ?>
             </div>
-            @if ($hasActions || $copyable)
+            <?php if ($hasActions || $copyable): ?>
                 <div data-slot="code-block-actions">
                     {{ $actions ?? '' }}
-                    @if ($copyable)
+                    <?php if ($copyable): ?>
                         @include('ui::partials.code-copy-button', [
                             'copyLabel' => $copyLabel,
                             'copiedLabel' => $copiedLabel,
                             'copyLabelJs' => $copyLabelJs,
                             'copiedLabelJs' => $copiedLabelJs,
                         ])
-                    @endif
+                    <?php endif; ?>
                 </div>
-            @endif
+            <?php endif; ?>
         </div>
-    @endif
+    <?php endif; ?>
     <div data-slot="code-block-body">
-        @if (! $hasHeader && $copyable)
+        <?php if (! $hasHeader && $copyable): ?>
             <div data-slot="code-block-floating-actions" x-bind:data-copied="copied ? '' : null">
                 @include('ui::partials.code-copy-button', [
                     'copyLabel' => $copyLabel,
@@ -78,10 +78,10 @@
                     'copiedLabelJs' => $copiedLabelJs,
                 ])
             </div>
-        @endif
+        <?php endif; ?>
         <pre data-slot="code-block-pre" tabindex="0" dir="ltr"><code x-ref="code" data-slot="code-block-code">{{ $codeOutput }}</code></pre>
     </div>
-    @if ($copyable)
+    <?php if ($copyable): ?>
         <span data-slot="sr-only" aria-live="polite" x-text="copied ? {{ $copiedLabelJs }} : ''"></span>
-    @endif
+    <?php endif; ?>
 </div>

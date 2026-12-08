@@ -1,5 +1,5 @@
 /*
- * Esoboy UI 2.1.0 Shared Component Base Layer
+ * Esoboy UI Shared Component Base Layer
  *
  * All component styling lives inside `@layer components` using `[data-slot]` and
  * `data-*` state attributes. Host utility classes sit in `@layer utilities` and
@@ -29,14 +29,16 @@
         inset: auto;
         padding: 0;
         border: 0;
-        border-radius: var(--radius-control);
-        background-color: var(--color-popover);
-        color: var(--color-foreground);
-        box-shadow: var(--ui-surface-ring), var(--shadow-popover);
+        border-radius: var(--radius-lg);
+        background-color: var(--background-color-floating);
+        color: var(--text-color-default);
+        box-shadow:
+            0 0 0 1px var(--ring-color-default),
+            var(--shadow-floating);
         overflow: visible;
         outline: none;
         opacity: 1;
-        transition: opacity var(--duration-fast) var(--ease-ui);
+        transition: opacity var(--transition-duration-fast) var(--ease-ui);
     }
 
     @starting-style {
@@ -70,9 +72,9 @@
     }
 
     :where(dialog[data-slot])::backdrop {
-        background-color: var(--color-overlay-subtle);
+        background-color: var(--background-color-overlay-subtle);
         backdrop-filter: blur(4px);
-        transition: background-color var(--duration-normal) var(--ease-ui);
+        transition: background-color var(--transition-duration-normal) var(--ease-ui);
     }
 
     @starting-style {
@@ -85,7 +87,7 @@
         background-color: transparent;
     }
 
-    /* Prevent ancestor [data-status] tokens from leaking into nested neutral controls */
+    /* Prevent ancestor [data-status] channel from leaking into nested neutral controls */
     :where(
         [data-slot='button'],
         [data-slot='badge'],
@@ -114,105 +116,78 @@
         [data-slot='timeline-item'],
         [data-slot='trace-line']
     ):not([data-status]) {
-        --ui-status-solid: initial;
-        --ui-status-hover: initial;
-        --ui-status-active: initial;
-        --ui-status-fg: initial;
-        --ui-status-soft: initial;
-        --ui-status-soft-hover: initial;
-        --ui-status-border: initial;
-        --ui-status-ink: initial;
-        --ui-status-ring: initial;
-        --ui-focus-ring: var(--ui-focus-ring-default);
+        --status-color: initial;
+        --status-on: initial;
+        --status-hover: initial;
+        --status-active: initial;
+        --status-soft: initial;
+        --status-soft-hover: initial;
+        --status-border: initial;
+        --status-text: initial;
+        --status-ring: initial;
     }
 
-    /* Orthogonal semantic status role bindings (Arco-calibrated light & dark palettes) */
+    /* Orthogonal semantic status channel (--status-* mirrors Tier 1 token names 1:1) */
     [data-status] {
-        --ui-status-ring: color-mix(in oklab, var(--ui-status-solid) 24%, transparent);
-        --ui-focus-ring: 0 0 0 3px var(--ui-status-ring);
-
-        @variant dark {
-            --ui-status-ring: color-mix(in oklab, var(--ui-status-solid) 36%, transparent);
-        }
+        --status-ring: light-dark(
+            color-mix(in oklab, var(--status-color) 24%, transparent),
+            color-mix(in oklab, var(--status-color) 36%, transparent)
+        );
     }
 
     [data-status='classic'] {
-        --ui-status-solid: var(--color-classic);
-        --ui-status-hover: var(--color-classic-hover);
-        --ui-status-active: var(--color-classic-active);
-        --ui-status-fg: var(--color-classic-foreground);
-        --ui-status-soft: var(--color-classic-subtle);
-        --ui-status-soft-hover: var(--color-classic-subtle-hover);
-        --ui-status-border: var(--color-classic-border);
-        --ui-status-ink: var(--color-classic-text);
+        --status-color: var(--color-classic);
+        --status-on: var(--color-on-classic);
+        --status-hover: var(--color-classic-hover);
+        --status-active: var(--color-classic-active);
+        --status-soft: var(--background-color-classic-soft);
+        --status-soft-hover: var(--background-color-classic-soft-hover);
+        --status-border: var(--border-color-classic-soft);
+        --status-text: var(--text-color-classic);
     }
 
     [data-status='info'] {
-        --ui-status-solid: var(--color-info);
-        --ui-status-hover: var(--color-info-hover);
-        --ui-status-active: var(--color-info-active);
-        --ui-status-fg: var(--color-info-foreground);
-        --ui-status-soft: var(--color-info-subtle);
-        --ui-status-soft-hover: var(--color-info-subtle-hover);
-        --ui-status-border: var(--color-info-border);
-        --ui-status-ink: var(--color-info-text);
+        --status-color: var(--color-info);
+        --status-on: var(--color-on-info);
+        --status-hover: var(--color-info-hover);
+        --status-active: var(--color-info-active);
+        --status-soft: var(--background-color-info-soft);
+        --status-soft-hover: var(--background-color-info-soft-hover);
+        --status-border: var(--border-color-info-soft);
+        --status-text: var(--text-color-info);
     }
 
     [data-status='success'] {
-        --ui-status-solid: var(--color-success);
-        --ui-status-hover: var(--color-success-hover);
-        --ui-status-active: var(--color-success-active);
-        --ui-status-fg: var(--color-success-foreground);
-        --ui-status-soft: var(--color-success-subtle);
-        --ui-status-soft-hover: var(--color-success-subtle-hover);
-        --ui-status-border: var(--color-success-border);
-        --ui-status-ink: var(--color-success-text);
+        --status-color: var(--color-success);
+        --status-on: var(--color-on-success);
+        --status-hover: var(--color-success-hover);
+        --status-active: var(--color-success-active);
+        --status-soft: var(--background-color-success-soft);
+        --status-soft-hover: var(--background-color-success-soft-hover);
+        --status-border: var(--border-color-success-soft);
+        --status-text: var(--text-color-success);
     }
 
     [data-status='warning'] {
-        --ui-status-solid: var(--color-warning);
-        --ui-status-hover: var(--color-warning-hover);
-        --ui-status-active: var(--color-warning-active);
-        --ui-status-fg: var(--color-warning-foreground);
-        --ui-status-soft: var(--color-warning-subtle);
-        --ui-status-soft-hover: var(--color-warning-subtle-hover);
-        --ui-status-border: var(--color-warning-border);
-        --ui-status-ink: var(--color-warning-text);
+        --status-color: var(--color-warning);
+        --status-on: var(--color-on-warning);
+        --status-hover: var(--color-warning-hover);
+        --status-active: var(--color-warning-active);
+        --status-soft: var(--background-color-warning-soft);
+        --status-soft-hover: var(--background-color-warning-soft-hover);
+        --status-border: var(--border-color-warning-soft);
+        --status-text: var(--text-color-warning);
     }
 
     [data-status='danger'] {
-        --ui-status-solid: var(--color-danger);
-        --ui-status-hover: var(--color-danger-hover);
-        --ui-status-active: var(--color-danger-active);
-        --ui-status-fg: var(--color-danger-foreground);
-        --ui-status-soft: var(--color-danger-subtle);
-        --ui-status-soft-hover: var(--color-danger-subtle-hover);
-        --ui-status-border: var(--color-danger-border);
-        --ui-status-ink: var(--color-danger-text);
-    }
-
-    /* Shared surface, focus & invalid ring custom properties */
-    :where(:root, :host) {
-        --ui-focus-ring-default: 0 0 0 3px color-mix(in oklab, var(--color-ring) 32%, transparent);
-        --ui-focus-ring: var(--ui-focus-ring-default);
-
-        @variant dark {
-            --ui-focus-ring-default: 0 0 0 3px
-                color-mix(in oklab, var(--color-ring) 45%, transparent);
-        }
-    }
-
-    :where([data-slot]) {
-        --ui-surface-ring: 0 0 0 1px var(--color-border);
-        --ui-invalid-ring: 0 0 0 3px color-mix(in oklab, var(--color-danger) 20%, transparent);
-
-        @variant dark {
-            --ui-invalid-ring: 0 0 0 3px color-mix(in oklab, var(--color-danger) 32%, transparent);
-        }
-    }
-
-    :where([data-slot]):not([data-status], [data-slot='slider-thumb']) {
-        --ui-focus-ring: var(--ui-focus-ring-default);
+        --status-color: var(--color-danger);
+        --status-on: var(--color-on-danger);
+        --status-hover: var(--color-danger-hover);
+        --status-active: var(--color-danger-active);
+        --status-soft: var(--background-color-danger-soft);
+        --status-soft-hover: var(--background-color-danger-soft-hover);
+        --status-border: var(--border-color-danger-soft);
+        --status-text: var(--text-color-danger);
     }
 
     /* Shared picker & select trigger surface */
@@ -226,24 +201,24 @@
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 0.375rem;
+        gap: calc(var(--spacing) * 1.5);
         width: 100%;
         min-width: 0;
-        height: var(--height-control-md);
-        padding-inline: 0.625rem 0.5rem;
-        border-radius: var(--radius-control);
-        border: 1px solid var(--color-border-strong);
-        background-color: var(--color-control);
-        color: var(--color-foreground);
-        font-size: var(--text-control);
-        line-height: var(--text-control--line-height);
+        height: calc(var(--spacing) * 8);
+        padding-inline: calc(var(--spacing) * 3) calc(var(--spacing) * 2.5);
+        border-radius: var(--radius-lg);
+        border: 1px solid var(--border-color-strong);
+        background-color: var(--background-color-field);
+        color: var(--text-color-default);
+        font-size: var(--text-sm);
+        line-height: var(--text-sm--line-height);
         cursor: pointer;
         outline: none;
         user-select: none;
         transition:
-            border-color var(--duration-fast) var(--ease-ui),
-            box-shadow var(--duration-fast) var(--ease-ui),
-            background-color var(--duration-fast) var(--ease-ui);
+            border-color var(--transition-duration-fast) var(--ease-ui),
+            box-shadow var(--transition-duration-fast) var(--ease-ui),
+            background-color var(--transition-duration-fast) var(--ease-ui);
     }
 
     :where(
@@ -252,14 +227,14 @@
             [data-slot='icon-select-trigger'],
             [data-slot='combobox-control']
         ):where(:not([data-custom-trigger], [data-disabled], :focus-visible, :focus-within)):hover {
-        border-color: var(--color-border-emphasis);
-        background-color: var(--color-control-hover);
+        border-color: var(--border-color-emphasis);
+        background-color: light-dark(var(--background-color-field), var(--background-color-muted));
     }
 
     [data-slot='picker-trigger-button'] {
         display: flex;
         align-items: center;
-        gap: 0.375rem;
+        gap: calc(var(--spacing) * 1.5);
         flex: 1 1 0%;
         min-width: 0;
         height: 100%;
@@ -282,8 +257,8 @@
             :has(> [data-slot='picker-trigger-button']:focus-visible)
         ),
     :where([data-slot='combobox-control']):focus-within {
-        border-color: var(--color-ring);
-        box-shadow: var(--ui-focus-ring);
+        border-color: var(--color-focus);
+        box-shadow: 0 0 0 3px var(--ring-color-focus);
     }
 
     [data-invalid]
@@ -294,7 +269,7 @@
             [data-slot='combobox-control']
         ):where(:not([data-custom-trigger])) {
         border-color: var(--color-danger);
-        box-shadow: var(--ui-invalid-ring);
+        box-shadow: 0 0 0 3px var(--ring-color-invalid);
     }
 
     [data-disabled]
@@ -304,9 +279,8 @@
             [data-slot='icon-select-trigger'],
             [data-slot='combobox-control']
         ):where(:not([data-custom-trigger])) {
-        background-color: var(--color-fill-subtle);
-        color: var(--color-disabled-foreground);
-        opacity: 0.7;
+        background-color: var(--background-color-muted-subtle);
+        color: var(--text-color-disabled);
         cursor: not-allowed;
         pointer-events: none;
     }
@@ -328,10 +302,11 @@
             [data-slot='select-trigger'],
             [data-slot='icon-select-trigger']
         ):where(:not([data-custom-trigger])) {
-        height: var(--height-control-xs);
-        padding-inline: 0.5rem 0.375rem;
-        border-radius: var(--radius-control-sm);
-        font-size: var(--text-control-xs);
+        height: calc(var(--spacing) * 6);
+        padding-inline: calc(var(--spacing) * 2) calc(var(--spacing) * 1.5);
+        border-radius: var(--radius-md);
+        font-size: var(--text-xs);
+        line-height: var(--text-xs--line-height);
     }
 
     [data-size='sm']
@@ -340,10 +315,11 @@
             [data-slot='select-trigger'],
             [data-slot='icon-select-trigger']
         ):where(:not([data-custom-trigger])) {
-        height: var(--height-control-sm);
-        padding-inline: 0.5625rem 0.4375rem;
-        border-radius: var(--radius-control-sm);
-        font-size: var(--text-control-sm);
+        height: calc(var(--spacing) * 7);
+        padding-inline: calc(var(--spacing) * 2.5) calc(var(--spacing) * 2);
+        border-radius: var(--radius-md);
+        font-size: var(--text-xs);
+        line-height: var(--text-xs--line-height);
     }
 
     [data-size='lg']
@@ -352,8 +328,8 @@
             [data-slot='select-trigger'],
             [data-slot='icon-select-trigger']
         ):where(:not([data-custom-trigger])) {
-        height: var(--height-control-lg);
-        padding-inline: 0.75rem 0.625rem;
+        height: calc(var(--spacing) * 9);
+        padding-inline: calc(var(--spacing) * 3.5) calc(var(--spacing) * 3);
     }
 
     /* Shared inline chip & remove button (Combobox, TagsInput) */
@@ -361,15 +337,15 @@
     [data-slot='tags-input-tag'] {
         display: inline-flex;
         align-items: center;
-        gap: 0.25rem;
+        gap: calc(var(--spacing) * 1);
         max-width: 100%;
         min-width: 0;
         height: 1.3125rem;
-        padding-inline: 0.375rem;
-        border-radius: var(--radius-control-xs);
-        background-color: var(--color-fill);
-        color: var(--color-foreground);
-        font-size: var(--text-control-xs);
+        padding-inline: calc(var(--spacing) * 1.5);
+        border-radius: var(--radius-sm);
+        background-color: var(--background-color-muted);
+        color: var(--text-color-default);
+        font-size: var(--text-xs);
         font-weight: 500;
         white-space: nowrap;
     }
@@ -382,34 +358,34 @@
         flex-shrink: 0;
         padding: 0;
         border: 0;
-        border-radius: var(--radius-control-xs);
+        border-radius: var(--radius-sm);
         background: transparent;
-        color: var(--color-muted-foreground);
+        color: var(--text-color-muted);
         opacity: 0.65;
         cursor: pointer;
         outline: none;
         transition:
-            opacity var(--duration-fast) var(--ease-ui),
-            color var(--duration-fast) var(--ease-ui);
+            opacity var(--transition-duration-fast) var(--ease-ui),
+            color var(--transition-duration-fast) var(--ease-ui);
     }
 
     [data-slot='combobox-chip-remove'] svg,
     [data-slot='tags-input-remove'] svg {
-        width: var(--size-icon-xs);
-        height: var(--size-icon-xs);
+        width: calc(var(--spacing) * 3);
+        height: calc(var(--spacing) * 3);
         pointer-events: none;
     }
 
     [data-slot='combobox-chip-remove']:hover,
     [data-slot='tags-input-remove']:hover {
         opacity: 1;
-        color: var(--color-foreground);
+        color: var(--text-color-default);
     }
 
     [data-slot='combobox-chip-remove']:focus-visible,
     [data-slot='tags-input-remove']:focus-visible {
         opacity: 1;
-        box-shadow: var(--ui-focus-ring);
+        box-shadow: 0 0 0 3px var(--ring-color-focus);
     }
 
     /* Shared list empty state (Search, Command, Select) */
@@ -418,8 +394,8 @@
     [data-slot='select-empty'] {
         padding: 1.25rem 0.75rem;
         text-align: center;
-        font-size: var(--text-control-sm);
-        color: var(--color-muted-foreground);
+        font-size: var(--text-xs);
+        color: var(--text-color-muted);
     }
 
     /* Shared keyframes */

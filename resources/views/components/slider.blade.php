@@ -25,6 +25,19 @@
         'disabled' => $isDisabled,
         'required' => $isRequired,
     ]);
+    $sharedThumbAttrs = [
+        'disabled' => $isDisabled,
+        'aria-invalid' => $isInvalid ? 'true' : null,
+        'aria-describedby' => $describedBy ?: null,
+    ];
+    $firstThumbAttrs = \Esoboy\Ui\Support\UiAttributes::bag([
+        'id' => $fieldId ?: null,
+        ...$sharedThumbAttrs,
+        ...($split['ariaLabelledBy'] && ! $isRange
+            ? ['aria-labelledby' => $split['ariaLabelledBy']]
+            : ['aria-label' => ! $isRange && $split['ariaLabel'] ? $split['ariaLabel'] : __('ui::ui.slider_value', ['number' => 1])]),
+    ]);
+    $secondThumbAttrs = \Esoboy\Ui\Support\UiAttributes::bag($sharedThumbAttrs);
 @endphp
 <div
     x-data="uiSlider({{ $config }})"
@@ -44,29 +57,19 @@
             type="button"
             role="slider"
             data-slot="slider-thumb"
-            @if ($fieldId) id="{{ $fieldId }}" @endif
-            @if ($isDisabled) disabled @endif
-            @if ($isInvalid) aria-invalid="true" @endif
-            @if ($describedBy) aria-describedby="{{ $describedBy }}" @endif
+            {{ $firstThumbAttrs }}
             aria-valuemin="{{ $min }}"
             aria-valuemax="{{ $max }}"
             x-bind:aria-valuenow="values()[0]"
-            @if ($split['ariaLabelledBy'] && ! $isRange)
-                aria-labelledby="{{ $split['ariaLabelledBy'] }}"
-            @else
-                aria-label="{{ ! $isRange && $split['ariaLabel'] ? $split['ariaLabel'] : __('ui::ui.slider_value', ['number' => 1]) }}"
-            @endif
             x-bind:style="`inset-inline-start: ${percent(values()[0])}%`"
             x-on:keydown="onThumbKeydown(0, $event)"
         ></button>
-        @if ($isRange)
+        <?php if ($isRange): ?>
             <button
                 type="button"
                 role="slider"
                 data-slot="slider-thumb"
-                @if ($isDisabled) disabled @endif
-                @if ($isInvalid) aria-invalid="true" @endif
-                @if ($describedBy) aria-describedby="{{ $describedBy }}" @endif
+                {{ $secondThumbAttrs }}
                 aria-valuemin="{{ $min }}"
                 aria-valuemax="{{ $max }}"
                 x-bind:aria-valuenow="values()[1]"
@@ -74,6 +77,6 @@
                 x-bind:style="`inset-inline-start: ${percent(values()[1])}%`"
                 x-on:keydown="onThumbKeydown(1, $event)"
             ></button>
-        @endif
+        <?php endif; ?>
     </div>
 </div>

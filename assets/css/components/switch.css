@@ -1,6 +1,6 @@
 @layer components {
     [data-slot='switch'] {
-        --switch-thumb: var(--color-surface);
+        --switch-thumb: var(--background-color-surface);
         --switch-offset: 0.875rem;
         position: relative;
         appearance: none;
@@ -11,18 +11,18 @@
         height: 1.125rem;
         padding: 1px;
         margin: 0;
-        border-radius: var(--radius-full);
+        border-radius: 9999px;
         border: 1px solid transparent;
-        background-color: var(--color-fill-strong);
+        background-color: var(--background-color-muted-strong);
         cursor: pointer;
         outline: none;
         transition:
-            background-color var(--duration-fast) var(--ease-ui),
-            border-color var(--duration-fast) var(--ease-ui),
-            box-shadow var(--duration-fast) var(--ease-ui);
+            background-color var(--transition-duration-fast) var(--ease-ui),
+            border-color var(--transition-duration-fast) var(--ease-ui),
+            box-shadow var(--transition-duration-fast) var(--ease-ui);
 
         @variant dark {
-            --switch-thumb: var(--color-foreground);
+            --switch-thumb: var(--text-color-default);
         }
     }
 
@@ -31,22 +31,22 @@
         display: block;
         width: 0.875rem;
         height: 0.875rem;
-        border-radius: var(--radius-full);
+        border-radius: 9999px;
         background-color: var(--switch-thumb);
         box-shadow: var(--shadow-control);
         transform: translateX(0);
         transition:
-            transform var(--duration-fast) var(--ease-ui),
-            background-color var(--duration-fast) var(--ease-ui);
+            transform var(--transition-duration-fast) var(--ease-ui),
+            background-color var(--transition-duration-fast) var(--ease-ui);
     }
 
     [data-slot='switch']:checked {
-        --switch-thumb: var(--ui-status-fg, var(--color-primary-foreground));
-        background-color: var(--ui-status-solid, var(--color-primary));
+        --switch-thumb: var(--status-on, var(--color-on-primary));
+        background-color: var(--status-color, var(--color-primary));
     }
 
     [data-slot='switch']:checked:hover:not(:disabled, [data-disabled]) {
-        background-color: var(--ui-status-hover, var(--color-primary-hover));
+        background-color: var(--status-hover, var(--color-primary-hover));
     }
 
     [data-slot='switch']:checked::before {
@@ -58,14 +58,14 @@
     }
 
     [data-slot='switch']:focus-visible {
-        border-color: var(--ui-status-solid, var(--color-ring));
-        box-shadow: var(--ui-focus-ring);
+        border-color: var(--status-color, var(--color-focus));
+        box-shadow: 0 0 0 3px var(--status-ring, var(--ring-color-focus));
     }
 
     [data-slot='switch'][data-invalid],
     [data-slot='switch'][aria-invalid='true'] {
         border-color: var(--color-danger);
-        box-shadow: var(--ui-invalid-ring);
+        box-shadow: 0 0 0 3px var(--ring-color-invalid);
     }
 
     [data-slot='switch']:disabled,

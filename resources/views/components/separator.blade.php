@@ -15,4 +15,4 @@
         'role' => $decorative ? 'none' : 'separator',
         'aria-orientation' => ! $decorative && $orientation === 'vertical' ? 'vertical' : null,
     ]) }}
->@if ($hasContent)<span data-slot="separator-content">{{ $slot }}</span>@endif</div>
+><?php if ($hasContent): ?><span data-slot="separator-content">{{ $slot }}</span><?php endif; ?></div>

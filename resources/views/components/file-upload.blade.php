@@ -102,6 +102,23 @@
             'required' => __('ui::ui.required_value'),
         ],
     ]);
+    $fileInputAttrs = $wireModelBag->merge([
+        'id' => $fieldId ?: null,
+        'multiple' => $isMultiple ? true : null,
+        'accept' => $resolvedAccept,
+        'disabled' => $isDisabled ? true : null,
+    ]);
+    $disabledDataAttrs = \Esoboy\Ui\Support\UiAttributes::bag(['data-disabled' => $isDisabled]);
+    $dropzoneAttrs = \Esoboy\Ui\Support\UiAttributes::bag([
+        ...($split['ariaLabelledBy']
+            ? ['aria-labelledby' => $split['ariaLabelledBy']]
+            : ['aria-label' => $split['ariaLabel'] ?? $resolvedLabel]),
+        'data-disabled' => $isDisabled,
+        'aria-disabled' => $isDisabled ? 'true' : null,
+        'aria-required' => $isRequired ? 'true' : null,
+        'aria-invalid' => $isInvalid ? 'true' : null,
+        'aria-describedby' => $describedBy ?: null,
+    ]);
 @endphp
 <div
     x-data="uiFileUpload({{ $config }})"
@@ -115,25 +132,21 @@
         data-slot="sr-only"
         type="file"
         tabindex="-1"
-        @if ($fieldId) id="{{ $fieldId }}" @endif
-        @if ($isMultiple) multiple @endif
-        @if ($resolvedAccept !== null) accept="{{ $resolvedAccept }}" @endif
-        @if ($isDisabled) disabled @endif
         x-on:change="onInputChange($event)"
         x-on:livewire-upload-start="onUploadStart()"
         x-on:livewire-upload-finish="onUploadFinish()"
         x-on:livewire-upload-error="onUploadError()"
         x-on:livewire-upload-cancel="onUploadCancel()"
         x-on:livewire-upload-progress="onUploadProgress($event.detail.progress)"
-        {{ $wireModelBag }}
+        {{ $fileInputAttrs }}
     />
 
-    @isset($trigger)
+    <?php if (isset($trigger)): ?>
         <div
             x-ref="dropzone"
             data-slot="file-upload-dropzone"
             data-custom-trigger
-            @if ($isDisabled) data-disabled @endif
+            {{ $disabledDataAttrs }}
             x-on:click="openPicker()"
             x-on:dragenter.prevent="onDragEnter($event)"
             x-on:dragover.prevent="onDragOver($event)"
@@ -142,21 +155,13 @@
         >
             {{ $trigger }}
         </div>
-    @else
+    <?php else: ?>
         <div
             x-ref="dropzone"
             data-slot="file-upload-dropzone"
             role="button"
             tabindex="{{ $isDisabled ? '-1' : '0' }}"
-            @if ($split['ariaLabelledBy'])
-                aria-labelledby="{{ $split['ariaLabelledBy'] }}"
-            @else
-                aria-label="{{ $split['ariaLabel'] ?? $resolvedLabel }}"
-            @endif
-            @if ($isDisabled) data-disabled aria-disabled="true" @endif
-            @if ($isRequired) aria-required="true" @endif
-            @if ($isInvalid) aria-invalid="true" @endif
-            @if ($describedBy) aria-describedby="{{ $describedBy }}" @endif
+            {{ $dropzoneAttrs }}
             x-on:click="openPicker()"
             x-on:keydown.enter.prevent="openPicker()"
             x-on:keydown.space.prevent="openPicker()"
@@ -170,21 +175,21 @@
             </span>
             <div data-slot="file-upload-copy">
                 <div data-slot="file-upload-label">{{ $resolvedLabel }}</div>
-                @if ($resolvedHint !== '')
+                <?php if ($resolvedHint !== ''): ?>
                     <div data-slot="file-upload-hint">{{ $resolvedHint }}</div>
-                @endif
+                <?php endif; ?>
             </div>
             <span
                 data-slot="button"
                 data-variant="outline"
                 data-size="xs"
-                @if ($isDisabled) data-disabled @endif
+                {{ $disabledDataAttrs }}
                 aria-hidden="true"
             >
                 {{ __('ui::ui.upload_select_files') }}
             </span>
         </div>
-    @endisset
+    <?php endif; ?>
 
     <div data-slot="file-upload-progress" x-show="uploading" x-cloak>
         <div data-slot="file-upload-progress-meta">
@@ -210,11 +215,11 @@
         <span x-text="errorMessage"></span>
     </div>
 
-    @if (\Esoboy\Ui\Support\UiAttributes::hasSlotContent($slot))
+    <?php if (\Esoboy\Ui\Support\UiAttributes::hasSlotContent($slot)): ?>
         <div data-slot="file-upload-existing">
             {{ $slot }}
         </div>
-    @endif
+    <?php endif; ?>
 
     <div data-slot="file-upload-list" x-show="files.length > 0" x-cloak>
         <template x-for="(item, idx) in files" :key="item.id">
@@ -250,13 +255,13 @@
                 </div>
             </div>
         </template>
-        @if ($clearable)
+        <?php if ($clearable): ?>
             <div data-slot="file-upload-footer" x-show="files.length > 1" x-cloak>
                 <x-ui::button variant="ghost" size="xs" :disabled="$isDisabled" x-on:click="clear()">
                     <x-ui::icon name="trash" size="xs" />
                     {{ __('ui::ui.upload_clear_all') }}
                 </x-ui::button>
             </div>
-        @endif
+        <?php endif; ?>
     </div>
 </div>

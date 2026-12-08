@@ -34,17 +34,64 @@ test('assets/css and dist/ui.css have zero class selectors, zero @apply, zero ha
         '--color-popover-foreground:',
         '--color-sidebar:',
         '--shadow-card:',
+        '--color-background:',
+        '--color-surface:',
+        '--color-surface-subtle:',
+        '--color-control:',
+        '--color-control-hover:',
+        '--color-popover:',
+        '--color-foreground:',
+        '--color-foreground-secondary:',
+        '--color-muted-foreground:',
+        '--color-disabled-foreground:',
+        '--color-fill:',
+        '--color-fill-subtle:',
+        '--color-fill-hover:',
+        '--color-fill-strong:',
+        '--color-border:',
+        '--color-border-subtle:',
+        '--color-border-strong:',
+        '--color-border-emphasis:',
+        '--color-ring:',
+        '--height-control-',
+        '--size-icon-',
+        '--size-avatar-',
+        '--width-dialog-',
+        '--text-control',
+        '--text-title',
+        '--radius-control',
+        '--radius-panel:',
+        '--radius-dialog:',
+        '--radius-full:',
+        '--shadow-panel:',
+        '--shadow-popover:',
+        '--duration-fast:',
+        '--duration-normal:',
+        '--duration-slow:',
+        '--z-sticky:',
+        '--z-sidebar:',
+        '--z-toast:',
+        '--z-tour:',
+        '--ui-default-',
+        '--ui-focus-ring',
+        '--ui-invalid-ring',
+        '--ui-surface-ring',
+        '--ui-status-',
+        '--_ui-',
+        '--sidebar-width:',
+        '--sidebar-bg:',
     ]) {
         assert.equal(
             css.includes(legacy),
             false,
-            `dist/ui.css must not define deprecated legacy token ${legacy}`,
+            `dist/ui.css must not define or reference retired legacy token ${legacy}`,
         )
     }
     assert.match(css, /@theme default\b/)
     assert.match(css, /@layer theme\b/)
     assert.match(css, /@variant dark\b/)
     assert.match(css, /@layer components\b/)
+    assert.match(css, /light-dark\(/)
 
     const cssDir = resolve(root, 'assets/css')
     const walkCss = (dir) => {
@@ -103,22 +150,20 @@ test('assets/css and dist/ui.css have zero class selectors, zero @apply, zero ha
         }
     }
 
-    // Verify all 6 semantic palettes expose the unified 8-role token set in theme.css
+    // Verify all 6 semantic palettes expose the unified 4+4 A+B hybrid token set in theme.css
     const themeCss = readFileSync(resolve(root, 'assets/css/theme.css'), 'utf8')
     const palettes = ['primary', 'classic', 'info', 'success', 'warning', 'danger']
-    const roles = [
-        '',
-        '-foreground',
-        '-hover',
-        '-active',
-        '-subtle',
-        '-subtle-hover',
-        '-border',
-        '-text',
-    ]
     for (const palette of palettes) {
-        for (const role of roles) {
-            const token = `--color-${palette}${role}:`
+        for (const token of [
+            `--color-${palette}:`,
+            `--color-on-${palette}:`,
+            `--color-${palette}-hover:`,
+            `--color-${palette}-active:`,
+            `--background-color-${palette}-soft:`,
+            `--background-color-${palette}-soft-hover:`,
+            `--border-color-${palette}-soft:`,
+            `--text-color-${palette}:`,
+        ]) {
             assert.equal(
                 themeCss.includes(token),
                 true,
@@ -138,17 +183,17 @@ test('assets/css and dist/ui.css have zero class selectors, zero @apply, zero ha
         'prefers-reduced-motion must use :root, :host rather than :where(:root, :host) so zero-specificity does not lose to @theme',
     )
 
-    // Verify button-spinner inherits currentColor rather than --ui-status-*
+    // Verify button-spinner inherits currentColor rather than --status-*
     const spinnerCss = readFileSync(resolve(root, 'assets/css/components/spinner.css'), 'utf8')
     const buttonSpinnerBlock = spinnerCss.match(/\[data-slot='button-spinner'\][^{]*\{[^}]*\}/)
     assert.ok(buttonSpinnerBlock, 'spinner.css must style button-spinner')
     assert.equal(
-        buttonSpinnerBlock[0].includes('--ui-status-'),
+        buttonSpinnerBlock[0].includes('--status-'),
         false,
-        'button-spinner must not consume --ui-status-* (would break solid status button contrast)',
+        'button-spinner must not consume --status-* (would break solid status button contrast)',
     )
 
-    // Verify every root slot consuming --ui-status-* is covered by base.css's :not([data-status]) isolation reset
+    // Verify every root slot consuming --status-* is covered by base.css's :not([data-status]) isolation reset
     const baseCss = readFileSync(resolve(root, 'assets/css/base.css'), 'utf8')
     const resetMatch = baseCss.match(/:where\(([\s\S]*?)\):not\(\[data-status\]\)/)
     assert.ok(resetMatch, 'base.css must declare :not([data-status]) status isolation reset')
@@ -162,7 +207,7 @@ test('assets/css and dist/ui.css have zero class selectors, zero @apply, zero ha
             /\/\*[\s\S]*?\*\//g,
             '',
         )
-        for (const block of content.matchAll(/([^{};]+)\{([^{}]*--ui-status-[^{}]*)\}/g)) {
+        for (const block of content.matchAll(/([^{};]+)\{([^{}]*--status-[^{}]*)\}/g)) {
             const selectorList = block[1].split(',')
             for (const sel of selectorList) {
                 const firstSlot = sel.match(/\[data-slot='([^']+)'\]/)
@@ -177,7 +222,7 @@ test('assets/css and dist/ui.css have zero class selectors, zero @apply, zero ha
                 assert.equal(
                     covered,
                     true,
-                    `${entry} slot [${slotName}] consumes --ui-status-* without :not([data-status]) isolation in base.css`,
+                    `${entry} slot [${slotName}] consumes --status-* without :not([data-status]) isolation in base.css`,
                 )
             }
         }
@@ -192,8 +237,8 @@ test('dist/ui.css compiles cleanly with Tailwind CSS v4 across .dark and [data-t
 
         @theme {
             --color-primary: oklch(0.55 0.22 262);
-            --color-primary-foreground: #ffffff;
-            --color-primary-text: oklch(0.45 0.22 262);
+            --color-on-primary: #ffffff;
+            --text-color-primary: oklch(0.45 0.22 262);
         }
     `
 
@@ -203,59 +248,85 @@ test('dist/ui.css compiles cleanly with Tailwind CSS v4 across .dark and [data-t
     })
 
     const output = compiler.build([
+        'bg-canvas',
+        'bg-surface',
+        'bg-surface-sunken',
+        'bg-floating',
+        'bg-field',
+        'bg-muted',
+        'bg-muted-hover',
+        'bg-tooltip',
+        'text-tooltip',
+        'text-default',
+        'text-secondary',
+        'text-muted',
+        'text-disabled',
+        'border',
+        'border-subtle',
+        'border-default',
+        'border-strong',
+        'border-emphasis',
+        'ring-default',
+        'ring-focus',
+        'ring-invalid',
+        'border-focus',
         'bg-primary',
         'bg-primary-hover',
         'bg-primary-active',
-        'bg-primary-subtle',
-        'bg-primary-subtle-hover',
-        'border-primary-border',
-        'text-primary-text',
-        'text-primary-foreground',
-        'bg-control',
-        'bg-tooltip',
-        'text-tooltip-foreground',
-        'bg-surface',
-        'bg-surface-subtle',
-        'bg-fill',
-        'text-foreground-secondary',
-        'border-border',
-        'border-border-strong',
-        'bg-info-subtle',
-        'text-success-text',
-        'border-warning-border',
+        'bg-primary-soft',
+        'bg-primary-soft-hover',
+        'border-primary-soft',
+        'text-primary',
+        'text-on-primary',
+        'bg-info-soft',
+        'text-success',
+        'border-warning-soft',
         'bg-danger-hover',
-        'rounded-control',
-        'rounded-full',
-        'shadow-popover',
+        'shadow-surface',
+        'shadow-floating',
+        'duration-fast',
+        'ease-ui',
+        'scheme-dark',
     ])
 
     assert.match(output, /--color-primary:\s*oklch\(0\.55 0\.22 262\)/)
-    assert.match(output, /--color-primary-foreground:\s*#ffffff/)
-    assert.match(output, /--color-primary-text:\s*oklch\(0\.45 0\.22 262\)/)
-    assert.match(output, /--color-primary-hover:\s*color-mix\(/)
-    assert.match(output, /--color-primary-subtle:\s*color-mix\(/)
-    assert.match(output, /--color-primary-border:\s*color-mix\(/)
-    // Dark block must switch default seed tokens, never clobbering host `--color-primary` override
-    const darkBlock = output.match(/&:where\(\.dark, \.dark \*\)[\s\S]*?\n\s*\}/)
-    assert.ok(darkBlock, 'Expected compiled dark theme block')
-    assert.equal(/--color-primary\s*:/.test(darkBlock[0]), false)
-    assert.match(darkBlock[0], /--ui-default-primary\s*:/)
-    assert.match(output, /\.bg-primary\b/)
-    assert.match(output, /\.bg-primary-subtle\b/)
-    assert.match(output, /\.text-primary-text\b/)
-    assert.match(output, /\.border-primary-border\b/)
-    assert.match(output, /\.bg-control\b/)
-    assert.match(output, /\.bg-tooltip\b/)
+    assert.match(output, /--color-on-primary:\s*#ffffff/)
+    assert.match(output, /--text-color-primary:\s*oklch\(0\.45 0\.22 262\)/)
+    assert.match(output, /--color-primary-hover:\s*light-dark\(/)
+    assert.match(output, /--background-color-primary-soft:\s*light-dark\(/)
+    assert.match(output, /--border-color-primary-soft:\s*light-dark\(/)
+    assert.match(output, /\.bg-canvas\b/)
     assert.match(output, /\.bg-surface\b/)
-    assert.match(output, /\.bg-surface-subtle\b/)
-    assert.match(output, /\.bg-fill\b/)
-    assert.match(output, /\.border-border-strong\b/)
-    assert.match(output, /\.bg-info-subtle\b/)
-    assert.match(output, /\.text-success-text\b/)
-    assert.match(output, /\.border-warning-border\b/)
+    assert.match(output, /\.bg-surface-sunken\b/)
+    assert.match(output, /\.bg-floating\b/)
+    assert.match(output, /\.bg-field\b/)
+    assert.match(output, /\.bg-muted\b/)
+    assert.match(output, /\.bg-tooltip\b/)
+    assert.match(output, /\.text-tooltip\b/)
+    assert.match(output, /\.text-default\b/)
+    assert.match(output, /\.text-secondary\b/)
+    assert.match(output, /\.text-muted\b/)
+    assert.match(output, /\.text-disabled\b/)
+    assert.match(output, /\.border-subtle\b/)
+    assert.match(output, /\.border-default\b/)
+    assert.match(output, /\.border-strong\b/)
+    assert.match(output, /\.border-emphasis\b/)
+    assert.match(output, /\.ring-default\b/)
+    assert.match(output, /\.ring-focus\b/)
+    assert.match(output, /\.ring-invalid\b/)
+    assert.match(output, /\.bg-primary\b/)
+    assert.match(output, /\.bg-primary-soft\b/)
+    assert.match(output, /\.border-primary-soft\b/)
+    assert.match(output, /\.text-primary\b/)
+    assert.match(output, /\.text-on-primary\b/)
+    assert.match(output, /\.bg-info-soft\b/)
+    assert.match(output, /\.text-success\b/)
+    assert.match(output, /\.border-warning-soft\b/)
     assert.match(output, /\.bg-danger-hover\b/)
-    assert.match(output, /\.rounded-control\b/)
-    assert.match(output, /\.shadow-popover\b/)
+    assert.match(output, /\.shadow-surface\b/)
+    assert.match(output, /\.shadow-floating\b/)
+    assert.match(output, /\.duration-fast\b/)
+    assert.match(output, /\.ease-ui\b/)
     assert.match(output, /\.dark\b/)
 
     const attrDarkCompiler = await compile(
@@ -868,7 +939,9 @@ test('uiCalendar caches days/weeks/activeDayIso and lazily mounts popover grids;
         'utf8',
     )
     assert.equal(
-        treeNodeTpl.includes('@if ($hasChildren) x-effect="$el.indeterminate = isIndeterminate('),
+        treeNodeTpl.includes(
+            `'x-effect' => $hasChildren ? "\\$el.indeterminate = isIndeterminate({$nodeIdJs})" : null`,
+        ),
         true,
         'tree-node partial must only attach indeterminate x-effect to non-leaf nodes',
     )

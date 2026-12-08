@@ -23,12 +23,12 @@
         justify-content: center;
         flex: 0 0 auto;
         width: 1px;
-        background-color: var(--color-border);
+        background-color: var(--border-color-default);
         cursor: col-resize;
         user-select: none;
         touch-action: none;
         outline: none;
-        transition: background-color var(--duration-fast) var(--ease-ui);
+        transition: background-color var(--transition-duration-fast) var(--ease-ui);
     }
 
     [data-slot='resizable-handle']::after {
@@ -53,11 +53,11 @@
     [data-slot='resizable-handle']:hover,
     [data-slot='resizable-handle'][data-dragging],
     [data-slot='resizable-handle']:focus-visible {
-        background-color: var(--color-ring);
+        background-color: var(--color-focus);
     }
 
     [data-slot='resizable-handle']:focus-visible {
-        box-shadow: var(--ui-focus-ring);
+        box-shadow: 0 0 0 3px var(--ring-color-focus);
     }
 
     [data-slot='resizable-grip'] {
@@ -67,15 +67,15 @@
         justify-content: center;
         width: 0.875rem;
         height: 1.5rem;
-        border-radius: var(--radius-control-xs);
-        border: 1px solid var(--color-border);
-        background-color: var(--color-surface);
-        color: var(--color-muted-foreground);
+        border-radius: var(--radius-sm);
+        border: 1px solid var(--border-color-default);
+        background-color: var(--background-color-surface);
+        color: var(--text-color-muted);
     }
 
     [data-slot='resizable-grip'] svg {
-        width: var(--size-icon-xs);
-        height: var(--size-icon-xs);
+        width: calc(var(--spacing) * 3);
+        height: calc(var(--spacing) * 3);
         flex-shrink: 0;
     }
 

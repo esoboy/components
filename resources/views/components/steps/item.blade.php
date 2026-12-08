@@ -38,23 +38,24 @@
         $triggerExtra['x-on:keydown.enter.prevent'] = 'if ($event.target === $el) $el.click()';
         $triggerExtra['x-on:keydown.space.prevent'] = 'if ($event.target === $el) $el.click()';
     }
+    $itemAttrs = \Esoboy\Ui\Support\UiAttributes::bag([
+        'data-slot' => 'steps-item',
+        'data-state' => $resolvedState,
+        'aria-current' => $resolvedState === 'current' ? 'step' : null,
+    ]);
 @endphp
-<li
-    data-slot="steps-item"
-    data-state="{{ $resolvedState }}"
-    @if ($resolvedState === 'current') aria-current="step" @endif
->
+<li {{ $itemAttrs }}>
     <{{ $tag }} {{ $attributes->merge($triggerExtra) }}>
         <span data-slot="steps-indicator" aria-label="{{ $stateLabel }}">
-            @if ($icon)
+            <?php if ($icon): ?>
                 <x-ui::icon :name="$icon" size="xs" />
-            @elseif ($resolvedState === 'complete')
+            <?php elseif ($resolvedState === 'complete'): ?>
                 <x-ui::icon name="check" size="xs" />
-            @elseif ($resolvedState === 'error')
+            <?php elseif ($resolvedState === 'error'): ?>
                 <x-ui::icon name="x" size="xs" />
-            @else
+            <?php else: ?>
                 {{ $stepNum }}
-            @endif
+            <?php endif; ?>
         </span>
         <span data-slot="steps-body">{{ $slot }}</span>
     </{{ $tag }}>

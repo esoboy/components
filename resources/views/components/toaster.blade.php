@@ -14,7 +14,7 @@
     $position = in_array($position, ['top-left', 'top-center', 'top-right', 'bottom-left', 'bottom-center', 'bottom-right'], true)
         ? $position
         : 'bottom-right';
-    $variant = \Esoboy\Ui\Support\ComponentVariant::resolve($variant, 'default', ['default', 'outline']);
+    $variant = \Esoboy\Ui\Support\ComponentVariant::resolve($variant, 'default', ['default', 'soft', 'outline']);
     $resolvedName = is_string($name) && $name !== '' ? $name : null;
     $initialCommands = \Esoboy\Ui\Support\Toast::pull();
     $configData = [

@@ -36,6 +36,7 @@
     if (! $attributes->has('aria-label') && ! $attributes->has('aria-labelledby')) {
         $meta['aria-label'] = __('ui::ui.rating');
     }
+    $starDisabledAttrs = \Esoboy\Ui\Support\UiAttributes::bag(['disabled' => $isDisabled]);
 @endphp
 <div
     x-data="uiRating({{ $config }})"
@@ -49,16 +50,16 @@
     x-on:pointerleave="hovered = 0"
     {{ $attributes->except([...(\Esoboy\Ui\Support\UiAttributes::INTERNAL_CONTROL_ATTRS), 'name', 'required', 'disabled'])->merge($meta) }}
 >
-    @for ($i = 1; $i <= $max; $i++)
+    <?php for ($i = 1; $i <= $max; $i++): ?>
         <button
             type="button"
             tabindex="-1"
             data-slot="rating-star"
-            @if ($isDisabled) disabled @endif
+            {{ $starDisabledAttrs }}
             x-bind:data-filled="activeLevel() >= {{ $i }} ? '' : null"
             x-on:pointerenter="if (!readonly && !disabled) hovered = {{ $i }}"
             x-on:click="select({{ $i }})"
             aria-label="{{ __('ui::ui.rating_value', ['value' => $i, 'max' => $max]) }}"
         ><x-ui::icon name="star" :size="$meta['data-size']" /></button>
-    @endfor
+    <?php endfor; ?>
 </div>

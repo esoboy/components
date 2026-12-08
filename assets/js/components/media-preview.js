@@ -89,7 +89,7 @@ export function uiMediaPreview(config = {}) {
             return { transform: `scale(${this.scale}) rotate(${this.rotation}deg)` }
         },
 
-        openAt(idx = 0) {
+        openAt(idx = 0, trigger = null, event = null) {
             const total = this._liveCount()
             if (!total) return
             this.count = total
@@ -98,12 +98,17 @@ export function uiMediaPreview(config = {}) {
             this.index = Math.max(0, Math.min(total - 1, safeIdx))
             this.resetTransform()
             this._syncStage()
-            this.show()
+            this.show(trigger, event)
         },
 
         close() {
+            const wasOpen = this.open
+            this._unbindKeydown()
             this._pauseActiveMedia()
             this.hide()
+            if (!wasOpen && this.$refs.panel?.open) {
+                this._sync(false)
+            }
         },
 
         onBackdropClick(event) {

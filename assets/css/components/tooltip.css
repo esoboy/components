@@ -6,13 +6,13 @@
         width: fit-content;
         max-width: 20rem;
         padding: 0.375rem 0.75rem;
-        border-radius: var(--radius-control-sm);
-        background-color: var(--color-tooltip);
-        color: var(--color-tooltip-foreground);
+        border-radius: var(--radius-md);
+        background-color: var(--background-color-tooltip);
+        color: var(--text-color-tooltip);
         box-shadow:
-            0 0 0 1px color-mix(in srgb, var(--color-tooltip-foreground) 12%, transparent),
-            var(--shadow-popover);
-        font-size: var(--text-control-xs);
+            0 0 0 1px color-mix(in srgb, var(--text-color-tooltip) 12%, transparent),
+            var(--shadow-floating);
+        font-size: var(--text-xs);
         line-height: 1.35;
         pointer-events: none;
     }

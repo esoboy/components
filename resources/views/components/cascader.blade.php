@@ -30,6 +30,11 @@
         'disabled' => $split['disabled'],
         'required' => $split['required'],
     ]);
+    $columnsAttrs = \Esoboy\Ui\Support\UiAttributes::bag([
+        'data-slot' => 'cascader-columns',
+        'x-show' => $searchable ? '!isSearching' : null,
+    ]);
+    $optionDisabledAttrs = \Esoboy\Ui\Support\UiAttributes::bag(['disabled' => true]);
 @endphp
 <div
     x-data="uiCascader({{ $config }})"
@@ -68,18 +73,18 @@
         x-on:keydown="onPanelKeydown($event)"
         data-slot="cascader-content"
     >
-        @if ($searchable)
+        <?php if ($searchable): ?>
             @include('ui::partials.search-box', [
                 'variant' => 'embedded',
                 'size' => 'sm',
                 'role' => 'combobox',
                 'keydown' => 'onSearchKeydown($event)',
             ])
-        @endif
-        @if ($levels === [])
+        <?php endif; ?>
+        <?php if ($levels === []): ?>
             <div data-slot="search-empty">{{ $emptyText ?? __('ui::ui.empty.options') }}</div>
-        @else
-            @if ($searchable)
+        <?php else: ?>
+            <?php if ($searchable): ?>
                 <div
                     x-ref="results"
                     data-slot="cascader-results"
@@ -103,16 +108,16 @@
                     </template>
                     <div data-slot="search-empty" x-show="searchResults.length === 0" x-cloak>{{ $emptyText ?? __('ui::ui.empty.matches') }}</div>
                 </div>
-            @endif
-            <div data-slot="cascader-columns" @if ($searchable) x-show="!isSearching" @endif>
-                @foreach ($levels as $depth => $groups)
+            <?php endif; ?>
+            <div {{ $columnsAttrs }}>
+                <?php foreach ($levels as $depth => $groups): ?>
                     <div wire:key="cascader-col-{{ $depth }}" data-slot="cascader-column" x-show="isColumnVisible({{ $depth }})">
-                        @foreach ($groups as $parentKey => $items)
+                        <?php foreach ($groups as $parentKey => $items): ?>
                             @php
                                 $parentKeyJs = \Illuminate\Support\Js::from((string) $parentKey);
                             @endphp
                             <div wire:key="cascader-grp-{{ $depth }}-{{ md5((string) $parentKey) }}" data-slot="cascader-menu" role="listbox" x-show="isGroupVisible({{ $depth }}, {{ $parentKeyJs }})">
-                                @foreach ($items as $item)
+                                <?php foreach ($items as $item): ?>
                                     @php
                                         $valJs = \Illuminate\Support\Js::from($item['value']);
                                     @endphp
@@ -125,20 +130,20 @@
                                         x-bind:data-active="isOptionActive({{ $depth }}, {{ $valJs }}) ? '' : null"
                                         x-bind:data-selected="isOptionSelected({{ $depth }}, {{ $valJs }}) ? '' : null"
                                         x-bind:aria-selected="String(isOptionSelected({{ $depth }}, {{ $valJs }}))"
-                                        @if ($item['disabled']) disabled @endif
+                                        {{ $item['disabled'] ? $optionDisabledAttrs : '' }}
                                         x-on:click="pick({{ $depth }}, {{ $valJs }}, {{ $item['hasChildren'] ? 'true' : 'false' }}, {{ $item['disabled'] ? 'true' : 'false' }})"
                                     >
                                         <span>{{ $item['label'] }}</span>
-                                        @if ($item['hasChildren'])
+                                        <?php if ($item['hasChildren']): ?>
                                             <x-ui::icon name="chevron-right" size="xs" />
-                                        @endif
+                                        <?php endif; ?>
                                     </button>
-                                @endforeach
+                                <?php endforeach; ?>
                             </div>
-                        @endforeach
+                        <?php endforeach; ?>
                     </div>
-                @endforeach
+                <?php endforeach; ?>
             </div>
-        @endif
+        <?php endif; ?>
     </div>
 </div>

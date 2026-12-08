@@ -11,6 +11,9 @@
     $resolvedHref = is_string($href) && trim($href) !== '' ? trim($href) : null;
     $shouldNavigate = $attributes->has('wire:navigate');
 
+    $hrefJs = $resolvedHref !== null ? \Illuminate\Support\Js::from($resolvedHref) : null;
+    $navJs = $shouldNavigate ? 'true' : 'false';
+
     $meta = \Esoboy\Ui\Support\UiAttributes::slot(
         slot: 'data-table-row',
         disabled: $isDisabled,
@@ -18,16 +21,10 @@
             'data-row-key' => $rowKey,
             'data-clickable' => $resolvedHref !== null && ! $isDisabled ? true : null,
             'tabindex' => $resolvedHref !== null && ! $isDisabled ? '0' : null,
+            'x-bind:data-selected' => $rowKeyJs !== null ? "isRowSelected({$rowKeyJs}) ? '' : null" : null,
+            'x-on:click' => $hrefJs !== null && ! $isDisabled ? "onRowClick(\$event, {$hrefJs}, {$navJs})" : null,
+            'x-on:keydown.enter' => $hrefJs !== null && ! $isDisabled ? "onRowClick(\$event, {$hrefJs}, {$navJs})" : null,
         ],
     );
 @endphp
-<tr
-    @if ($rowKeyJs !== null)
-        x-bind:data-selected="isRowSelected({{ $rowKeyJs }}) ? '' : null"
-    @endif
-    @if ($resolvedHref !== null && ! $isDisabled)
-        x-on:click="onRowClick($event, {{ \Illuminate\Support\Js::from($resolvedHref) }}, {{ $shouldNavigate ? 'true' : 'false' }})"
-        x-on:keydown.enter="onRowClick($event, {{ \Illuminate\Support\Js::from($resolvedHref) }}, {{ $shouldNavigate ? 'true' : 'false' }})"
-    @endif
-    {{ $attributes->except(['wire:navigate'])->merge($meta) }}
->{{ $slot }}</tr>
+<tr {{ $attributes->except(['wire:navigate'])->merge($meta) }}>{{ $slot }}</tr>

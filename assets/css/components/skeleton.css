@@ -1,8 +1,8 @@
 @layer components {
     [data-slot='skeleton'] {
         display: block;
-        border-radius: var(--radius-control-sm);
-        background-color: var(--color-fill);
+        border-radius: var(--radius-md);
+        background-color: var(--background-color-muted);
         animation: ui-pulse 1.8s var(--ease-ui) infinite;
     }
 }

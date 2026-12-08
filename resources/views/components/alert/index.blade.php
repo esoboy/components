@@ -9,7 +9,7 @@
         variant: $variant,
         status: $status,
         defaultVariant: 'default',
-        allowedVariants: ['default', 'outline'],
+        allowedVariants: ['default', 'soft', 'outline'],
         extra: ['role' => 'alert'],
     );
 @endphp

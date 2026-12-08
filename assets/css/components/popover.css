@@ -12,25 +12,25 @@
         width: 18rem;
         max-width: calc(100vw - 1rem);
         padding: 0.625rem;
-        font-size: var(--text-control);
+        font-size: var(--text-sm);
     }
 
     [data-slot='popover-header'] {
         display: flex;
         flex-direction: column;
         gap: 0.125rem;
-        font-size: var(--text-control);
+        font-size: var(--text-sm);
     }
 
     [data-slot='popover-title'] {
         margin: 0;
-        font-size: var(--text-control);
+        font-size: var(--text-sm);
         font-weight: 500;
     }
 
     [data-slot='popover-description'] {
         margin: 0;
-        font-size: var(--text-control);
-        color: var(--color-muted-foreground);
+        font-size: var(--text-sm);
+        color: var(--text-color-muted);
     }
 }

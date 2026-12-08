@@ -3,7 +3,7 @@
     x-on:click="toggleSidebar()"
     {{ $attributes->merge(['data-slot' => 'sidebar-trigger']) }}
 >
-    @if (! \Esoboy\Ui\Support\UiAttributes::hasSlotContent($slot))
+    <?php if (! \Esoboy\Ui\Support\UiAttributes::hasSlotContent($slot)): ?>
         <x-ui::button
             variant="ghost"
             size="icon-sm"
@@ -12,7 +12,7 @@
         >
             <x-ui::icon name="panel-left" size="sm" />
         </x-ui::button>
-    @else
+    <?php else: ?>
         {{ $slot }}
-    @endif
+    <?php endif; ?>
 </div>

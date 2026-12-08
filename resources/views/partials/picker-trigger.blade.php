@@ -7,54 +7,68 @@
     $showSwatch = (bool) ($swatch ?? false);
     $showIconPreview = (bool) ($iconPreview ?? false);
     $trailSize = $trailingIconSize ?? 'xs';
+    $customTriggerAttrs = \Esoboy\Ui\Support\UiAttributes::bag([
+        'aria-describedby' => $describedBy ?: null,
+        'data-aria-describedby-proxy' => $describedBy ?: null,
+        'id' => $fieldId ?: null,
+        'data-disabled' => (bool) $isDisabled,
+    ]);
+    $defaultTriggerDisabledAttrs = \Esoboy\Ui\Support\UiAttributes::bag(['data-disabled' => (bool) $isDisabled]);
+    $triggerButtonAttrs = \Esoboy\Ui\Support\UiAttributes::bag([
+        'id' => $fieldId ?: null,
+        'disabled' => (bool) $isDisabled,
+        'data-disabled' => (bool) $isDisabled,
+        'aria-disabled' => $isDisabled ? 'true' : null,
+        'aria-required' => $isRequired ? 'true' : null,
+        'aria-invalid' => $isInvalid ? 'true' : null,
+        'aria-describedby' => $describedBy ?: null,
+        'aria-label' => ! empty($ariaLabel) ? (string) $ariaLabel : null,
+        'aria-labelledby' => ! empty($ariaLabelledBy) ? (string) $ariaLabelledBy : null,
+    ]);
+    $iconPreviewAttrs = \Esoboy\Ui\Support\UiAttributes::bag([
+        'data-icon-value' => ! empty($hasInitialIcon) ? (string) $initialValue : null,
+        'x-cloak' => empty($hasInitialIcon) ? '' : null,
+    ]);
+    $clearDisabledAttrs = \Esoboy\Ui\Support\UiAttributes::bag(['disabled' => (bool) $isDisabled]);
 @endphp
-@if (isset($trigger))
+<?php if (isset($trigger)): ?>
     <div
         x-ref="trigger"
         data-slot="{{ $slotName }}"
         data-custom-trigger
         data-aria-expanded-proxy
         data-aria-haspopup-proxy="{{ $popupType }}"
-        @if ($describedBy) aria-describedby="{{ $describedBy }}" data-aria-describedby-proxy="{{ $describedBy }}" @endif
-        @if ($fieldId) id="{{ $fieldId }}" @endif
-        @if ($isDisabled) data-disabled @endif
+        {{ $customTriggerAttrs }}
         x-on:click="if (!$el.hasAttribute('data-disabled')) {{ $toggleCall }}"
         x-on:keydown="onTriggerKeydown($event)"
     >{{ $trigger }}</div>
-@else
+<?php else: ?>
     <div
         x-ref="trigger"
-        @if ($isDisabled) data-disabled @endif
+        {{ $defaultTriggerDisabledAttrs }}
         x-on:click="if (!$el.hasAttribute('data-disabled')) {{ $toggleCall }}"
         data-slot="{{ $slotName }}"
     >
         <button
             type="button"
             data-slot="picker-trigger-button"
-            @if ($fieldId) id="{{ $fieldId }}" @endif
-            @if ($isDisabled) disabled data-disabled aria-disabled="true" @endif
-            @if ($isRequired) aria-required="true" @endif
-            @if ($isInvalid) aria-invalid="true" @endif
-            @if ($describedBy) aria-describedby="{{ $describedBy }}" @endif
-            @if (! empty($ariaLabel)) aria-label="{{ $ariaLabel }}" @endif
-            @if (! empty($ariaLabelledBy)) aria-labelledby="{{ $ariaLabelledBy }}" @endif
+            {{ $triggerButtonAttrs }}
             aria-haspopup="{{ $popupType }}"
             x-bind:aria-expanded="String(open)"
             x-on:keydown="onTriggerKeydown($event)"
         >
-            @if ($showSwatch)
+            <?php if ($showSwatch): ?>
                 <span data-slot="color-picker-swatch" x-bind:style="{ backgroundColor: value || 'transparent' }"></span>
-            @elseif ($showIconPreview)
+            <?php elseif ($showIconPreview): ?>
                 <span
                     x-ref="iconPreview"
                     data-slot="icon-select-preview"
-                    @if (! empty($hasInitialIcon)) data-icon-value="{{ $initialValue }}" @endif
+                    {{ $iconPreviewAttrs }}
                     x-show="hasIconPreview"
-                    @if (empty($hasInitialIcon)) x-cloak @endif
-                >@if (! empty($hasInitialIcon))<x-ui::icon :name="$initialValue" size="sm" />@endif</span>
-            @elseif (! empty($leadingIcon))
+                ><?php if (! empty($hasInitialIcon)): ?><x-ui::icon :name="$initialValue" size="sm" /><?php endif; ?></span>
+            <?php elseif (! empty($leadingIcon)): ?>
                 <x-ui::icon :name="$leadingIcon" size="sm" />
-            @endif
+            <?php endif; ?>
 
             <span
                 data-slot="{{ $valueSlotName }}"
@@ -63,38 +77,38 @@
             >{{ $initialText }}</span>
         </button>
 
-        @if ($useActionsWrapper)
+        <?php if ($useActionsWrapper): ?>
             <span data-slot="select-actions">
-                @if (! empty($clearable))
+                <?php if (! empty($clearable)): ?>
                     <button
                         type="button"
                         data-slot="select-clear"
-                        @if ($isDisabled) disabled @endif
+                        {{ $clearDisabledAttrs }}
                         x-show="{{ $clearShowExpr }}"
                         x-cloak
                         x-on:click.stop="clear()"
                         aria-label="{{ __('ui::ui.clear') }}"
                     ><x-ui::icon name="x" size="xs" /></button>
-                @endif
-                @if (! empty($trailingIcon))
+                <?php endif; ?>
+                <?php if (! empty($trailingIcon)): ?>
                     <x-ui::icon :name="$trailingIcon" :size="$trailSize" />
-                @endif
+                <?php endif; ?>
             </span>
-        @else
-            @if (! empty($clearable))
+        <?php else: ?>
+            <?php if (! empty($clearable)): ?>
                 <button
                     type="button"
                     data-slot="select-clear"
-                    @if ($isDisabled) disabled @endif
+                    {{ $clearDisabledAttrs }}
                     x-show="{{ $clearShowExpr }}"
                     x-cloak
                     x-on:click.stop="clear()"
                     aria-label="{{ __('ui::ui.clear') }}"
                 ><x-ui::icon name="x" size="xs" /></button>
-            @endif
-            @if (! empty($trailingIcon))
+            <?php endif; ?>
+            <?php if (! empty($trailingIcon)): ?>
                 <x-ui::icon :name="$trailingIcon" :size="$trailSize" />
-            @endif
-        @endif
+            <?php endif; ?>
+        <?php endif; ?>
     </div>
-@endif
+<?php endif; ?>

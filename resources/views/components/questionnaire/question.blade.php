@@ -4,11 +4,11 @@
     'description' => null,
 ])
 <section {{ $attributes->merge(['data-slot' => 'questionnaire-question']) }}>
-    @if ($title !== null)
+    <?php if ($title !== null): ?>
         <h3 data-slot="questionnaire-title">{{ $title }}</h3>
-    @endif
-    @if ($description !== null)
+    <?php endif; ?>
+    <?php if ($description !== null): ?>
         <p data-slot="questionnaire-description">{{ $description }}</p>
-    @endif
+    <?php endif; ?>
     {{ $slot }}
 </section>

@@ -12,19 +12,21 @@ after(async () => {
     await harness?.dispose()
 })
 
-test('utilities override @layer components without tailwind-merge and @layer theme switches dark mode', async () => {
+test('utilities override @layer components without tailwind-merge and light-dark() switches dark mode & scheme-dark subtrees', async () => {
     const session = await harness.open({
         extraCss: `
             @layer components {
                 [data-slot="demo-box"] {
                     background-color: var(--color-primary);
-                    border-radius: var(--radius-control);
-                    height: var(--height-control-md);
+                    border-radius: var(--radius-lg);
+                    height: calc(var(--spacing) * 8);
                 }
             }
         `,
-        candidates: ['bg-emerald-600', 'rounded-full', 'h-12'],
+        candidates: ['bg-emerald-600', 'rounded-full', 'h-12', 'bg-canvas', 'scheme-dark'],
         body: `
+            <div id="canvas-probe" class="bg-canvas"></div>
+            <div id="subtree-dark" class="scheme-dark bg-canvas"></div>
             <div id="default-box" data-slot="demo-box"></div>
             <div id="override-box" data-slot="demo-box" class="bg-emerald-600 rounded-full h-12"></div>
         `,
@@ -34,13 +36,14 @@ test('utilities override @layer components without tailwind-merge and @layer the
         const metrics = await session.page.evaluate(() => {
             const def = getComputedStyle(document.getElementById('default-box'))
             const ovr = getComputedStyle(document.getElementById('override-box'))
-            const lightBg = getComputedStyle(document.documentElement)
-                .getPropertyValue('--color-background')
-                .trim()
+            const lightBg = getComputedStyle(
+                document.getElementById('canvas-probe'),
+            ).backgroundColor
+            const subtreeDarkBg = getComputedStyle(
+                document.getElementById('subtree-dark'),
+            ).backgroundColor
             document.documentElement.classList.add('dark')
-            const darkBg = getComputedStyle(document.documentElement)
-                .getPropertyValue('--color-background')
-                .trim()
+            const darkBg = getComputedStyle(document.getElementById('canvas-probe')).backgroundColor
             return {
                 defHeight: def.height,
                 ovrHeight: ovr.height,
@@ -49,6 +52,7 @@ test('utilities override @layer components without tailwind-merge and @layer the
                 ovrBg: ovr.backgroundColor,
                 lightBg,
                 darkBg,
+                subtreeDarkBg,
             }
         })
 
@@ -56,6 +60,7 @@ test('utilities override @layer components without tailwind-merge and @layer the
         assert.equal(metrics.ovrHeight, '48px')
         assert.notEqual(metrics.defBg, metrics.ovrBg)
         assert.notEqual(metrics.lightBg, metrics.darkBg)
+        assert.equal(metrics.subtreeDarkBg, metrics.darkBg)
         assert.deepEqual(session.errors, [])
     } finally {
         await session.close()
@@ -67,29 +72,29 @@ test('base->derived palettes auto-derive across light/dark modes while honoring 
         extraCss: `
             @theme {
                 --color-primary: #2563eb;
-                --color-primary-foreground: #ffffff;
-                --color-primary-text: #10b981;
+                --color-on-primary: #ffffff;
+                --text-color-primary: #10b981;
             }
         `,
         candidates: [
             'bg-primary',
             'bg-primary-hover',
             'bg-primary-active',
-            'bg-primary-subtle',
-            'bg-primary-subtle-hover',
-            'border-primary-border',
-            'text-primary-text',
-            'text-primary-foreground',
+            'bg-primary-soft',
+            'bg-primary-soft-hover',
+            'border-primary-soft',
+            'text-primary',
+            'text-on-primary',
             'bg-info',
             'bg-info-hover',
             'bg-info-active',
         ],
         body: `
-            <div id="p-base" class="bg-primary text-primary-foreground"></div>
+            <div id="p-base" class="bg-primary text-on-primary"></div>
             <div id="p-hover" class="bg-primary-hover"></div>
             <div id="p-active" class="bg-primary-active"></div>
-            <div id="p-subtle" class="bg-primary-subtle border border-primary-border text-primary-text"></div>
-            <div id="p-subtle-hover" class="bg-primary-subtle-hover"></div>
+            <div id="p-soft" class="bg-primary-soft border border-primary-soft text-primary"></div>
+            <div id="p-soft-hover" class="bg-primary-soft-hover"></div>
             <div id="i-base" class="bg-info"></div>
             <div id="i-hover" class="bg-info-hover"></div>
             <div id="i-active" class="bg-info-active"></div>
@@ -119,16 +124,16 @@ test('base->derived palettes auto-derive across light/dark modes while honoring 
                 const active = toRgba(
                     getComputedStyle(document.getElementById('p-active')).backgroundColor,
                 )
-                const subtle = toRgba(
-                    getComputedStyle(document.getElementById('p-subtle')).backgroundColor,
+                const soft = toRgba(
+                    getComputedStyle(document.getElementById('p-soft')).backgroundColor,
                 )
-                const subtleHover = toRgba(
-                    getComputedStyle(document.getElementById('p-subtle-hover')).backgroundColor,
+                const softHover = toRgba(
+                    getComputedStyle(document.getElementById('p-soft-hover')).backgroundColor,
                 )
                 const border = toRgba(
-                    getComputedStyle(document.getElementById('p-subtle')).borderTopColor,
+                    getComputedStyle(document.getElementById('p-soft')).borderTopColor,
                 )
-                const text = toRgba(getComputedStyle(document.getElementById('p-subtle')).color)
+                const text = toRgba(getComputedStyle(document.getElementById('p-soft')).color)
                 const infoBase = toRgba(
                     getComputedStyle(document.getElementById('i-base')).backgroundColor,
                 )
@@ -143,14 +148,13 @@ test('base->derived palettes auto-derive across light/dark modes while honoring 
                     fg,
                     hover,
                     active,
-                    subtle,
-                    subtleHover,
+                    soft,
+                    softHover,
                     border,
                     text,
                     lumBase: lum(base),
                     lumHover: lum(hover),
                     lumActive: lum(active),
-                    lumSubtle: lum(subtle),
                     lumInfoBase: lum(infoBase),
                     lumInfoHover: lum(infoHover),
                     lumInfoActive: lum(infoActive),
@@ -168,17 +172,17 @@ test('base->derived palettes auto-derive across light/dark modes while honoring 
         assert.deepEqual(snapshot.light.fg.slice(0, 3), [255, 255, 255])
         assert.deepEqual(snapshot.dark.fg.slice(0, 3), [255, 255, 255])
 
-        // Selective override on --color-primary-text (#10b981) wins while other roles auto-derive
+        // Selective override on --text-color-primary (#10b981) wins while other roles auto-derive
         assert.deepEqual(snapshot.light.text.slice(0, 3), [16, 185, 129])
         assert.deepEqual(snapshot.dark.text.slice(0, 3), [16, 185, 129])
 
-        // Auto-derived subtle & border stay blue-dominant, opaque, and adapt light vs dark
+        // Auto-derived soft & border stay blue-dominant, translucent alpha, and adapt light vs dark
         for (const mode of ['light', 'dark']) {
             const s = snapshot[mode]
-            assert.equal(s.subtle[3], 255, `${mode} subtle must be opaque`)
-            assert.ok(s.subtle[2] > s.subtle[0], `${mode} subtle must inherit blue hue`)
+            assert.ok(s.soft[3] > 0 && s.soft[3] < 255, `${mode} soft must use alpha compositing`)
+            assert.ok(s.soft[2] > s.soft[0], `${mode} soft must inherit blue hue`)
             assert.ok(s.border[2] > s.border[0], `${mode} border must inherit blue hue`)
-            assert.notDeepEqual(s.subtle, s.subtleHover, `${mode} subtle-hover must differ`)
+            assert.ok(s.softHover[3] > s.soft[3], `${mode} soft-hover must deepen alpha`)
             assert.ok(s.lumHover > s.lumBase, `${mode} primary hover must brighten toward white fg`)
             assert.ok(s.lumActive < s.lumBase, `${mode} primary active must deepen toward black`)
             assert.ok(
@@ -191,8 +195,8 @@ test('base->derived palettes auto-derive across light/dark modes while honoring 
             )
         }
         assert.ok(
-            snapshot.light.lumSubtle > snapshot.dark.lumSubtle + 100,
-            'primary subtle must automatically switch from bright tint in light mode to dark tint in dark mode',
+            snapshot.dark.soft[3] > snapshot.light.soft[3],
+            'primary soft alpha must step up in dark mode for clear contrast on dark surfaces',
         )
         assert.deepEqual(session.errors, [])
     } finally {

@@ -4,15 +4,15 @@
         align-items: center;
         gap: 0.5rem;
         padding: 0.5rem 0.625rem;
-        border-radius: var(--radius-panel);
-        border: 1px solid var(--color-border);
-        background-color: var(--color-surface);
-        color: var(--color-foreground);
-        transition: background-color var(--duration-fast) var(--ease-ui);
+        border-radius: var(--radius-xl);
+        border: 1px solid var(--border-color-default);
+        background-color: var(--background-color-surface);
+        color: var(--text-color-default);
+        transition: background-color var(--transition-duration-fast) var(--ease-ui);
     }
 
     [data-slot='attachment'][data-status] {
-        border-color: var(--ui-status-border);
+        border-color: var(--status-border);
     }
 
     [data-slot='attachment-thumb'] {
@@ -22,15 +22,15 @@
         flex-shrink: 0;
         width: 2.5rem;
         height: 2.5rem;
-        border-radius: var(--radius-control);
-        background-color: var(--color-fill);
-        color: var(--color-foreground);
+        border-radius: var(--radius-lg);
+        background-color: var(--background-color-muted);
+        color: var(--text-color-default);
         overflow: hidden;
     }
 
     [data-slot='attachment'][data-status] [data-slot='attachment-thumb'] {
-        background-color: var(--ui-status-soft);
-        color: var(--ui-status-solid);
+        background-color: var(--status-soft);
+        color: var(--status-color);
     }
 
     [data-slot='attachment-thumb'] img {
@@ -49,21 +49,21 @@
     }
 
     [data-slot='attachment-name'] {
-        font-size: var(--text-control);
+        font-size: var(--text-sm);
         font-weight: 500;
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
-        color: var(--color-foreground);
+        color: var(--text-color-default);
     }
 
     [data-slot='attachment-meta'] {
-        font-size: var(--text-control-xs);
-        color: var(--color-muted-foreground);
+        font-size: var(--text-xs);
+        color: var(--text-color-muted);
     }
 
     [data-slot='attachment'][data-status='danger'] [data-slot='attachment-meta'] {
-        color: var(--ui-status-ink);
+        color: var(--status-text);
     }
 
     [data-slot='attachment-actions'] {

@@ -14,7 +14,6 @@
 @endphp
 <div
     role="tab"
-    @if ($disabled) data-disabled aria-disabled="true" @endif
     x-bind:id="$id('ui-tabs') + '-tab-' + {{ $safeIdJs }}"
     x-bind:aria-controls="$id('ui-tabs') + '-panel-' + {{ $safeIdJs }}"
     x-on:click="if (!$el.hasAttribute('data-disabled')) select({{ $valJs }})"
@@ -23,5 +22,10 @@
     x-bind:aria-selected="String(isActive({{ $valJs }}))"
     x-bind:tabindex="$el.hasAttribute('data-disabled') ? '-1' : (isActive({{ $valJs }}) ? '0' : '-1')"
     x-bind:data-active="isActive({{ $valJs }}) ? '' : null"
-    {{ $attributes->merge(['data-slot' => 'tabs-trigger', 'data-value' => (string) $value]) }}
+    {{ $attributes->merge([
+        'data-slot' => 'tabs-trigger',
+        'data-value' => (string) $value,
+        'data-disabled' => $disabled ? true : null,
+        'aria-disabled' => $disabled ? 'true' : null,
+    ]) }}
 >{{ $slot }}</div>

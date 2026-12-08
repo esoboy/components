@@ -2,7 +2,7 @@
     [data-slot='image'] {
         display: block;
         max-width: 100%;
-        background-color: var(--color-fill);
+        background-color: var(--background-color-muted);
     }
 
     [data-slot='image'][data-fit='cover'] {
@@ -25,15 +25,15 @@
         border-radius: 0;
     }
     [data-slot='image'][data-radius='sm'] {
-        border-radius: var(--radius-control-sm);
+        border-radius: var(--radius-md);
     }
     [data-slot='image'][data-radius='md'] {
-        border-radius: var(--radius-control);
+        border-radius: var(--radius-lg);
     }
     [data-slot='image'][data-radius='lg'] {
-        border-radius: var(--radius-panel);
+        border-radius: var(--radius-xl);
     }
     [data-slot='image'][data-radius='full'] {
-        border-radius: var(--radius-full);
+        border-radius: 9999px;
     }
 }

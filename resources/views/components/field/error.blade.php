@@ -8,6 +8,6 @@
     $hasSlot = \Esoboy\Ui\Support\UiAttributes::hasSlotContent($slot);
     $message = $hasSlot ? null : \Esoboy\Ui\Support\FieldError::firstMessage($key, $bag);
 @endphp
-@if ($hasSlot || $message !== null)
+<?php if ($hasSlot || $message !== null): ?>
 <div {{ $attributes->except(['name', 'error-bag'])->merge(['data-slot' => 'field-error', 'id' => $field?->errorId, 'role' => 'alert']) }}>{{ $hasSlot ? $slot : $message }}</div>
-@endif
+<?php endif; ?>

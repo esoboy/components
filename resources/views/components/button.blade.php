@@ -59,4 +59,4 @@
         ? $attributes->except(['type'])->merge($linkAttrs)
         : $attributes->merge($buttonAttrs);
 @endphp
-<{{ $tag }} {{ $resolvedAttributes }}>@if ($useWireLoading && $loadingTarget !== null)<x-ui::spinner data-slot="button-spinner" size="sm" wire:loading wire:target="{{ $loadingTarget }}" />@elseif ($useWireLoading)<x-ui::spinner data-slot="button-spinner" size="sm" wire:loading />@elseif ($isStaticLoading)<x-ui::spinner data-slot="button-spinner" size="sm" />@endif{{ $slot }}</{{ $tag }}>
+<{{ $tag }} {{ $resolvedAttributes }}><?php if ($useWireLoading && $loadingTarget !== null): ?><x-ui::spinner data-slot="button-spinner" size="sm" wire:loading wire:target="{{ $loadingTarget }}" /><?php elseif ($useWireLoading): ?><x-ui::spinner data-slot="button-spinner" size="sm" wire:loading /><?php elseif ($isStaticLoading): ?><x-ui::spinner data-slot="button-spinner" size="sm" /><?php endif; ?>{{ $slot }}</{{ $tag }}>

@@ -9,13 +9,13 @@
         width: 100%;
         border-collapse: collapse;
         caption-side: bottom;
-        font-size: var(--text-control);
-        line-height: var(--text-control--line-height);
-        color: var(--color-foreground);
+        font-size: var(--text-sm);
+        line-height: var(--text-sm--line-height);
+        color: var(--text-color-default);
     }
 
     [data-slot='table-header'] > tr {
-        border-block-end: 1px solid var(--color-border);
+        border-block-end: 1px solid var(--border-color-default);
     }
 
     [data-slot='table-body'] > tr:last-child {
@@ -23,8 +23,8 @@
     }
 
     [data-slot='table-footer'] {
-        border-block-start: 1px solid var(--color-border);
-        background-color: var(--color-fill-subtle);
+        border-block-start: 1px solid var(--border-color-default);
+        background-color: var(--background-color-muted-subtle);
         font-weight: 500;
     }
 
@@ -33,17 +33,17 @@
     }
 
     [data-slot='table-row'] {
-        border-block-end: 1px solid var(--color-border);
-        transition: background-color var(--duration-fast) var(--ease-ui);
+        border-block-end: 1px solid var(--border-color-default);
+        transition: background-color var(--transition-duration-fast) var(--ease-ui);
     }
 
     [data-slot='table-row']:hover {
-        background-color: var(--color-fill-subtle);
+        background-color: var(--background-color-muted-subtle);
     }
 
     [data-slot='table-row'][data-state='selected'],
     [data-slot='table-row'][data-selected] {
-        background-color: var(--color-fill);
+        background-color: var(--background-color-muted);
     }
 
     [data-slot='table-head'] {
@@ -52,7 +52,7 @@
         text-align: start;
         vertical-align: middle;
         font-weight: 500;
-        color: var(--color-foreground);
+        color: var(--text-color-default);
         white-space: nowrap;
     }
 
@@ -76,8 +76,8 @@
 
     [data-slot='table-caption'] {
         margin-block-start: 1rem;
-        font-size: var(--text-control);
-        line-height: var(--text-control--line-height);
-        color: var(--color-muted-foreground);
+        font-size: var(--text-sm);
+        line-height: var(--text-sm--line-height);
+        color: var(--text-color-muted);
     }
 }

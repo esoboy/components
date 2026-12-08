@@ -69,9 +69,9 @@
                 aria-label="{{ __('ui::ui.select') }}"
             />
         </div>
-        @if (is_array($presets) && count($presets) > 0)
+        <?php if (is_array($presets) && count($presets) > 0): ?>
             <div data-slot="color-picker-presets">
-                @foreach ($presets as $swatch)
+                <?php foreach ($presets as $swatch): ?>
                     <button
                         type="button"
                         data-slot="color-picker-preset"
@@ -79,8 +79,8 @@
                         x-on:click="pick({{ \Illuminate\Support\Js::from((string) $swatch) }})"
                         aria-label="{{ $swatch }}"
                     ></button>
-                @endforeach
+                <?php endforeach; ?>
             </div>
-        @endif
+        <?php endif; ?>
     </div>
 </div>

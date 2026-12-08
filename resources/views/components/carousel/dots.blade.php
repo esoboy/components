@@ -7,7 +7,7 @@
     'role' => 'tablist',
     'aria-label' => __('ui::ui.carousel'),
 ]) }}>
-    @for ($i = 0; $i < (int) $count; $i++)
+    <?php for ($i = 0; $i < (int) $count; $i++): ?>
         <button
             type="button"
             role="tab"
@@ -17,6 +17,6 @@
             aria-label="{{ __('ui::ui.slide_number', ['number' => $i + 1]) }}"
             x-on:click="goTo({{ $i }})"
         ></button>
-    @endfor
+    <?php endfor; ?>
     {{ $slot }}
 </div>

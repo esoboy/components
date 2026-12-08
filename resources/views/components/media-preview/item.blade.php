@@ -27,21 +27,21 @@
         };
     }
 @endphp
-@if ($resolvedType === 'video')
+<?php if ($resolvedType === 'video'): ?>
     <video
         src="{{ $srcStr }}"
         preload="none"
         controls
         {{ $attributes->merge(['data-slot' => 'media-preview-media', 'data-media-type' => 'video']) }}
     ></video>
-@elseif ($resolvedType === 'audio')
+<?php elseif ($resolvedType === 'audio'): ?>
     <audio
         src="{{ $srcStr }}"
         preload="none"
         controls
         {{ $attributes->merge(['data-slot' => 'media-preview-media', 'data-media-type' => 'audio']) }}
     ></audio>
-@else
+<?php else: ?>
     <img
         src="{{ $srcStr }}"
         alt="{{ (string) $alt }}"
@@ -49,4 +49,4 @@
         decoding="async"
         {{ $attributes->merge(['data-slot' => 'media-preview-media', 'data-media-type' => 'image']) }}
     />
-@endif
+<?php endif; ?>

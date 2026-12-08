@@ -219,7 +219,11 @@ it('renders Group 2C disclosure, tabs, toggles, radio-group, toast, toaster, and
             <x-ui::radio-group.item value="pro" />
         </x-ui::radio-group>
 
-        <x-ui::toaster position="top-right" :visible="3" :max="5" variant="outline" name="alerts" />
+        <x-ui::toaster position="top-right" :visible="3" :max="5" variant="soft" name="alerts" />
+        <x-ui::toast variant="soft" status="info">
+            <x-ui::toast.icon><x-ui::icon name="info" /></x-ui::toast.icon>
+            <x-ui::toast.content><x-ui::toast.title>Heads up</x-ui::toast.title></x-ui::toast.content>
+        </x-ui::toast>
         <x-ui::toast variant="outline" status="success">
             <x-ui::toast.icon><x-ui::icon name="circle-check" /></x-ui::toast.icon>
             <x-ui::toast.content>
@@ -254,6 +258,7 @@ it('renders Group 2C disclosure, tabs, toggles, radio-group, toast, toaster, and
         ->toContain('data-slot="toast-title"')
         ->toContain('data-slot="toast-action"')
         ->toContain('<div data-slot="toast-close"')
+        ->toContain('data-variant="soft"')
         ->toContain('data-variant="outline"')
         ->toContain('data-variant="default"')
         ->toContain('role="alert"')
@@ -300,7 +305,7 @@ it('binds Batch 2 controls natively with Livewire 4 wire:model', function (): vo
 });
 
 it('validates component-specific semantic variants and rejects invalid or status-color variants', function (): void {
-    $expectedMessage = 'Invalid component variant [secondary]. Expected one of: default, outline.';
+    $expectedMessage = 'Invalid component variant [secondary]. Expected one of: default, soft, outline.';
 
     expect(fn () => Blade::render('<x-ui::alert variant="secondary">Body</x-ui::alert>'))
         ->toThrow(ViewException::class, $expectedMessage);

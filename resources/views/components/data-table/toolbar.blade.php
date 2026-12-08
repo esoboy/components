@@ -1,10 +1,10 @@
 @blaze
 <div {{ $attributes->merge(['data-slot' => 'data-table-toolbar']) }}>
-    @isset($start)
+    <?php if (isset($start)): ?>
         <div data-slot="data-table-toolbar-start">{{ $start }}</div>
-    @endisset
+    <?php endif; ?>
     {{ $slot }}
-    @isset($end)
+    <?php if (isset($end)): ?>
         <div data-slot="data-table-toolbar-end">{{ $end }}</div>
-    @endisset
+    <?php endif; ?>
 </div>

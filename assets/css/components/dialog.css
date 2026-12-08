@@ -9,14 +9,16 @@
         gap: 1rem;
         width: calc(100% - 2rem);
         height: fit-content;
-        max-width: var(--width-dialog-md);
+        max-width: var(--container-md);
         max-height: calc(100dvh - 2rem);
         padding: 1rem;
-        border-radius: var(--radius-dialog);
-        background-color: var(--color-popover);
-        color: var(--color-foreground);
-        font-size: var(--text-control);
-        box-shadow: var(--ui-surface-ring), var(--shadow-dialog);
+        border-radius: var(--radius-xl);
+        background-color: var(--background-color-floating);
+        color: var(--text-color-default);
+        font-size: var(--text-sm);
+        box-shadow:
+            0 0 0 1px var(--ring-color-default),
+            var(--shadow-dialog);
         overflow-x: hidden;
         overflow-y: auto;
         overscroll-behavior: contain;
@@ -25,8 +27,8 @@
         opacity: 1;
         transform: none;
         transition:
-            opacity var(--duration-normal) var(--ease-ui),
-            transform var(--duration-normal) var(--ease-ui);
+            opacity var(--transition-duration-normal) var(--ease-ui),
+            transform var(--transition-duration-normal) var(--ease-ui);
     }
 
     @starting-style {
@@ -46,23 +48,23 @@
     /* Container scale presets */
     [data-slot='dialog-content'][data-size='xs'],
     [data-slot='alert-dialog-content'][data-size='xs'] {
-        max-width: var(--width-dialog-xs);
+        max-width: var(--container-xs);
     }
     [data-slot='dialog-content'][data-size='sm'],
     [data-slot='alert-dialog-content'][data-size='sm'] {
-        max-width: var(--width-dialog-sm);
+        max-width: var(--container-sm);
     }
     [data-slot='dialog-content'][data-size='lg'],
     [data-slot='alert-dialog-content'][data-size='lg'] {
-        max-width: var(--width-dialog-lg);
+        max-width: var(--container-xl);
     }
     [data-slot='dialog-content'][data-size='xl'],
     [data-slot='alert-dialog-content'][data-size='xl'] {
-        max-width: var(--width-dialog-xl);
+        max-width: var(--container-3xl);
     }
     [data-slot='dialog-content'][data-size='2xl'],
     [data-slot='alert-dialog-content'][data-size='2xl'] {
-        max-width: var(--width-dialog-2xl);
+        max-width: var(--container-5xl);
     }
     [data-slot='dialog-content'][data-size='full'],
     [data-slot='alert-dialog-content'][data-size='full'] {
@@ -138,31 +140,31 @@
         width: 2.5rem;
         height: 2.5rem;
         margin-block-end: 0.5rem;
-        border-radius: var(--radius-control-sm);
-        background-color: var(--ui-status-soft, var(--color-fill));
-        color: var(--ui-status-solid, var(--color-foreground));
+        border-radius: var(--radius-md);
+        background-color: var(--status-soft, var(--background-color-muted));
+        color: var(--status-color, var(--text-color-default));
     }
 
     [data-slot='alert-dialog-media'] svg {
-        width: var(--size-icon-lg);
-        height: var(--size-icon-lg);
+        width: calc(var(--spacing) * 5);
+        height: calc(var(--spacing) * 5);
     }
 
     [data-slot='dialog-title'],
     [data-slot='alert-dialog-title'] {
         margin: 0;
-        font-size: var(--text-title);
+        font-size: var(--text-base);
         font-weight: 500;
-        line-height: var(--text-title--line-height);
+        line-height: var(--text-base--line-height);
         letter-spacing: -0.01em;
     }
 
     [data-slot='dialog-description'],
     [data-slot='alert-dialog-description'] {
         margin: 0;
-        font-size: var(--text-control);
+        font-size: var(--text-sm);
         line-height: 1.5;
-        color: var(--color-muted-foreground);
+        color: var(--text-color-muted);
     }
 
     [data-slot='dialog-footer'],
@@ -177,10 +179,10 @@
         margin-block-end: -1rem;
         margin-block-start: auto;
         padding: 1rem;
-        border-block-start: 1px solid var(--color-border);
+        border-block-start: 1px solid var(--border-color-default);
         border-end-start-radius: inherit;
         border-end-end-radius: inherit;
-        background-color: var(--color-surface-subtle);
+        background-color: var(--background-color-surface-sunken);
     }
 
     [data-slot='alert-dialog-content'][data-align='center'] [data-slot='alert-dialog-footer'] {

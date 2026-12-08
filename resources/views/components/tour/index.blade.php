@@ -11,9 +11,9 @@
     x-id="['ui-tour-title', 'ui-tour-desc']"
     {{ $attributes->merge(['data-slot' => 'tour']) }}
 >
-    @isset($trigger)
+    <?php if (isset($trigger)): ?>
         <div data-slot="tour-trigger" x-on:click="start(0)">{{ $trigger }}</div>
-    @endisset
+    <?php endif; ?>
 
     <div data-slot="tour-steps">{{ $slot }}</div>
 

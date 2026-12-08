@@ -21,21 +21,21 @@
     }
 
     [data-slot='combobox'][data-size='xs'] [data-slot='combobox-control'] {
-        height: var(--height-control-xs);
+        height: calc(var(--spacing) * 6);
         padding-inline: 0.5rem 0.375rem;
-        border-radius: var(--radius-control-sm);
-        font-size: var(--text-control-xs);
+        border-radius: var(--radius-md);
+        font-size: var(--text-xs);
     }
 
     [data-slot='combobox'][data-size='sm'] [data-slot='combobox-control'] {
-        height: var(--height-control-sm);
+        height: calc(var(--spacing) * 7);
         padding-inline: 0.5625rem 0.4375rem;
-        border-radius: var(--radius-control-sm);
-        font-size: var(--text-control-sm);
+        border-radius: var(--radius-md);
+        font-size: var(--text-xs);
     }
 
     [data-slot='combobox'][data-size='lg'] [data-slot='combobox-control'] {
-        height: var(--height-control-lg);
+        height: calc(var(--spacing) * 9);
         padding-inline: 0.75rem 0.625rem;
     }
 
@@ -60,7 +60,7 @@
 
     [data-slot='select-value'][data-placeholder],
     [data-slot='icon-select-value'][data-placeholder] {
-        color: var(--color-muted-foreground);
+        color: var(--text-color-muted);
     }
 
     [data-slot='combobox-chips'] {
@@ -92,10 +92,10 @@
         flex: 0 0 auto;
         height: 1.3125rem;
         padding-inline: 0.375rem;
-        border-radius: var(--radius-control-xs);
-        background-color: var(--color-fill);
-        color: var(--color-foreground-secondary);
-        font-size: var(--text-control-xs);
+        border-radius: var(--radius-sm);
+        background-color: var(--background-color-muted);
+        color: var(--text-color-secondary);
+        font-size: var(--text-xs);
         font-weight: 500;
         font-variant-numeric: tabular-nums;
         white-space: nowrap;
@@ -124,7 +124,7 @@
         height: 1.375rem;
         border: 0;
         background: transparent;
-        color: var(--color-foreground);
+        color: var(--text-color-default);
         font-size: inherit;
         outline: none;
     }
@@ -134,12 +134,12 @@
     }
 
     [data-slot='combobox-input']::placeholder {
-        color: var(--color-muted-foreground);
+        color: var(--text-color-muted);
     }
 
     [data-slot='combobox-control']:not([data-open])
         [data-slot='combobox-input'][data-has-value]::placeholder {
-        color: var(--color-foreground);
+        color: var(--text-color-default);
         opacity: 1;
     }
 
@@ -148,7 +148,7 @@
         align-items: center;
         gap: 0.25rem;
         flex-shrink: 0;
-        color: var(--color-muted-foreground);
+        color: var(--text-color-muted);
     }
 
     [data-slot='select-clear'] {
@@ -157,20 +157,20 @@
         justify-content: center;
         padding: 0.125rem;
         border: 0;
-        border-radius: var(--radius-control-xs);
+        border-radius: var(--radius-sm);
         background: transparent;
-        color: var(--color-muted-foreground);
+        color: var(--text-color-muted);
         cursor: pointer;
         outline: none;
         pointer-events: auto;
     }
 
     [data-slot='select-clear']:hover {
-        color: var(--color-foreground);
+        color: var(--text-color-default);
     }
 
     [data-slot='select-clear']:focus-visible {
-        box-shadow: var(--ui-focus-ring);
+        box-shadow: 0 0 0 3px var(--ring-color-focus);
     }
 
     /* Popup surface */
@@ -228,10 +228,10 @@
         padding-block: 0.25rem;
         padding-inline: 0.5rem 1.75rem;
         border: 0;
-        border-radius: var(--radius-control-sm);
+        border-radius: var(--radius-md);
         background: transparent;
-        color: var(--color-foreground);
-        font-size: var(--text-control);
+        color: var(--text-color-default);
+        font-size: var(--text-sm);
         line-height: 1.4;
         text-align: start;
         cursor: default;
@@ -252,8 +252,8 @@
     [data-slot='combobox-option'] > svg {
         position: absolute;
         inset-inline-end: 0.5rem;
-        width: var(--size-icon-md);
-        height: var(--size-icon-md);
+        width: calc(var(--spacing) * 4);
+        height: calc(var(--spacing) * 4);
         flex-shrink: 0;
         pointer-events: none;
     }
@@ -264,8 +264,8 @@
     [data-slot='select-option']:focus-visible,
     [data-slot='combobox-option'][data-highlighted],
     [data-slot='combobox-option']:focus-visible {
-        background-color: var(--color-fill);
-        color: var(--color-foreground);
+        background-color: var(--background-color-muted);
+        color: var(--text-color-default);
     }
 
     [data-slot='select-option'][aria-selected='true'],
@@ -294,9 +294,9 @@
         justify-content: center;
         height: 2.25rem;
         border: 1px solid transparent;
-        border-radius: var(--radius-control-sm);
+        border-radius: var(--radius-md);
         background: transparent;
-        color: var(--color-foreground);
+        color: var(--text-color-default);
         cursor: pointer;
         outline: none;
     }
@@ -304,26 +304,26 @@
     [data-slot='icon-select-list']:not([data-has-highlight]) [data-slot='icon-select-option']:hover,
     [data-slot='icon-select-option'][data-highlighted],
     [data-slot='icon-select-option']:focus-visible {
-        background-color: var(--color-fill);
-        color: var(--color-foreground);
+        background-color: var(--background-color-muted);
+        color: var(--text-color-default);
     }
 
     [data-slot='icon-select-option'][aria-selected='true'] {
-        border-color: var(--color-primary-border);
-        background-color: var(--color-primary-subtle);
-        color: var(--color-primary-text);
+        border-color: var(--border-color-primary-soft);
+        background-color: var(--background-color-primary-soft);
+        color: var(--text-color-primary);
     }
 
     [data-slot='select-group-label'] {
         padding: 0.25rem 0.5rem;
-        font-size: var(--text-control-xs);
+        font-size: var(--text-xs);
         font-weight: 500;
-        color: var(--color-muted-foreground);
+        color: var(--text-color-muted);
     }
 
     [data-slot='select-separator'] {
         height: 1px;
         margin: 0.25rem -0.25rem;
-        background-color: var(--color-border);
+        background-color: var(--border-color-default);
     }
 }

@@ -546,9 +546,9 @@ test('Toaster updates toasts in-place, pauses/resumes timers on hover, supports 
     }
 })
 
-test('Alert and Toast preserve semantic status hues and default/outline filled vs hollow logic in light and dark mode', async () => {
+test('Alert and Toast preserve semantic status hues across default, soft, and outline variants in light and dark mode', async () => {
     const statuses = ['info', 'success', 'warning', 'danger']
-    const variants = ['default', 'outline']
+    const variants = ['default', 'soft', 'outline']
     const markup =
         variants
             .flatMap((variant) =>
@@ -573,23 +573,35 @@ test('Alert and Toast preserve semantic status hues and default/outline filled v
         `
             <div id="alert-default-none" data-slot="alert" data-variant="default">
                 <div data-slot="alert-title">Plain</div>
+                <div data-slot="alert-description">Plain</div>
+            </div>
+            <div id="alert-soft-none" data-slot="alert" data-variant="soft">
+                <div data-slot="alert-title">Plain</div>
+                <div data-slot="alert-description">Plain</div>
             </div>
             <div id="alert-outline-none" data-slot="alert" data-variant="outline">
                 <div data-slot="alert-title">Plain</div>
+                <div data-slot="alert-description">Plain</div>
+            </div>
+            <div id="toast-default-none" data-slot="toast" data-variant="default">
+                <div data-slot="toast-content">
+                    <div data-slot="toast-title">Plain</div>
+                    <p data-slot="toast-description">Plain</p>
+                </div>
             </div>
             <div id="toast-stacked-outline-info" data-slot="toast" data-stacked data-variant="outline" data-status="info">
                 <span data-slot="toast-icon"><svg viewBox="0 0 16 16"></svg></span>
                 <div data-slot="toast-content">
                     <div data-slot="toast-title">Stacked Outline</div>
-                    <p data-slot="toast-description">Opaque popover surface</p>
+                    <p data-slot="toast-description">Opaque floating surface</p>
                 </div>
             </div>
         `
 
     const expectedHueRanges = {
-        info: [195, 225],
+        info: [195, 235],
         success: [120, 160],
-        warning: [25, 55],
+        warning: [20, 55],
         danger: [340, 20],
     }
 
@@ -604,7 +616,7 @@ test('Alert and Toast preserve semantic status hues and default/outline filled v
 
         try {
             const { page } = session
-            const results = await page.evaluate(() => {
+            const { results, baseline } = await page.evaluate(() => {
                 const toRgba = (color) => {
                     const canvas = document.createElement('canvas')
                     canvas.width = 1
@@ -633,15 +645,34 @@ test('Alert and Toast preserve semantic status hues and default/outline filled v
                     return h < 0 ? h + 360 : h
                 }
 
-                const extractRingColor = (boxShadow) => {
-                    const match = boxShadow.match(/^(.*?)\s+0px 0px 0px 1px\b/)
-                    return match ? match[1].trim() : null
+                const readBase = (id, slot) => {
+                    const el = document.getElementById(id)
+                    const cs = getComputedStyle(el)
+                    const titleEl = el.querySelector(`[data-slot="${slot}-title"]`)
+                    const descEl = el.querySelector(`[data-slot="${slot}-description"]`)
+                    return {
+                        bgRgba: toRgba(cs.backgroundColor),
+                        borderRgba: toRgba(cs.borderTopColor),
+                        titleRgba: toRgba(getComputedStyle(titleEl).color),
+                        descRgba: toRgba(getComputedStyle(descEl).color),
+                    }
                 }
 
-                const rootStyle = getComputedStyle(document.documentElement)
-                const popoverRgba = toRgba(rootStyle.getPropertyValue('--color-popover').trim())
+                const baseline = {
+                    alert: readBase('alert-default-none', 'alert'),
+                    toast: readBase('toast-default-none', 'toast'),
+                }
 
-                return Array.from(
+                const resolveColor = (el, cssValue) => {
+                    const probe = document.createElement('span')
+                    probe.style.color = cssValue
+                    el.appendChild(probe)
+                    const resolved = getComputedStyle(probe).color
+                    probe.remove()
+                    return toRgba(resolved)
+                }
+
+                const results = Array.from(
                     document.querySelectorAll('[data-slot="alert"], [data-slot="toast"]'),
                 ).map((el) => {
                     const cs = getComputedStyle(el)
@@ -649,12 +680,11 @@ test('Alert and Toast preserve semantic status hues and default/outline filled v
                     const iconEl = el.querySelector('svg')
                     const titleEl = el.querySelector(`[data-slot="${slot}-title"]`)
                     const descEl = el.querySelector(`[data-slot="${slot}-description"]`)
-                    const solidColor = cs.getPropertyValue('--ui-status-solid').trim()
-                    const solidRgba = solidColor ? toRgba(solidColor) : null
+                    const solidRgba = el.dataset.status
+                        ? resolveColor(el, 'var(--status-color)')
+                        : null
                     const bgRgba = toRgba(cs.backgroundColor)
-                    const borderColor =
-                        slot === 'alert' ? cs.borderTopColor : extractRingColor(cs.boxShadow)
-                    const borderRgba = borderColor ? toRgba(borderColor) : [0, 0, 0, 0]
+                    const borderRgba = toRgba(cs.borderTopColor)
                     const iconRgba = iconEl ? toRgba(getComputedStyle(iconEl).color) : null
                     const titleRgba = titleEl ? toRgba(getComputedStyle(titleEl).color) : null
                     const descRgba = descEl ? toRgba(getComputedStyle(descEl).color) : null
@@ -665,9 +695,9 @@ test('Alert and Toast preserve semantic status hues and default/outline filled v
                         variant: el.dataset.variant,
                         status: el.dataset.status || null,
                         stacked: el.hasAttribute('data-stacked'),
-                        popoverRgba,
                         solidRgba,
                         bgRgba,
+                        bgImage: cs.backgroundImage,
                         borderRgba,
                         iconRgba,
                         titleRgba,
@@ -679,20 +709,23 @@ test('Alert and Toast preserve semantic status hues and default/outline filled v
                         descHue: descRgba ? hueOf(descRgba) : -1,
                     }
                 })
+
+                return { results, baseline }
             })
 
             for (const item of results) {
+                const neutral = baseline[item.slot]
                 if (!item.status) {
-                    if (item.variant === 'default') {
-                        assert.ok(
-                            item.bgRgba[3] > 0,
-                            `${mode} ${item.id} filled default must have background color`,
-                        )
-                    } else {
+                    if (item.variant === 'outline') {
                         assert.equal(
                             item.bgRgba[3],
                             0,
                             `${mode} ${item.id} hollow outline must have transparent background`,
+                        )
+                    } else {
+                        assert.ok(
+                            item.bgRgba[3] > 0,
+                            `${mode} ${item.id} ${item.variant} must have background color`,
                         )
                     }
                     continue
@@ -703,8 +736,38 @@ test('Alert and Toast preserve semantic status hues and default/outline filled v
                 assert.deepEqual(
                     item.iconRgba,
                     item.solidRgba,
-                    `${mode} ${item.id} icon must use solid status color`,
+                    `${mode} ${item.id} icon must use status color`,
                 )
+
+                if (item.variant === 'default') {
+                    assert.deepEqual(
+                        item.bgRgba,
+                        neutral.bgRgba,
+                        `${mode} ${item.id} default variant must keep neutral background`,
+                    )
+                    assert.equal(
+                        item.bgImage,
+                        'none',
+                        `${mode} ${item.id} default variant must not apply tinted gradient`,
+                    )
+                    assert.deepEqual(
+                        item.borderRgba,
+                        neutral.borderRgba,
+                        `${mode} ${item.id} default variant must keep neutral border`,
+                    )
+                    assert.deepEqual(
+                        item.titleRgba,
+                        neutral.titleRgba,
+                        `${mode} ${item.id} default variant must keep neutral title color`,
+                    )
+                    assert.deepEqual(
+                        item.descRgba,
+                        neutral.descRgba,
+                        `${mode} ${item.id} default variant must keep neutral description color`,
+                    )
+                    continue
+                }
+
                 assert.ok(
                     inHueRange(item.titleHue, range),
                     `${mode} ${item.id} title hue ${item.titleHue} drifted outside ${range}`,
@@ -722,8 +785,8 @@ test('Alert and Toast preserve semantic status hues and default/outline filled v
                     if (item.stacked) {
                         assert.deepEqual(
                             item.bgRgba,
-                            item.popoverRgba,
-                            `${mode} ${item.id} stacked outline toast must use opaque popover surface`,
+                            baseline.toast.bgRgba,
+                            `${mode} ${item.id} stacked outline toast must use opaque floating surface`,
                         )
                     } else {
                         assert.equal(
@@ -740,25 +803,38 @@ test('Alert and Toast preserve semantic status hues and default/outline filled v
                 } else {
                     assert.ok(
                         item.bgRgba[3] > 0,
-                        `${mode} ${item.id} filled background must not be transparent`,
+                        `${mode} ${item.id} soft background must not be transparent`,
                     )
-                    assert.notDeepEqual(
-                        item.bgRgba,
-                        item.popoverRgba,
-                        `${mode} ${item.id} filled background must be tinted with status color`,
-                    )
-                    assert.ok(
-                        inHueRange(item.bgHue, range),
-                        `${mode} ${item.id} filled background hue ${item.bgHue} drifted outside ${range}`,
-                    )
+                    if (item.slot === 'toast') {
+                        assert.deepEqual(
+                            item.bgRgba,
+                            baseline.toast.bgRgba,
+                            `${mode} ${item.id} soft toast must retain opaque floating base surface`,
+                        )
+                        assert.notEqual(
+                            item.bgImage,
+                            'none',
+                            `${mode} ${item.id} soft toast must overlay status-soft gradient`,
+                        )
+                    } else {
+                        assert.notDeepEqual(
+                            item.bgRgba,
+                            neutral.bgRgba,
+                            `${mode} ${item.id} soft alert background must be tinted with status color`,
+                        )
+                        assert.ok(
+                            inHueRange(item.bgHue, range),
+                            `${mode} ${item.id} soft alert background hue ${item.bgHue} drifted outside ${range}`,
+                        )
+                    }
                     assert.ok(
                         item.borderRgba[3] > 0,
-                        `${mode} ${item.id} filled border must be visible`,
+                        `${mode} ${item.id} soft border must be visible`,
                     )
                     assert.notDeepEqual(
                         item.borderRgba,
                         item.solidRgba,
-                        `${mode} ${item.id} filled border must be lighter than outline solid status border`,
+                        `${mode} ${item.id} soft border must be lighter than outline solid status border`,
                     )
                 }
             }

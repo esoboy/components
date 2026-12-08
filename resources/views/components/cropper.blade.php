@@ -54,6 +54,17 @@
         'disabled' => $isDisabled,
         'required' => $isRequired,
     ]);
+    $stageAriaAttrs = \Esoboy\Ui\Support\UiAttributes::bag(
+        $split['ariaLabelledBy']
+            ? ['aria-labelledby' => $split['ariaLabelledBy']]
+            : ['aria-label' => $split['ariaLabel'] ?? __('ui::ui.crop')],
+    );
+    $cropBoxAttrs = \Esoboy\Ui\Support\UiAttributes::bag([
+        'id' => $split['id'] ?: null,
+        'aria-describedby' => $split['describedBy'] ?: null,
+        'aria-invalid' => $split['invalid'] ? 'true' : null,
+    ]);
+    $fileInputDisabledAttrs = \Esoboy\Ui\Support\UiAttributes::bag(['disabled' => $isDisabled]);
 @endphp
 <div
     x-data="uiCropper({{ $config }})"
@@ -64,11 +75,7 @@
     <div
         x-ref="stage"
         data-slot="cropper-stage"
-        @if ($split['ariaLabelledBy'])
-            aria-labelledby="{{ $split['ariaLabelledBy'] }}"
-        @else
-            aria-label="{{ $split['ariaLabel'] ?? __('ui::ui.crop') }}"
-        @endif
+        {{ $stageAriaAttrs }}
         x-on:pointerdown="onStagePointerDown($event)"
         x-on:pointermove="onStagePointerMove($event)"
         x-on:pointerup="onStagePointerUp($event)"
@@ -79,9 +86,7 @@
 
         <div
             data-slot="cropper-box"
-            @if ($split['id']) id="{{ $split['id'] }}" @endif
-            @if ($split['describedBy']) aria-describedby="{{ $split['describedBy'] }}" @endif
-            @if ($split['invalid']) aria-invalid="true" @endif
+            {{ $cropBoxAttrs }}
             x-show="loaded"
             x-cloak
             x-bind:style="cropBoxStyle"
@@ -90,9 +95,9 @@
             aria-label="{{ __('ui::ui.crop') }}"
             x-on:keydown="onKeydown($event)"
         >
-            @if ($showGrid)
+            <?php if ($showGrid): ?>
                 <div data-slot="cropper-grid" aria-hidden="true"></div>
-            @endif
+            <?php endif; ?>
             <span data-slot="cropper-handle" data-handle="nw" aria-hidden="true"></span>
             <span data-slot="cropper-handle" data-handle="n" aria-hidden="true"></span>
             <span data-slot="cropper-handle" data-handle="ne" aria-hidden="true"></span>
@@ -108,16 +113,16 @@
             <span x-show="!error && !loading">{{ __('ui::ui.crop_empty') }}</span>
             <span x-show="loading">{{ __('ui::ui.loading') }}</span>
             <span x-show="error">{{ __('ui::ui.crop_load_error') }}</span>
-            @if ($allowUpload)
+            <?php if ($allowUpload): ?>
                 <x-ui::button variant="outline" size="xs" x-show="!loading" x-on:click.stop="openFilePicker()" :disabled="$isDisabled">
                     <x-ui::icon name="upload" size="xs" />
                     {{ __('ui::ui.upload_image') }}
                 </x-ui::button>
-            @endif
+            <?php endif; ?>
         </div>
     </div>
 
-    @if ($allowUpload)
+    <?php if ($allowUpload): ?>
         <input
             x-ref="fileInput"
             data-slot="sr-only"
@@ -125,21 +130,21 @@
             accept="image/*"
             tabindex="-1"
             x-on:change.stop="onFileChange($event)"
-            @if ($isDisabled) disabled @endif
+            {{ $fileInputDisabledAttrs }}
         />
-    @endif
+    <?php endif; ?>
 
-    @if ($showToolbar || isset($actions))
+    <?php if ($showToolbar || isset($actions)): ?>
         <div data-slot="cropper-toolbar">
-            @if ($showToolbar)
-                @if ($allowUpload)
+            <?php if ($showToolbar): ?>
+                <?php if ($allowUpload): ?>
                     <div data-slot="cropper-controls">
                         <x-ui::button variant="outline" size="xs" x-on:click="openFilePicker()" x-bind:disabled="_isDisabled()">
                             <x-ui::icon name="upload" size="xs" />
                             {{ __('ui::ui.upload_image') }}
                         </x-ui::button>
                     </div>
-                @endif
+                <?php endif; ?>
                 <div data-slot="cropper-controls">
                     <x-ui::button variant="outline" size="icon-xs" x-on:click="zoomOut()" x-bind:disabled="empty || _isDisabled()" :aria-label="__('ui::ui.zoom_out')">
                         <x-ui::icon name="zoom-out" size="xs" />
@@ -163,12 +168,12 @@
                         {{ __('ui::ui.reset') }}
                     </x-ui::button>
                 </div>
-            @endif
-            @isset($actions)
+            <?php endif; ?>
+            <?php if (isset($actions)): ?>
                 <div data-slot="cropper-actions">{{ $actions }}</div>
-            @endisset
+            <?php endif; ?>
         </div>
-    @endif
+    <?php endif; ?>
 
     {{ $slot }}
 </div>

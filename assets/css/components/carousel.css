@@ -33,7 +33,7 @@
 
     [data-slot='carousel'] [data-carousel-previous],
     [data-slot='carousel'] [data-carousel-next] {
-        border-radius: var(--radius-full);
+        border-radius: 9999px;
         touch-action: manipulation;
     }
 
@@ -51,12 +51,12 @@
         height: 0.5rem;
         padding: 0;
         border: 0;
-        border-radius: var(--radius-full);
-        background-color: var(--color-fill-strong);
+        border-radius: 9999px;
+        background-color: var(--background-color-muted-strong);
         cursor: pointer;
         transition:
-            width var(--duration-fast) var(--ease-ui),
-            background-color var(--duration-fast) var(--ease-ui);
+            width var(--transition-duration-fast) var(--ease-ui),
+            background-color var(--transition-duration-fast) var(--ease-ui);
     }
 
     [data-slot='carousel-dot'][data-active] {
@@ -65,7 +65,7 @@
     }
 
     [data-slot='carousel-dot']:focus-visible {
-        box-shadow: var(--ui-focus-ring);
+        box-shadow: 0 0 0 3px var(--ring-color-focus);
         outline: none;
     }
 }

@@ -72,13 +72,13 @@
                 <span data-slot="time-segment-value" x-text="hasValue ? minute : '--'">--</span>
                 <span data-slot="time-segment-unit">{{ __('ui::ui.minute') }}</span>
             </button>
-            @if ($enableSeconds)
+            <?php if ($enableSeconds): ?>
                 <span data-slot="time-separator" aria-hidden="true">:</span>
                 <button type="button" data-slot="time-segment" x-on:click="focusUnit('second')" aria-label="{{ __('ui::ui.second') }}">
                     <span data-slot="time-segment-value" x-text="hasValue ? second : '--'">--</span>
                     <span data-slot="time-segment-unit">{{ __('ui::ui.second') }}</span>
                 </button>
-            @endif
+            <?php endif; ?>
         </div>
         <div data-slot="picker-body">
             @include('ui::partials.time-columns', [

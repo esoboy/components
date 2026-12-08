@@ -3,20 +3,20 @@
         display: flex;
         width: 100%;
         min-width: 0;
-        height: var(--height-control-md);
-        padding-inline: 0.625rem;
+        height: calc(var(--spacing) * 8);
+        padding-inline: calc(var(--spacing) * 3);
         padding-block: 0.25rem;
-        border-radius: var(--radius-control);
-        border: 1px solid var(--color-border-strong);
-        background-color: var(--color-control);
-        color: var(--color-foreground);
-        font-size: var(--text-control);
-        line-height: var(--text-control--line-height);
+        border-radius: var(--radius-lg);
+        border: 1px solid var(--border-color-strong);
+        background-color: var(--background-color-field);
+        color: var(--text-color-default);
+        font-size: var(--text-sm);
+        line-height: var(--text-sm--line-height);
         outline: none;
         transition:
-            border-color var(--duration-fast) var(--ease-ui),
-            box-shadow var(--duration-fast) var(--ease-ui),
-            background-color var(--duration-fast) var(--ease-ui);
+            border-color var(--transition-duration-fast) var(--ease-ui),
+            box-shadow var(--transition-duration-fast) var(--ease-ui),
+            background-color var(--transition-duration-fast) var(--ease-ui);
     }
 
     [data-slot='input']:hover:not(
@@ -26,29 +26,28 @@
             [data-invalid],
             [aria-invalid='true']
         ) {
-        border-color: var(--color-border-emphasis);
+        border-color: var(--border-color-emphasis);
     }
 
     [data-slot='input']::placeholder {
-        color: var(--color-muted-foreground);
+        color: var(--text-color-muted);
     }
 
     [data-slot='input']:focus-visible {
-        border-color: var(--color-ring);
-        box-shadow: var(--ui-focus-ring);
+        border-color: var(--color-focus);
+        box-shadow: 0 0 0 3px var(--ring-color-focus);
     }
 
     [data-slot='input'][data-invalid],
     [data-slot='input'][aria-invalid='true'] {
         border-color: var(--color-danger);
-        box-shadow: var(--ui-invalid-ring);
+        box-shadow: 0 0 0 3px var(--ring-color-invalid);
     }
 
     [data-slot='input']:disabled,
     [data-slot='input'][data-disabled] {
-        background-color: var(--color-fill-subtle);
-        color: var(--color-disabled-foreground);
-        opacity: 0.7;
+        background-color: var(--background-color-muted-subtle);
+        color: var(--text-color-disabled);
         cursor: not-allowed;
         pointer-events: none;
     }
@@ -61,30 +60,30 @@
         padding: 0;
         border: 0;
         background: transparent;
-        color: var(--color-foreground);
-        font-size: var(--text-control);
+        color: var(--text-color-default);
+        font-size: var(--text-sm);
         font-weight: 500;
         cursor: pointer;
     }
 
     [data-slot='input'][data-size='xs'] {
-        height: var(--height-control-xs);
-        padding-inline: 0.5rem;
-        border-radius: var(--radius-control-sm);
-        font-size: var(--text-control-xs);
-        line-height: var(--text-control-xs--line-height);
+        height: calc(var(--spacing) * 6);
+        padding-inline: calc(var(--spacing) * 2);
+        border-radius: var(--radius-md);
+        font-size: var(--text-xs);
+        line-height: var(--text-xs--line-height);
     }
 
     [data-slot='input'][data-size='sm'] {
-        height: var(--height-control-sm);
-        padding-inline: 0.5625rem;
-        border-radius: var(--radius-control-sm);
-        font-size: var(--text-control-sm);
-        line-height: var(--text-control-sm--line-height);
+        height: calc(var(--spacing) * 7);
+        padding-inline: calc(var(--spacing) * 2.5);
+        border-radius: var(--radius-md);
+        font-size: var(--text-xs);
+        line-height: var(--text-xs--line-height);
     }
 
     [data-slot='input'][data-size='lg'] {
-        height: var(--height-control-lg);
-        padding-inline: 0.75rem;
+        height: calc(var(--spacing) * 9);
+        padding-inline: calc(var(--spacing) * 3.5);
     }
 }

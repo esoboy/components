@@ -15,10 +15,13 @@
     role="option"
     tabindex="-1"
     data-value="{{ $valStr }}"
-    @if ($label !== null) data-label="{{ $label }}" @endif
-    @if ($keywords !== null) data-keywords="{{ $keywords }}" @endif
-    @if ($disabled) disabled data-disabled @endif
     x-bind:aria-selected="String(isSelected({{ $valJs }}))"
     x-on:click="choose({{ $valJs }}, {{ $labelJs }} ?? $el.textContent.trim())"
-    {{ $attributes->merge(['data-slot' => 'select-option']) }}
+    {{ $attributes->merge([
+        'data-slot' => 'select-option',
+        'data-label' => $label !== null ? (string) $label : null,
+        'data-keywords' => $keywords !== null ? (string) $keywords : null,
+        'disabled' => $disabled ? true : null,
+        'data-disabled' => $disabled ? true : null,
+    ]) }}
 ><span>{{ $slot }}</span><x-ui::icon name="check" size="xs" x-show="isSelected({{ $valJs }})" x-cloak /></button>

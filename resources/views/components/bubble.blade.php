@@ -17,24 +17,24 @@
     );
 @endphp
 <div {{ $attributes->merge($meta) }}>
-    @isset($avatar)
+    <?php if (isset($avatar)): ?>
         <div data-slot="bubble-avatar">{{ $avatar }}</div>
-    @endisset
+    <?php endif; ?>
     <div data-slot="bubble-body">
-        @isset($header)
+        <?php if (isset($header)): ?>
             <div data-slot="bubble-header">{{ $header }}</div>
-        @endisset
+        <?php endif; ?>
         <div data-slot="bubble-content">
-            @if ($loading)
+            <?php if ($loading): ?>
                 <span data-slot="bubble-typing" role="status" aria-label="{{ __('ui::ui.loading') }}">
                     <span></span><span></span><span></span>
                 </span>
-            @else
+            <?php else: ?>
                 {{ $slot }}
-            @endif
+            <?php endif; ?>
         </div>
-        @isset($footer)
+        <?php if (isset($footer)): ?>
             <div data-slot="bubble-footer">{{ $footer }}</div>
-        @endisset
+        <?php endif; ?>
     </div>
 </div>

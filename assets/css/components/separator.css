@@ -1,7 +1,7 @@
 @layer components {
     [data-slot='separator'] {
         flex-shrink: 0;
-        background-color: var(--color-border);
+        background-color: var(--border-color-default);
     }
 
     [data-slot='separator'][data-orientation='horizontal']:not([data-labeled]) {
@@ -21,9 +21,9 @@
         gap: 0.75rem;
         width: 100%;
         background-color: transparent;
-        color: var(--color-muted-foreground);
-        font-size: var(--text-control-xs);
-        line-height: var(--text-control-xs--line-height);
+        color: var(--text-color-muted);
+        font-size: var(--text-xs);
+        line-height: var(--text-xs--line-height);
     }
 
     [data-slot='separator'][data-orientation='horizontal'][data-labeled]::before,
@@ -31,7 +31,7 @@
         content: '';
         flex: 1 1 0%;
         height: 1px;
-        background-color: var(--color-border);
+        background-color: var(--border-color-default);
     }
 
     [data-slot='separator-content'] {

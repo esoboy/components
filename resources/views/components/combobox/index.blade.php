@@ -28,6 +28,17 @@
         'displayValue' => $displayValue ?? '',
     ]);
     $placeholderText = $placeholder ?? __('ui::ui.search');
+    $controlDisabledAttrs = \Esoboy\Ui\Support\UiAttributes::bag(['data-disabled' => $isDisabled]);
+    $buttonDisabledAttrs = \Esoboy\Ui\Support\UiAttributes::bag(['disabled' => $isDisabled]);
+    $searchInputAttrs = \Esoboy\Ui\Support\UiAttributes::bag([
+        'id' => $fieldId ?: null,
+        'disabled' => $isDisabled,
+        'aria-required' => $isRequired ? 'true' : null,
+        'aria-invalid' => $isInvalid ? 'true' : null,
+        'aria-describedby' => $describedBy ?: null,
+        'aria-label' => $split['ariaLabel'] ?: null,
+        'aria-labelledby' => $split['ariaLabelledBy'] ?: null,
+    ]);
 @endphp
 <div
     x-data="uiSelect({{ $config }})"
@@ -38,7 +49,7 @@
     <div
         x-ref="trigger"
         data-slot="combobox-control"
-        @if ($isDisabled) data-disabled @endif
+        {{ $controlDisabledAttrs }}
         x-bind:data-open="open ? '' : null"
         x-on:click="if (!$el.hasAttribute('data-disabled')) { if (!open) openPanel(); $refs.search?.focus() }"
     >
@@ -46,14 +57,14 @@
             <x-ui::icon name="search" size="sm" />
         </span>
         <div x-ref="chips" data-slot="combobox-chips">
-            @if ($multiple)
+            <?php if ($multiple): ?>
                 <template x-for="val in visibleSelectedValues()" :key="String(val)">
                     <span data-slot="combobox-chip">
                         <span x-text="labelFor(val)"></span>
                         <button
                             type="button"
                             data-slot="combobox-chip-remove"
-                            @if ($isDisabled) disabled @endif
+                            {{ $buttonDisabledAttrs }}
                             x-on:click.stop="removeSelected(val)"
                             aria-label="{{ __('ui::ui.remove') }}"
                         ><x-ui::icon name="x" size="xs" /></button>
@@ -66,7 +77,7 @@
                     x-bind:title="overflowSummary({{ \Illuminate\Support\Js::from(__('ui::ui.list_separator')) }})"
                     x-text="'+' + hiddenSelectedCount"
                 ></span>
-            @endif
+            <?php endif; ?>
             <input
                 x-ref="search"
                 type="text"
@@ -76,13 +87,7 @@
                 autocapitalize="off"
                 spellcheck="false"
                 enterkeyhint="search"
-                @if ($fieldId) id="{{ $fieldId }}" @endif
-                @if ($isDisabled) disabled @endif
-                @if ($isRequired) aria-required="true" @endif
-                @if ($isInvalid) aria-invalid="true" @endif
-                @if ($describedBy) aria-describedby="{{ $describedBy }}" @endif
-                @if ($split['ariaLabel']) aria-label="{{ $split['ariaLabel'] }}" @endif
-                @if ($split['ariaLabelledBy']) aria-labelledby="{{ $split['ariaLabelledBy'] }}" @endif
+                {{ $searchInputAttrs }}
                 x-model="query"
                 x-bind:aria-expanded="String(open)"
                 x-bind:aria-controls="$id('ui-combobox-list')"
@@ -98,24 +103,24 @@
             <button
                 type="button"
                 data-slot="search-clear"
-                @if ($isDisabled) disabled @endif
+                {{ $buttonDisabledAttrs }}
                 x-show="Boolean(query)"
                 x-cloak
                 x-on:mousedown.prevent
                 x-on:click.stop="clearQuery()"
                 aria-label="{{ __('ui::ui.clear') }}"
             ><x-ui::icon name="x" size="xs" /></button>
-            @if ($clearable)
+            <?php if ($clearable): ?>
                 <button
                     type="button"
                     data-slot="select-clear"
-                    @if ($isDisabled) disabled @endif
+                    {{ $buttonDisabledAttrs }}
                     x-show="!query && selectedValues().length > 0"
                     x-cloak
                     x-on:click.stop="clear()"
                     aria-label="{{ __('ui::ui.clear') }}"
                 ><x-ui::icon name="x" size="xs" /></button>
-            @endif
+            <?php endif; ?>
             <x-ui::icon name="chevrons-up-down" size="sm" />
         </span>
     </div>

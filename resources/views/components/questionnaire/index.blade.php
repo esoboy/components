@@ -10,7 +10,7 @@
     ]);
 @endphp
 <div x-data="uiQuestionnaire({{ $config }})" {{ $attributes->merge(['data-slot' => 'questionnaire']) }}>
-    @if ($showProgress)
+    <?php if ($showProgress): ?>
         <div data-slot="questionnaire-header">
             <div data-slot="questionnaire-meta">
                 <span>{{ __('ui::ui.questionnaire_progress') }}</span>
@@ -22,7 +22,7 @@
                 </div>
             </div>
         </div>
-    @endif
+    <?php endif; ?>
 
     {{ $slot }}
 
@@ -37,11 +37,11 @@
                 {{ __('ui::ui.next') }}
             </x-ui::button>
             <div x-show="isLast" x-cloak>
-                @isset($submit)
+                <?php if (isset($submit)): ?>
                     {{ $submit }}
-                @else
+                <?php else: ?>
                     <x-ui::button type="submit" size="sm">{{ __('ui::ui.submit') }}</x-ui::button>
-                @endisset
+                <?php endif; ?>
             </div>
         </div>
     </div>

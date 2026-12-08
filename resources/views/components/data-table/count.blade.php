@@ -42,6 +42,6 @@
         }
     }
 @endphp
-@if ($hasSlot || $summaryText !== null)
+<?php if ($hasSlot || $summaryText !== null): ?>
     <div {{ $attributes->merge(['data-slot' => 'data-table-count']) }}>{{ $hasSlot ? $slot : $summaryText }}</div>
-@endif
+<?php endif; ?>

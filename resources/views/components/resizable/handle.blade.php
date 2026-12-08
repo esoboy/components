@@ -16,9 +16,9 @@
     x-on:keydown="onHandleKeydown($event)"
     {{ $attributes->merge(['data-slot' => 'resizable-handle']) }}
 >
-    @if ($withHandle)
+    <?php if ($withHandle): ?>
         <div data-slot="resizable-grip">
             <x-ui::icon :name="$direction === 'vertical' ? 'grip-horizontal' : 'grip-vertical'" size="xs" />
         </div>
-    @endif
+    <?php endif; ?>
 </div>

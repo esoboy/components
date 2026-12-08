@@ -9,17 +9,17 @@
     $colCount = max(1, (int) $columns);
     $hasSelect = \Esoboy\Ui\Support\UiAttributes::resolveBool($selectable);
 @endphp
-@for ($r = 0; $r < $rowCount; $r++)
+<?php for ($r = 0; $r < $rowCount; $r++): ?>
     <tr {{ $attributes->merge(['data-slot' => 'data-table-row', 'data-skeleton' => true]) }} aria-hidden="true">
-        @if ($hasSelect)
+        <?php if ($hasSelect): ?>
             <td data-slot="data-table-cell" data-column-select>
                 <x-ui::skeleton data-table-skeleton="box" />
             </td>
-        @endif
-        @for ($c = 0; $c < $colCount; $c++)
+        <?php endif; ?>
+        <?php for ($c = 0; $c < $colCount; $c++): ?>
             <td data-slot="data-table-cell">
                 <x-ui::skeleton data-table-skeleton="line" />
             </td>
-        @endfor
+        <?php endfor; ?>
     </tr>
-@endfor
+<?php endfor; ?>

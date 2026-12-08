@@ -4,13 +4,13 @@
         --toast-peek: 0.75rem;
         --toast-lift: -1;
         position: fixed;
-        z-index: var(--z-toast);
+        z-index: 50;
         display: flex;
         flex-direction: column;
         gap: var(--toast-gap);
         width: min(22.5rem, calc(100vw - 2rem));
         pointer-events: none;
-        transition: height var(--duration-slow) var(--ease-ui);
+        transition: height var(--transition-duration-slow) var(--ease-ui);
     }
 
     [data-slot='toaster'][data-has-items] {
@@ -61,11 +61,10 @@
         }
     }
 
-    /* Filled default variant (opaque surface so stacked cards never bleed through) */
+    /* Neutral default variant (opaque floating surface; status only tints the icon) */
     [data-slot='toast'] {
-        --toast-surface: var(--color-surface-subtle);
-        --toast-ring: var(--ui-surface-ring);
-        --toast-shadow: var(--shadow-popover);
+        --toast-surface: var(--background-color-floating);
+        --toast-shadow: var(--shadow-floating);
         position: relative;
         box-sizing: border-box;
         display: flex;
@@ -73,44 +72,65 @@
         gap: 0.625rem;
         width: 100%;
         padding: 0.75rem 0.875rem;
-        border-radius: var(--radius-panel);
+        border-radius: var(--radius-xl);
+        border: 1px solid var(--border-color-default);
         background-color: var(--toast-surface);
-        color: var(--ui-status-ink, var(--color-foreground));
-        box-shadow: var(--toast-ring), var(--toast-shadow);
-        font-size: var(--text-control);
+        color: var(--text-color-default);
+        box-shadow: var(--toast-shadow);
+        font-size: var(--text-sm);
         line-height: 1.25rem;
         pointer-events: auto;
         outline: none;
     }
 
     [data-slot='toast']:focus-visible {
-        box-shadow: var(--ui-focus-ring), var(--toast-shadow);
+        box-shadow:
+            0 0 0 3px var(--ring-color-focus),
+            var(--toast-shadow);
     }
 
     [data-slot='toast'][data-status] {
-        --toast-icon-color: var(--ui-status-solid);
-        --toast-surface: var(--ui-status-soft);
-        --toast-ring: 0 0 0 1px var(--ui-status-border);
-        --toast-dismiss-color: color-mix(in oklab, var(--ui-status-ink) 72%, transparent);
-        --toast-dismiss-hover: var(--ui-status-ink);
+        --toast-icon-color: var(--status-color);
+    }
+
+    /* Soft tinted variant (opaque surface + status-soft overlay so stacked cards never bleed through) */
+    [data-slot='toast'][data-variant='soft'] {
+        --toast-surface: var(--background-color-surface-sunken);
+        border-color: var(--status-border, var(--border-color-default));
+        color: var(--status-text, var(--text-color-default));
+    }
+
+    [data-slot='toast'][data-variant='soft'][data-status] {
+        --toast-surface: var(--background-color-floating);
+        --toast-dismiss-color: color-mix(in oklab, var(--status-text) 72%, transparent);
+        --toast-dismiss-hover: var(--status-text);
+        background-image: linear-gradient(var(--status-soft), var(--status-soft));
     }
 
     /* Hollow outline variant: transparent statically, opaque surface when stacked in Toaster */
     [data-slot='toast'][data-variant='outline'] {
         --toast-surface: transparent;
-        --toast-ring: 0 0 0 1px var(--color-border-strong);
         --toast-shadow: var(--shadow-control);
-        color: var(--ui-status-ink, var(--color-foreground));
+        border-color: var(--status-color, var(--border-color-strong));
+        background-image: none;
+        color: var(--status-text, var(--text-color-default));
     }
 
     [data-slot='toast'][data-variant='outline'][data-status] {
-        --toast-surface: transparent;
-        --toast-ring: 0 0 0 1px var(--ui-status-solid);
+        --toast-dismiss-color: color-mix(in oklab, var(--status-text) 72%, transparent);
+        --toast-dismiss-hover: var(--status-text);
     }
 
     [data-slot='toast'][data-stacked][data-variant='outline'] {
-        --toast-surface: var(--color-popover);
-        --toast-shadow: var(--shadow-popover);
+        --toast-surface: var(--background-color-floating);
+        --toast-shadow: var(--shadow-floating);
+    }
+
+    [data-slot='toast'][data-variant='soft']:focus-visible,
+    [data-slot='toast'][data-variant='outline']:focus-visible {
+        box-shadow:
+            0 0 0 3px var(--status-ring, var(--ring-color-focus)),
+            var(--toast-shadow);
     }
 
     /* Stacked dynamic toasts inside toaster */
@@ -120,17 +140,18 @@
         z-index: var(--toast-z, 1);
         opacity: 1;
         transform: translate3d(
-                var(--swipe-x, 0px),
-                calc(var(--toast-y, 0px) + var(--swipe-y, 0px)),
+                var(--toast-swipe-x, 0px),
+                calc(var(--toast-y, 0px) + var(--toast-swipe-y, 0px)),
                 0
             )
             scale(var(--toast-scale, 1));
         transition:
-            transform var(--duration-slow) var(--ease-ui),
-            opacity var(--duration-normal) var(--ease-ui),
-            height var(--duration-slow) var(--ease-ui),
-            background-color var(--duration-normal) var(--ease-ui),
-            box-shadow var(--duration-normal) var(--ease-ui);
+            transform var(--transition-duration-slow) var(--ease-ui),
+            opacity var(--transition-duration-normal) var(--ease-ui),
+            height var(--transition-duration-slow) var(--ease-ui),
+            background-color var(--transition-duration-normal) var(--ease-ui),
+            border-color var(--transition-duration-normal) var(--ease-ui),
+            box-shadow var(--transition-duration-normal) var(--ease-ui);
         touch-action: pan-y;
     }
 
@@ -149,7 +170,7 @@
     }
 
     [data-slot='toast'][data-stacked] > * {
-        transition: opacity var(--duration-normal) var(--ease-ui);
+        transition: opacity var(--transition-duration-normal) var(--ease-ui);
     }
 
     [data-slot='toast'][data-stacked]:not([data-mounted]) {
@@ -158,18 +179,13 @@
     }
 
     [data-slot='toaster']:not([data-expanded]) > [data-slot='toast'][data-stacked][data-behind] {
-        height: var(--front-height, auto);
+        height: var(--toast-front-height, auto);
         overflow: hidden;
-        background-color: color-mix(in oklab, var(--toast-surface) 92%, var(--color-fill-hover));
-        box-shadow: var(--toast-ring), var(--shadow-panel);
-
-        @variant dark {
-            background-color: color-mix(
-                in oklab,
-                var(--toast-surface) 92%,
-                var(--color-background)
-            );
-        }
+        background-color: light-dark(
+            color-mix(in oklab, var(--toast-surface) 92%, var(--background-color-muted-hover)),
+            color-mix(in oklab, var(--toast-surface) 92%, var(--background-color-canvas))
+        );
+        box-shadow: var(--shadow-surface);
     }
 
     [data-slot='toaster']:not([data-expanded])
@@ -191,21 +207,21 @@
     [data-slot='toast'][data-stacked][data-swiping] {
         transition: none;
         user-select: none;
-        opacity: var(--swipe-opacity, 1);
+        opacity: var(--toast-swipe-opacity, 1);
     }
 
     [data-slot='toast'][data-stacked][data-closed] {
         opacity: 0;
         pointer-events: none;
         transform: translate3d(
-                var(--swipe-x, 0px),
+                var(--toast-swipe-x, 0px),
                 calc(var(--toast-y, 0px) + var(--toast-lift, -1) * -0.75rem),
                 0
             )
             scale(0.96);
         transition:
-            transform var(--duration-normal) var(--ease-ui),
-            opacity var(--duration-fast) var(--ease-ui);
+            transform var(--transition-duration-normal) var(--ease-ui),
+            opacity var(--transition-duration-fast) var(--ease-ui);
     }
 
     [data-slot='toast'][data-stacked][data-closed][data-swipe-out='right'] {
@@ -227,9 +243,9 @@
         align-items: center;
         justify-content: center;
         flex-shrink: 0;
-        width: var(--size-icon-md);
+        width: calc(var(--spacing) * 4);
         height: 1.25rem;
-        color: var(--toast-icon-color, var(--color-muted-foreground));
+        color: var(--toast-icon-color, var(--text-color-muted));
     }
 
     [data-slot='toast-icon'] > svg,
@@ -237,9 +253,9 @@
     [data-slot='toast'] > [data-slot='spinner'],
     [data-slot='toast'] > svg {
         flex-shrink: 0;
-        width: var(--size-icon-md);
-        height: var(--size-icon-md);
-        color: var(--toast-icon-color, var(--color-muted-foreground));
+        width: calc(var(--spacing) * 4);
+        height: calc(var(--spacing) * 4);
+        color: var(--toast-icon-color, var(--text-color-muted));
     }
 
     [data-slot='toast'] > [data-slot='icon'],
@@ -258,7 +274,7 @@
     }
 
     [data-slot='toast-title'] {
-        font-size: var(--text-control);
+        font-size: var(--text-sm);
         font-weight: 500;
         line-height: 1.25rem;
         letter-spacing: -0.005em;
@@ -269,15 +285,18 @@
 
     [data-slot='toast-description'] {
         margin: 0;
-        font-size: var(--text-control-sm);
+        font-size: var(--text-xs);
         line-height: 1.4;
-        color: var(--color-muted-foreground);
+        color: var(--text-color-muted);
         text-wrap: pretty;
         overflow-wrap: anywhere;
     }
 
-    [data-slot='toast'][data-status]:not([data-status='classic']) [data-slot='toast-description'] {
-        color: color-mix(in oklab, var(--ui-status-ink) 88%, transparent);
+    [data-slot='toast'][data-variant='soft'][data-status]:not([data-status='classic'])
+        [data-slot='toast-description'],
+    [data-slot='toast'][data-variant='outline'][data-status]:not([data-status='classic'])
+        [data-slot='toast-description'] {
+        color: color-mix(in oklab, var(--status-text) 88%, transparent);
     }
 
     /* Action & close controls */
@@ -310,12 +329,12 @@
     }
 
     [data-slot='toast'] > [data-dismiss] {
-        color: var(--toast-dismiss-color, var(--color-muted-foreground));
+        color: var(--toast-dismiss-color, var(--text-color-muted));
     }
 
     [data-slot='toast'] > [data-dismiss]:hover,
     [data-slot='toast'] > [data-dismiss]:focus-visible {
-        color: var(--toast-dismiss-hover, var(--color-foreground));
+        color: var(--toast-dismiss-hover, var(--text-color-default));
     }
 
     @media (prefers-reduced-motion: reduce) {

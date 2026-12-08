@@ -33,9 +33,9 @@
         data-visible="false"
         aria-hidden="true"
     >
-        @if (isset($jump))
+        <?php if (isset($jump)): ?>
             {{ $jump }}
-        @else
+        <?php else: ?>
             <button
                 type="button"
                 data-slot="message-scroller-jump-button"
@@ -51,6 +51,6 @@
                 <span data-slot="message-scroller-jump-label" x-show="hasNew" x-cloak>{{ $newMessagesLabel }}</span>
                 <x-ui::icon name="arrow-down" size="sm" />
             </button>
-        @endif
+        <?php endif; ?>
     </div>
 </div>
