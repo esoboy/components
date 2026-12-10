@@ -9,10 +9,9 @@
         background-color: var(--background-color-surface);
         color: var(--text-color-default);
         transition: background-color var(--transition-duration-fast) var(--ease-ui);
-    }
-
-    [data-slot='attachment'][data-status] {
-        border-color: var(--status-border);
+        &[data-status] {
+            border-color: var(--status-border);
+        }
     }
 
     [data-slot='attachment-thumb'] {

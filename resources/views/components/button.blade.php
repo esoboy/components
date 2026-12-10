@@ -10,8 +10,8 @@
 ])
 @php
     $isLink = $href !== null;
-    $isDisabled = (bool) $disabled;
-    $isLoading = (bool) $loading;
+    $isDisabled = \Esoboy\Ui\Support\UiAttributes::resolveBool($disabled);
+    $isLoading = \Esoboy\Ui\Support\UiAttributes::resolveBool($loading);
     $hasWireAction = \Esoboy\Ui\Support\FormControl::hasWireAction($attributes);
     $loadingTarget = $isLoading && $hasWireAction ? \Esoboy\Ui\Support\FormControl::loadingTarget($attributes) : null;
     $useWireLoading = $isLoading && ! $isLink && ($hasWireAction || $type === 'submit');
@@ -59,4 +59,4 @@
         ? $attributes->except(['type'])->merge($linkAttrs)
         : $attributes->merge($buttonAttrs);
 @endphp
-<{{ $tag }} {{ $resolvedAttributes }}><?php if ($useWireLoading && $loadingTarget !== null): ?><x-ui::spinner data-slot="button-spinner" size="sm" wire:loading wire:target="{{ $loadingTarget }}" /><?php elseif ($useWireLoading): ?><x-ui::spinner data-slot="button-spinner" size="sm" wire:loading /><?php elseif ($isStaticLoading): ?><x-ui::spinner data-slot="button-spinner" size="sm" /><?php endif; ?>{{ $slot }}</{{ $tag }}>
+<{{ $tag }} {{ $resolvedAttributes }}><?php if ($useWireLoading && $loadingTarget !== null): ?><x-ui::spinner data-slot="button-spinner" size="sm" decorative wire:loading wire:target="{{ $loadingTarget }}" /><?php elseif ($useWireLoading): ?><x-ui::spinner data-slot="button-spinner" size="sm" decorative wire:loading /><?php elseif ($isStaticLoading): ?><x-ui::spinner data-slot="button-spinner" size="sm" decorative /><?php endif; ?>{{ $slot }}</{{ $tag }}>

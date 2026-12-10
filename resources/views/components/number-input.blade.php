@@ -9,31 +9,32 @@
     'placeholder' => null,
 ])
 @php
-    $split = \Esoboy\Ui\Support\UiAttributes::splitControl(attributes: $attributes, slot: 'number-input', size: $size);
-    $fieldId = $split['id'];
-    $describedBy = $split['describedBy'];
-    $isDisabled = $split['disabled'];
-    $isInvalid = $split['invalid'];
-    $isRequired = $split['required'];
+    $split = \Esoboy\Ui\Support\UiAttributes::splitControl(
+        attributes: $attributes,
+        slot: 'number-input',
+        size: $size,
+        extra: [
+            'data-min' => $min !== null ? (string) $min : null,
+            'data-max' => $max !== null ? (string) $max : null,
+            'data-step' => (string) (float) $step,
+            'data-precision' => $precision !== null ? (string) $precision : null,
+        ],
+    );
     $config = \Illuminate\Support\Js::from([
         'value' => $value,
         'min' => $min,
         'max' => $max,
         'step' => (float) $step,
         'precision' => $precision,
-        'disabled' => $isDisabled,
-        'required' => $isRequired,
+        'disabled' => $split->disabled,
+        'required' => $split->required,
     ]);
-    $inputAttrs = \Esoboy\Ui\Support\UiAttributes::bag([
-        'id' => $fieldId ?: null,
+    $inputAttrs = $split->controlBag([
         'placeholder' => $placeholder,
-        'disabled' => $isDisabled,
-        'required' => $isRequired,
-        'aria-required' => $isRequired ? 'true' : null,
-        'aria-invalid' => $isInvalid ? 'true' : null,
-        'aria-describedby' => $describedBy ?: null,
-        'aria-label' => $split['ariaLabel'] ?: null,
-        'aria-labelledby' => $split['ariaLabelledBy'] ?: null,
+        'disabled' => $split->disabled,
+        'required' => $split->required,
+        'aria-disabled' => null,
+        'data-disabled' => null,
         'aria-valuemin' => $min,
         'aria-valuemax' => $max,
     ]);
@@ -41,7 +42,7 @@
 <div
     x-data="uiNumberInput({{ $config }})"
     x-modelable="value"
-    {{ $attributes->except($split['rootExcept'])->merge($split['root']) }}
+    {{ $split->rootBag($attributes) }}
 >
     <button
         type="button"

@@ -16,14 +16,15 @@
         user-select: none;
     }
 
-    [data-slot='calendar-root'][data-invalid] [data-slot='calendar'] {
-        border-color: var(--color-danger);
-        box-shadow: 0 0 0 3px var(--ring-color-invalid);
-    }
-
-    [data-slot='calendar-root'][data-disabled] [data-slot='calendar'] {
-        opacity: 0.6;
-        pointer-events: none;
+    [data-slot='calendar-root'] {
+        &:is([data-invalid], [aria-invalid='true']) [data-slot='calendar'] {
+            border-color: var(--color-danger);
+            box-shadow: 0 0 0 3px var(--ring-color-invalid);
+        }
+        &[data-disabled] [data-slot='calendar'] {
+            opacity: 0.5;
+            pointer-events: none;
+        }
     }
 
     [data-slot='calendar-header'] {
@@ -55,20 +56,17 @@
             background-color var(--transition-duration-fast) var(--ease-ui),
             border-color var(--transition-duration-fast) var(--ease-ui),
             box-shadow var(--transition-duration-fast) var(--ease-ui);
-    }
-
-    [data-slot='calendar-select'] option {
-        background-color: Canvas;
-        color: CanvasText;
-    }
-
-    [data-slot='calendar-select']:hover {
-        background-color: var(--background-color-muted);
-    }
-
-    [data-slot='calendar-select']:focus-visible {
-        border-color: var(--color-focus);
-        box-shadow: 0 0 0 3px var(--ring-color-focus);
+        & option {
+            background-color: Canvas;
+            color: CanvasText;
+        }
+        &:hover {
+            background-color: var(--background-color-muted);
+        }
+        &:focus-visible {
+            border-color: var(--color-focus);
+            box-shadow: 0 0 0 3px var(--ring-color-focus);
+        }
     }
 
     [data-slot='calendar'] [role='grid'] {
@@ -116,43 +114,36 @@
             background-color var(--transition-duration-fast) var(--ease-ui),
             color var(--transition-duration-fast) var(--ease-ui),
             box-shadow var(--transition-duration-fast) var(--ease-ui);
-    }
-
-    [data-slot='calendar-day']:hover {
-        background-color: var(--background-color-muted);
-    }
-
-    [data-slot='calendar-day']:focus-visible {
-        position: relative;
-        z-index: 1;
-        box-shadow: 0 0 0 3px var(--ring-color-focus);
-    }
-
-    [data-slot='calendar-day'][data-outside] {
-        color: var(--text-color-disabled);
-    }
-
-    [data-slot='calendar-day'][data-today] {
-        background-color: var(--background-color-muted);
-        color: var(--text-color-default);
-        font-weight: 500;
-    }
-
-    [data-slot='calendar-day'][data-in-range] {
-        border-radius: 0;
-        background-color: var(--background-color-primary-soft);
-        color: var(--text-color-primary);
-    }
-
-    [data-slot='calendar-day'][data-selected] {
-        background-color: var(--color-primary);
-        color: var(--color-on-primary);
-        font-weight: 500;
-    }
-
-    [data-slot='calendar-day']:disabled {
-        opacity: 0.4;
-        pointer-events: none;
+        &:hover {
+            background-color: var(--background-color-muted);
+        }
+        &:focus-visible {
+            position: relative;
+            z-index: 1;
+            box-shadow: 0 0 0 3px var(--ring-color-focus);
+        }
+        &[data-outside] {
+            color: var(--text-color-disabled);
+        }
+        &[data-today] {
+            background-color: var(--background-color-muted);
+            color: var(--text-color-default);
+            font-weight: 500;
+        }
+        &[data-in-range] {
+            border-radius: 0;
+            background-color: var(--background-color-primary-soft);
+            color: var(--text-color-primary);
+        }
+        &[data-selected] {
+            background-color: var(--color-primary);
+            color: var(--color-on-primary);
+            font-weight: 500;
+        }
+        &:disabled {
+            opacity: 0.5;
+            pointer-events: none;
+        }
     }
 
     [data-slot='calendar-footer'] {
@@ -177,6 +168,7 @@
     }
 
     /* DatePicker, DateTimePicker & TimePicker */
+
     [data-slot='date-picker'],
     [data-slot='datetime-picker'],
     [data-slot='time-picker'] {
@@ -201,20 +193,18 @@
         white-space: nowrap;
         text-align: start;
         font-variant-numeric: tabular-nums;
-    }
-
-    [data-slot='picker-value'][data-placeholder] {
-        color: var(--text-color-muted);
+        &[data-placeholder] {
+            color: var(--text-color-muted);
+        }
     }
 
     [data-slot='picker-content'] {
         max-width: calc(100vw - 1rem);
         overflow: hidden;
-    }
-
-    [data-slot='picker-content']:popover-open {
-        display: flex;
-        flex-direction: column;
+        &:popover-open {
+            display: flex;
+            flex-direction: column;
+        }
     }
 
     [data-slot='picker-body'] {
@@ -225,11 +215,10 @@
     @media (max-width: 480px) {
         [data-slot='picker-body'] {
             flex-direction: column;
-        }
-
-        [data-slot='picker-body'] > [data-slot='time-columns'] {
-            border-inline-start: 0;
-            border-block-start: 1px solid var(--border-color-default);
+            & > [data-slot='time-columns'] {
+                border-inline-start: 0;
+                border-block-start: 1px solid var(--border-color-default);
+            }
         }
     }
 
@@ -266,16 +255,14 @@
             background-color var(--transition-duration-fast) var(--ease-ui),
             border-color var(--transition-duration-fast) var(--ease-ui),
             box-shadow var(--transition-duration-fast) var(--ease-ui);
-    }
-
-    [data-slot='time-segment']:hover {
-        background-color: var(--background-color-muted);
-        color: var(--text-color-default);
-    }
-
-    [data-slot='time-segment']:focus-visible {
-        border-color: var(--color-focus);
-        box-shadow: 0 0 0 3px var(--ring-color-focus);
+        &:hover {
+            background-color: var(--background-color-muted);
+            color: var(--text-color-default);
+        }
+        &:focus-visible {
+            border-color: var(--color-focus);
+            box-shadow: 0 0 0 3px var(--ring-color-focus);
+        }
     }
 
     [data-slot='time-segment-value'] {
@@ -313,10 +300,9 @@
         flex-direction: column;
         width: 4rem;
         border-inline-end: 1px solid var(--border-color-default);
-    }
-
-    [data-slot='time-column']:last-child {
-        border-inline-end: 0;
+        &:last-child {
+            border-inline-end: 0;
+        }
     }
 
     [data-slot='time-column-label'] {
@@ -363,20 +349,17 @@
             background-color var(--transition-duration-fast) var(--ease-ui),
             color var(--transition-duration-fast) var(--ease-ui),
             box-shadow var(--transition-duration-fast) var(--ease-ui);
-    }
-
-    [data-slot='time-option']:hover {
-        background-color: var(--background-color-muted);
-        color: var(--text-color-default);
-    }
-
-    [data-slot='time-option']:focus-visible {
-        box-shadow: 0 0 0 3px var(--ring-color-focus);
-    }
-
-    [data-slot='time-option'][data-selected] {
-        background-color: var(--color-primary);
-        color: var(--color-on-primary);
-        font-weight: 500;
+        &:hover {
+            background-color: var(--background-color-muted);
+            color: var(--text-color-default);
+        }
+        &:focus-visible {
+            box-shadow: 0 0 0 3px var(--ring-color-focus);
+        }
+        &[data-selected] {
+            background-color: var(--color-primary);
+            color: var(--color-on-primary);
+            font-weight: 500;
+        }
     }
 }

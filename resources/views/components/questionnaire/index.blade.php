@@ -4,13 +4,15 @@
     'showProgress' => true,
 ])
 @php
+    $isShowProgress = \Esoboy\Ui\Support\UiAttributes::resolveBool($showProgress);
+    $hasCustomSubmit = isset($submit) && \Esoboy\Ui\Support\UiAttributes::hasSlotContent($submit);
     $config = \Illuminate\Support\Js::from([
         'start' => (int) $start,
         'requiredText' => __('ui::ui.required_value'),
     ]);
 @endphp
 <div x-data="uiQuestionnaire({{ $config }})" {{ $attributes->merge(['data-slot' => 'questionnaire']) }}>
-    <?php if ($showProgress): ?>
+    <?php if ($isShowProgress): ?>
         <div data-slot="questionnaire-header">
             <div data-slot="questionnaire-meta">
                 <span>{{ __('ui::ui.questionnaire_progress') }}</span>
@@ -37,7 +39,7 @@
                 {{ __('ui::ui.next') }}
             </x-ui::button>
             <div x-show="isLast" x-cloak>
-                <?php if (isset($submit)): ?>
+                <?php if ($hasCustomSubmit): ?>
                     {{ $submit }}
                 <?php else: ?>
                     <x-ui::button type="submit" size="sm">{{ __('ui::ui.submit') }}</x-ui::button>

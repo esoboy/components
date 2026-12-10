@@ -19,7 +19,7 @@
                 data-slot="time-column-list"
                 role="listbox"
                 aria-label="{{ $col['label'] }}"
-                x-on:click="const btn = $event.target.closest('[data-slot=&quot;time-option&quot;]'); if (btn) {{ $method }}('{{ $col['unit'] }}', Number(btn.dataset.value))"
+                x-on:click="onTimeColumnClick('{{ $col['unit'] }}', $event)"
             >
                 <?php for ($v = 0; $v < $col['max']; $v += $col['step']): ?>
                     @php

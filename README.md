@@ -7,9 +7,9 @@ Composable, zero-class Blade UI components for **Laravel 13**, **Livewire 4**, *
 - **Blade-first & `@blaze` ready** — Structural DOM rendered in Blade with zero internal Livewire components and zero global config files.
 - **Zero-class CSS architecture** — All component styles live in `@layer components` with zero class selectors, zero hardcoded colors outside `theme.css`, and `[data-slot]` / `data-*` state attributes, so host Tailwind utilities override cleanly without `tailwind-merge`.
 - **Tailwind CSS v4 `@theme default` tokens** — Pure semantic color, adaptive shadow, and motion tokens using Tailwind v4's scoped color namespaces (`--background-color-*`, `--text-color-*`, `--border-color-*`, `--ring-color-*`, `--color-*`) and native `light-dark()`, while reusing Tailwind's native `--spacing`, `--text-*`, `--radius-*`, and `--container-*` scales directly (with pure `@variant dark` + `scheme-dark` subtree support).
-- **Zero-dependency Alpine plugin (`dist/ui.js`)** — Native `<dialog>`, Popover API, Livewire 4 `x-anchor` / `x-collapse`, and lightweight step validation for `<x-ui::questionnaire>`.
-- **Livewire 4 first-class form controls** — Direct `wire:model*` / `x-modelable` binding across all controls (including `Toggle`, `ToggleGroup`, `FileUpload`, and `Editor`) with unified `change` events, scoped `<x-ui::field>` `FieldContext` inheritance, and automatic Laravel `$errors` invalid state.
-- **First-class Laravel integrations** — Direct `paginate()` / `simplePaginate()` / `cursorPaginate()` support in `Pagination` and `DataTable`, Livewire `WithFileUploads` `FileUpload`, Blade-rendered `MediaPreview`, PHP-side `Toast` (Livewire & Session flash), `endroid/qr-code` SVG `QrCode`, and on-demand standalone Tiptap `Editor` (`@assets` `data-navigate-once`).
+- **Zero-dependency Alpine plugin (`dist/ui.js`)** — Native `<dialog>`, Popover API, native CSS Anchor Positioning (zero JS scroll/resize listeners), Livewire 4 `x-collapse`, on-demand `@assets` lazy chunks (`cropper`, `signature`, `tour`, `editor`), and lightweight step validation for `<x-ui::questionnaire>`.
+- **Livewire 4 first-class form controls** — Direct `wire:model*` (including `.live.blur`) / `x-modelable` binding across all controls (including `RadioGroup`, `Toggle`, `ToggleGroup`, `FileUpload`, and `Editor`) with unified `change` events, container-scoped Octane-safe `<x-ui::field>` `FieldContext` inheritance, and automatic Laravel `$errors` invalid state.
+- **First-class Laravel integrations** — Direct `paginate()` / `simplePaginate()` / `cursorPaginate()` support in `Pagination` and `DataTable`, Livewire `WithFileUploads` `FileUpload`, Blade-rendered `MediaPreview`, PHP-side `Toast` (Livewire & Session flash), optional `endroid/qr-code` SVG `QrCode`, and on-demand standalone Tiptap `Editor` (`@assets` `data-navigate-once`).
 - **Laravel Boost ready** — Ships with `resources/boost/guidelines/core.blade.php` and `resources/boost/skills/esoboy-ui-development/` for AI-assisted development.
 
 ## Requirements
@@ -58,12 +58,19 @@ import '../../vendor/esoboy/ui/dist/ui.js'
 
 `dist/ui.js` automatically registers all `Alpine.data` modules idempotently on `alpine:init` (or on an existing `window.Alpine`).
 
-### 3. Optional: Publish Standalone Editor Assets
+### 3. Optional: Publish On-Demand Assets, Translations, or Install QR Code Support
 
-`<x-ui::editor>` loads its standalone `editor.css` and `editor.js` bundles on demand via a package asset route with content-hashed immutable caching. To serve them directly from `public/vendor/esoboy/ui/`:
+Heavy standalone components (`<x-ui::editor>`, `<x-ui::cropper>`, `<x-ui::signature>`, and `<x-ui::tour>`) load their prebuilt assets on demand via Livewire `@assets` (`data-navigate-once`) from the built-in content-hashed immutable package route. To serve them directly from `public/vendor/esoboy/ui/` or customize translations (`en` / `zh_CN`):
 
 ```bash
 php artisan vendor:publish --tag=ui-assets
+php artisan vendor:publish --tag=ui-lang
+```
+
+To use `<x-ui::qr-code>`, install the suggested QR code generator:
+
+```bash
+composer require endroid/qr-code
 ```
 
 ## Quick Start
@@ -185,7 +192,7 @@ Pair `<x-ui::data-table>` with Livewire's native `WithPagination` and the option
 - **Orthogonal `variant`, `status`, and `state`**: `variant` is semantically named per component function with consistent naming across peer components (surface controls share `default`/`secondary`/`outline`/`ghost`/`link`, tabs use `default`/`line`, sidebar uses `sidebar`/`floating`/`inset`, etc.) and never encodes status colors; `status` (`classic`, `info`, `success`, `warning`, `danger`) controls semantic color (`Toggle`, `ToggleGroup`, and `Item` do not accept `status`); workflow progression (`Steps.Item`, `Trace`) uses `state` (`data-state`).
 - **Unified `size` scale**: Always uses ordered tokens (`xs`, `sm`, `md`, `lg`, etc. — default `md`, with `AlertDialog` and `Sheet` defaulting to `sm`; `ButtonGroup` and `Drawer` do not take `size`; never `default`/`base`/`normal`). File sizes on `<x-ui::attachment>` use `file-size`.
 - **Div-based triggers & close wrappers**: All component triggers and overlay close/action wrappers (including `popover.close`) render a `<div>` layout container so the host application controls the inner interactive elements freely without nested `<button>` conflicts.
-- **Strict RichText & Editor content formats (host-owned sanitization)**: `<x-ui::rich-text>` requires an explicit `input-type="html|markdown"` (for both `:value` and default slot usage), and `<x-ui::editor>` requires explicit `input-type="html|markdown"` and `output-type="html|markdown"` (no `auto` sniffing; missing or invalid values throw). `<x-ui::rich-text>` renders GFM Markdown + embedded HTML without sanitization, leaving HTML sanitization to the host application.
+- **Strict RichText & Editor content formats (safe-by-default Markdown)**: `<x-ui::rich-text>` requires an explicit `input-type="html|markdown"` (for both `:value` and default slot usage), and `<x-ui::editor>` requires explicit `input-type="html|markdown"` and `output-type="html|markdown"` (no `auto` sniffing; missing or invalid values throw). `<x-ui::rich-text input-type="markdown">` strips raw HTML and blocks unsafe links by default (`html_input => 'strip'`, `allow_unsafe_links => false`); pass `allow-html` explicitly when rendering trusted hybrid Markdown (such as `<x-ui::editor>` output). `<x-ui::editor>` blocks dangerous `javascript:` / `vbscript:` / `data:text/html` URLs while preserving relative paths and safe media URLs. `<x-ui::rich-text input-type="html">` outputs host-provided HTML directly, leaving HTML sanitization to the host application.
 
 ## License
 

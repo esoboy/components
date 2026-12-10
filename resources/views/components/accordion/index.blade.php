@@ -1,4 +1,4 @@
-@blaze
+@blaze(fold: true)
 @props([
     'value' => null,
     'multiple' => false,
@@ -7,8 +7,8 @@
 @php
     $config = \Illuminate\Support\Js::from([
         'value' => $value,
-        'multiple' => (bool) $multiple,
-        'collapsible' => (bool) $collapsible,
+        'multiple' => \Esoboy\Ui\Support\UiAttributes::resolveBool($multiple),
+        'collapsible' => \Esoboy\Ui\Support\UiAttributes::resolveBool($collapsible),
     ]);
 @endphp
 <div {{ $attributes->merge([

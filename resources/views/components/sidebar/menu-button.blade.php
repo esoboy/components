@@ -8,31 +8,35 @@
 ])
 @php
     $tag = $href !== null ? 'a' : 'button';
-    $sizeValue = \Esoboy\Ui\Support\ComponentSize::resolve($size, 'md', ['sm', 'md', 'lg']);
+    $isActive = \Esoboy\Ui\Support\UiAttributes::resolveBool($active);
+    $isDisabled = \Esoboy\Ui\Support\UiAttributes::resolveBool($disabled);
     $meta = \Esoboy\Ui\Support\UiAttributes::slot(
         slot: 'sidebar-menu-button',
-        size: $sizeValue,
-        disabled: (bool) $disabled,
+        size: $size,
+        disabled: $isDisabled,
         defaultSize: 'md',
         allowedSizes: ['sm', 'md', 'lg'],
         extra: [
-            'data-active' => $active ? '' : null,
-            'aria-current' => $active ? 'page' : null,
-            'href' => $href !== null && ! $disabled ? $href : null,
-            'aria-disabled' => $href !== null && $disabled ? 'true' : null,
-            'tabindex' => $href !== null && $disabled ? '-1' : null,
+            'data-active' => $isActive ? true : null,
+            'aria-current' => $isActive ? 'page' : null,
+            'href' => $href !== null && ! $isDisabled ? $href : null,
+            'aria-disabled' => $href !== null && $isDisabled ? 'true' : null,
+            'tabindex' => $href !== null && $isDisabled ? '-1' : null,
             'type' => $href === null ? 'button' : null,
-            'disabled' => $href === null && $disabled ? true : null,
+            'disabled' => $href === null && $isDisabled ? true : null,
         ],
     );
+    $hasTooltip = is_string($tooltip) && $tooltip !== '';
+    $tooltipAttrs = $hasTooltip ? $attributes->only(['wire:key']) : null;
+    $buttonAttrs = $hasTooltip ? $attributes->except(['disabled', 'wire:key'])->merge($meta) : $attributes->except(['disabled'])->merge($meta);
 @endphp
-<?php if (is_string($tooltip) && $tooltip !== ''): ?>
-    <x-ui::tooltip>
+<?php if ($hasTooltip): ?>
+    <x-ui::tooltip {{ $tooltipAttrs }}>
         <x-ui::tooltip.trigger>
-            <{{ $tag }} {{ $attributes->except(['disabled'])->merge($meta) }}>{{ $slot }}</{{ $tag }}>
+            <{{ $tag }} {{ $buttonAttrs }}>{{ $slot }}</{{ $tag }}>
         </x-ui::tooltip.trigger>
         <x-ui::tooltip.content side="right">{{ $tooltip }}</x-ui::tooltip.content>
     </x-ui::tooltip>
 <?php else: ?>
-    <{{ $tag }} {{ $attributes->except(['disabled'])->merge($meta) }}>{{ $slot }}</{{ $tag }}>
+    <{{ $tag }} {{ $buttonAttrs }}>{{ $slot }}</{{ $tag }}>
 <?php endif; ?>

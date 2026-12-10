@@ -1,4 +1,4 @@
-import { isDisabled } from '../core/dom.js'
+import { createDisabledResolver, createOptionsDataObserver } from '../core/dom.js'
 import { attachStepValidation } from '../core/form.js'
 import {
     clearSearchQuery,
@@ -17,9 +17,9 @@ export function uiTransfer(config = {}) {
         }))
     const initial = normalizeList(config.value)
     const items = mapItems(config.items)
+    const disabledState = createDisabledResolver(config.disabled)
     let destroyed = false
     let optionsObserver = null
-    let lastOptionsRaw = null
 
     return {
         items,
@@ -32,40 +32,37 @@ export function uiTransfer(config = {}) {
         required: Boolean(config.required),
         _validator: null,
 
+        _applyItems(parsed) {
+            if (!Array.isArray(parsed)) return
+            const next = mapItems(parsed)
+            this.items = next
+            const valid = new Set(next.map((item) => item.value))
+            this.sourceChecked = this.sourceChecked.filter((v) => valid.has(v))
+            this.targetChecked = this.targetChecked.filter((v) => valid.has(v))
+        },
+
         _syncOptionsFromDom() {
-            const script = this.$refs?.optionsData
-            if (!script) return
-            const raw = script.textContent ?? ''
-            if (raw === lastOptionsRaw || raw.trim() === '') return
-            lastOptionsRaw = raw
-            try {
-                const parsed = JSON.parse(raw)
-                if (!Array.isArray(parsed)) return
-                const next = mapItems(parsed)
-                this.items = next
-                const valid = new Set(next.map((item) => item.value))
-                this.sourceChecked = this.sourceChecked.filter((v) => valid.has(v))
-                this.targetChecked = this.targetChecked.filter((v) => valid.has(v))
-            } catch {
-                // ignore malformed JSON
+            if (optionsObserver) {
+                optionsObserver.sync()
+                return
             }
+            const raw = this.$refs?.optionsData?.textContent?.trim()
+            if (!raw) return
+            try {
+                this._applyItems(JSON.parse(raw))
+            } catch {}
         },
 
         init() {
-            const optionsScript = this.$refs?.optionsData
-            if (optionsScript) {
-                lastOptionsRaw = optionsScript.textContent ?? ''
-                if (typeof MutationObserver !== 'undefined') {
-                    optionsObserver = new MutationObserver(() => {
-                        if (!destroyed) this._syncOptionsFromDom()
-                    })
-                    optionsObserver.observe(optionsScript, {
-                        childList: true,
-                        characterData: true,
-                        subtree: true,
-                    })
-                }
-            }
+            disabledState.init(this.$root)
+            optionsObserver = createOptionsDataObserver(
+                () => this.$refs?.optionsData,
+                (parsed) => {
+                    if (!destroyed) this._applyItems(parsed)
+                },
+            )
+            optionsObserver.sync()
+            optionsObserver.start()
             this._validator = attachStepValidation(this, {
                 required: this.required,
                 isEmpty: () => !Array.isArray(this.value) || this.value.length === 0,
@@ -74,13 +71,13 @@ export function uiTransfer(config = {}) {
 
         destroy() {
             destroyed = true
-            optionsObserver?.disconnect()
+            optionsObserver?.stop()
             optionsObserver = null
             this._validator?.destroy()
         },
 
         _isDisabled() {
-            return this.disabled || isDisabled(this.$root)
+            return disabledState.check(this.$root)
         },
 
         isInTarget(val) {

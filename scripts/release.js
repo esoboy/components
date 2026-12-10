@@ -11,21 +11,16 @@ import {
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-const PRODUCTION_PATHS = [
-    'README.md',
-    'LICENSE',
-    'src',
-    'routes',
-    'lang',
-    'resources',
+const PRODUCTION_PATHS = ['README.md', 'LICENSE', 'src', 'routes', 'lang', 'resources', 'dist']
+
+const REQUIRED_PRODUCTION_FILES = [
     'dist/ui.css',
     'dist/ui.js',
     'dist/editor.css',
     'dist/editor.js',
-]
-
-const REQUIRED_PRODUCTION_FILES = [
-    'resources/icons/catalog.php',
+    'dist/manifest.json',
+    'resources/icons/core.php',
+    'resources/icons/names.php',
     'resources/boost/guidelines/core.blade.php',
     'resources/boost/skills/esoboy-ui-development/SKILL.md',
     'resources/boost/skills/esoboy-ui-development/references/components.md',
@@ -38,6 +33,7 @@ const PRODUCTION_MANIFEST_KEYS = [
     'type',
     'license',
     'require',
+    'suggest',
     'autoload',
     'extra',
     'minimum-stability',

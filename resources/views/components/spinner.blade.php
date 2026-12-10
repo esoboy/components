@@ -13,7 +13,8 @@
         defaultSize: 'md',
         allowedSizes: \Esoboy\Ui\Support\ComponentSize::MEDIA,
     );
-    $a11y = $decorative
+    $isDecorative = \Esoboy\Ui\Support\UiAttributes::resolveBool($decorative);
+    $a11y = $isDecorative
         ? ['aria-hidden' => 'true']
         : ['role' => 'status', 'aria-label' => $label ?? __('ui::ui.loading')];
 @endphp
@@ -29,4 +30,4 @@
         'stroke-linejoin' => 'round',
         ...$a11y,
     ]) }}
->{!! '<path d="M21 12a9 9 0 1 1-6.219-8.56"/>' !!}</svg>
+><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>

@@ -637,7 +637,7 @@ test('100 closed popovers register zero scroll/resize/keydown listeners and zero
             () => !document.getElementById('dp-idle-panel').matches(':popover-open'),
         )
 
-        // Open 1 manual tooltip + 1 auto dropdown simultaneously; they must share 1 singleton tracker.
+        // Open 1 manual tooltip + 1 auto dropdown simultaneously; native CSS Anchor Positioning uses 0 scroll/resize listeners and 0 ResizeObservers.
         await page.click('#tip-t-0-0')
         await page.waitForFunction(() =>
             document.getElementById('tip-p-0-0').matches(':popover-open'),
@@ -646,10 +646,10 @@ test('100 closed popovers register zero scroll/resize/keydown listeners and zero
         await page.waitForFunction(() => document.getElementById('dd-p-0').matches(':popover-open'))
 
         const openCounts = await page.evaluate(() => ({ ...window.__perfCounts }))
-        assert.equal(openCounts.scroll, 1)
-        assert.equal(openCounts.resize, 1)
+        assert.equal(openCounts.scroll, 0)
+        assert.equal(openCounts.resize, 0)
         assert.equal(openCounts.keydown, 1)
-        assert.equal(openCounts.resizeObservers, 1)
+        assert.equal(openCounts.resizeObservers, 0)
         assert.equal(openCounts.intersectionObservers, 0)
 
         // Pressing Escape once dismisses the topmost auto dropdown without prematurely closing the underlying manual tooltip.
@@ -682,7 +682,7 @@ test('100 closed popovers register zero scroll/resize/keydown listeners and zero
     }
 })
 
-test('x-ui-anchor Alpine plugin directive lazily anchors standalone popovers and cleans up on close', async () => {
+test('native CSS Anchor Positioning tracks scroll, flip-block, RTL, and anchor-size(width) with zero JS scroll/resize listeners', async () => {
     const session = await harness.open({
         initScript: () => {
             const counts = { scroll: 0, resizeObservers: 0 }
@@ -711,18 +711,31 @@ test('x-ui-anchor Alpine plugin directive lazily anchors standalone popovers and
                     return super.disconnect()
                 }
             }
-            window.__anchorDirectiveCounts = counts
+            window.__anchorCounts = counts
         },
         body: `
-            <div style="height: 300px"></div>
-            <div x-data style="padding-left: 140px;">
-                <button id="dir-trigger" x-ref="trigger" type="button" popovertarget="dir-panel" style="width: 120px; height: 32px;">
-                    Native Popover Trigger
+            <div style="height: 260px"></div>
+            <div x-data="uiPopover()" style="padding-left: 140px;">
+                <button id="anc-trigger" x-ref="trigger" type="button" x-on:click="toggle()" style="width: 220px; height: 32px;">
+                    Anchored Trigger
                 </button>
-                <div id="dir-panel" popover="auto" data-slot="popover-content"
-                    x-ui-anchor.bottom-start.offset.8.fixed="$refs.trigger"
-                    style="width: 180px; height: 60px;">
-                    Standalone Anchored Popover
+                <div id="anc-panel" x-ref="panel" popover="auto" data-slot="select-content"
+                    data-side="bottom" data-align="start" data-offset="8"
+                    x-on:toggle="onToggle($event)"
+                    style="height: 60px;">
+                    Anchored Panel
+                </div>
+            </div>
+
+            <div dir="rtl" x-data="uiPopover()" style="padding: 24px 120px; width: 420px;">
+                <button id="rtl-trigger" x-ref="trigger" type="button" x-on:click="toggle()" style="width: 140px; height: 32px;">
+                    RTL Trigger
+                </button>
+                <div id="rtl-panel" x-ref="panel" popover="auto" data-slot="popover-content"
+                    data-side="bottom" data-align="start" data-offset="6"
+                    x-on:toggle="onToggle($event)"
+                    style="width: 200px; height: 50px;">
+                    RTL Panel
                 </div>
             </div>
             <div style="height: 900px"></div>
@@ -732,41 +745,61 @@ test('x-ui-anchor Alpine plugin directive lazily anchors standalone popovers and
     try {
         const { page } = session
 
-        assert.deepEqual(await page.evaluate(() => ({ ...window.__anchorDirectiveCounts })), {
+        await page.evaluate(() => window.scrollTo(0, 120))
+        await page.click('#anc-trigger')
+        await page.waitForFunction(() =>
+            document.getElementById('anc-panel').matches(':popover-open'),
+        )
+        await page.waitForFunction(() => {
+            const t = document.getElementById('anc-trigger').getBoundingClientRect()
+            const p = document.getElementById('anc-panel').getBoundingClientRect()
+            return (
+                Math.abs(p.left - t.left) <= 2 &&
+                Math.abs(p.top - (t.bottom + 8)) <= 2 &&
+                Math.abs(p.width - t.width) <= 2
+            )
+        })
+
+        // Zero scroll listeners & zero ResizeObservers even while open
+        assert.deepEqual(await page.evaluate(() => ({ ...window.__anchorCounts })), {
             scroll: 0,
             resizeObservers: 0,
         })
 
-        await page.evaluate(() => window.scrollTo(0, 120))
-        await page.click('#dir-trigger')
-        await page.waitForFunction(() =>
-            document.getElementById('dir-panel').matches(':popover-open'),
-        )
-        await page.waitForFunction(() => {
-            const t = document.getElementById('dir-trigger').getBoundingClientRect()
-            const p = document.getElementById('dir-panel').getBoundingClientRect()
-            return Math.abs(p.left - t.left) <= 2 && Math.abs(p.top - (t.bottom + 8)) <= 2
-        })
-
-        assert.deepEqual(await page.evaluate(() => ({ ...window.__anchorDirectiveCounts })), {
-            scroll: 1,
-            resizeObservers: 1,
-        })
-
-        // Scroll while open and verify the panel tracks the trigger.
+        // Scroll while open — browser compositor keeps popover aligned automatically
         await page.evaluate(() => window.scrollTo(0, 220))
         await page.waitForFunction(() => {
-            const t = document.getElementById('dir-trigger').getBoundingClientRect()
-            const p = document.getElementById('dir-panel').getBoundingClientRect()
+            const t = document.getElementById('anc-trigger').getBoundingClientRect()
+            const p = document.getElementById('anc-panel').getBoundingClientRect()
             return Math.abs(p.top - (t.bottom + 8)) <= 2
+        })
+
+        // Resizing trigger dynamically updates --anchor-width: anchor-size(width)
+        await page.evaluate(() => {
+            document.getElementById('anc-trigger').style.width = '300px'
+        })
+        await page.waitForFunction(() => {
+            const p = document.getElementById('anc-panel').getBoundingClientRect()
+            return Math.abs(p.width - 300) <= 2
         })
 
         await page.keyboard.press('Escape')
         await page.waitForFunction(
-            () => !document.getElementById('dir-panel').matches(':popover-open'),
+            () => !document.getElementById('anc-panel').matches(':popover-open'),
         )
 
-        assert.deepEqual(await page.evaluate(() => ({ ...window.__anchorDirectiveCounts })), {
+        // RTL data-align="start" aligns panel right edge to trigger right edge
+        await page.click('#rtl-trigger')
+        await page.waitForFunction(() =>
+            document.getElementById('rtl-panel').matches(':popover-open'),
+        )
+        await page.waitForFunction(() => {
+            const t = document.getElementById('rtl-trigger').getBoundingClientRect()
+            const p = document.getElementById('rtl-panel').getBoundingClientRect()
+            return Math.abs(p.right - t.right) <= 2 && Math.abs(p.top - (t.bottom + 6)) <= 2
+        })
+
+        assert.deepEqual(await page.evaluate(() => ({ ...window.__anchorCounts })), {
             scroll: 0,
             resizeObservers: 0,
         })

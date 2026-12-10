@@ -1,4 +1,5 @@
 import { createDocument, type Editor } from '@tiptap/core'
+import type { MarkdownManager } from '@tiptap/markdown'
 import { DOMSerializer, type Node as PMNode } from '@tiptap/pm/model'
 import type { TranslateFn } from './i18n'
 import { EDITOR_SCHEMA } from './schema'
@@ -6,6 +7,48 @@ import { EDITOR_SCHEMA } from './schema'
 export type ContentFormat = 'html' | 'markdown'
 export type InputFormat = ContentFormat
 export type OutputFormat = ContentFormat
+
+type MarkdownFactory = (editor: Editor) => MarkdownManager
+
+let cachedMarkdownFactory: MarkdownFactory | null = null
+let pendingMarkdownLoad: Promise<MarkdownFactory> | null = null
+const markdownManagers = new WeakMap<Editor, MarkdownManager>()
+
+export function isMarkdownLoaded(): boolean {
+    return cachedMarkdownFactory !== null
+}
+
+export function loadMarkdownModule(): Promise<MarkdownFactory> {
+    if (cachedMarkdownFactory) return Promise.resolve(cachedMarkdownFactory)
+    if (!pendingMarkdownLoad) {
+        pendingMarkdownLoad = import('./markdown-lazy').then((mod) => {
+            cachedMarkdownFactory = mod.createMarkdownManager
+            return mod.createMarkdownManager
+        })
+    }
+    return pendingMarkdownLoad
+}
+
+export function getMarkdownManager(editor: Editor): MarkdownManager | null {
+    const existing = markdownManagers.get(editor)
+    if (existing) return existing
+    if (!cachedMarkdownFactory) return null
+    const manager = cachedMarkdownFactory(editor)
+    markdownManagers.set(editor, manager)
+    return manager
+}
+
+export async function ensureMarkdownManager(editor: Editor): Promise<MarkdownManager> {
+    const existing = getMarkdownManager(editor)
+    if (existing) return existing
+    const factory = await loadMarkdownModule()
+    let manager = markdownManagers.get(editor)
+    if (!manager) {
+        manager = factory(editor)
+        markdownManagers.set(editor, manager)
+    }
+    return manager
+}
 
 export function resolveContentFormat(
     value: unknown,
@@ -46,7 +89,10 @@ export function parseContent(
 
     const resolvedType = resolveContentFormat(type, 'input-type')
     if (resolvedType === 'markdown') {
-        const manager = editor.storage.markdown.manager
+        const manager = getMarkdownManager(editor)
+        if (!manager) {
+            return createDocument(value, editor.schema)
+        }
         return createDocument(manager.parse(value), editor.schema)
     }
 
@@ -266,7 +312,13 @@ export function createSerializer(editor: Editor): (type: OutputFormat) => string
         }
 
         const blocks: string[] = []
-        const manager = editor.storage.markdown.manager
+        const manager = getMarkdownManager(editor)
+        if (!manager) {
+            lastDoc = doc
+            lastType = type
+            lastOutput = editor.getHTML()
+            return lastOutput
+        }
 
         doc.forEach((node) => {
             if (!blockCache.has(node)) {

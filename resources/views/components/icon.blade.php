@@ -1,4 +1,4 @@
-@blaze(fold: true, unsafe: ['ariaLabel', 'ariaLabelledby'])
+@blaze(fold: true, memo: true, unsafe: ['ariaLabel', 'ariaLabelledby'])
 @props([
     'name',
     'size' => 'md',

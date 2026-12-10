@@ -64,8 +64,8 @@ it('renders composable select, combobox, command, and icon-select without defaul
         ->not->toContain('class=');
 });
 
-it('renders calendar, date-picker, datetime-picker, and time-picker with Livewire x-modelable bindings and cn/en localization', function (): void {
-    app()->setLocale('cn');
+it('renders calendar, date-picker, datetime-picker, and time-picker with Livewire x-modelable bindings and zh_CN/en localization', function (): void {
+    app()->setLocale('zh_CN');
 
     $html = Blade::render(<<<'BLADE'
         <x-ui::calendar mode="range" wire:model="day" />

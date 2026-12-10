@@ -67,7 +67,30 @@ it('rejects x-ui::rich-text without explicit html or markdown input-type for bot
     );
 });
 
-it('renders Markdown value with explicit markdown input-type including GFM and hybrid HTML', function (): void {
+it('strips raw HTML and unsafe links in Markdown by default and supports explicit allow-html opt-in', function (): void {
+    $untrusted = "# Hello\n\n<script>alert(1)</script>\n\n[Click](javascript:alert(1))\n\nSafe **bold**.";
+
+    $safeRendered = Blade::render(
+        '<x-ui::rich-text :value="$content" input-type="markdown" />',
+        ['content' => $untrusted],
+    );
+
+    expect($safeRendered)
+        ->toContain('<h1>Hello</h1>')
+        ->toContain('<strong>bold</strong>')
+        ->not->toContain('<script>')
+        ->not->toContain('javascript:');
+
+    $slotSafe = Blade::render(<<<'BLADE'
+        <x-ui::rich-text input-type="markdown">{{ $userBio }}</x-ui::rich-text>
+    BLADE, ['userBio' => '<img src=x onerror=alert(1)> [bad](javascript:alert(1)) **ok**']);
+
+    expect($slotSafe)
+        ->toContain('<strong>ok</strong>')
+        ->not->toContain('<img')
+        ->not->toContain('onerror')
+        ->not->toContain('javascript:');
+
     $markdown = <<<'MD'
 # Release Notes
 
@@ -88,7 +111,7 @@ Paragraph with **bold**, *italic*, ~~deprecated~~, `inline()`, and https://examp
 MD;
 
     $mdHtml = Blade::render(
-        '<x-ui::rich-text :value="$content" input-type="markdown" />',
+        '<x-ui::rich-text :value="$content" input-type="markdown" allow-html />',
         ['content' => $markdown],
     );
 
@@ -114,7 +137,7 @@ MD;
     $hybridStartingWithHtml = "<div><audio src=\"https://example.com/clip.mp3\" controls></audio></div>\n\n## After Audio\n\n**Bold**";
 
     $explicitMdHtml = Blade::render(
-        '<x-ui::rich-text :value="$content" input-type="markdown" size="lg" />',
+        '<x-ui::rich-text :value="$content" input-type="markdown" allow-html size="lg" />',
         ['content' => $hybridStartingWithHtml],
     );
 
@@ -248,7 +271,7 @@ it('updates reactively inside a Livewire 4 component when switching between expl
         {
             return <<<'BLADE'
                 <div>
-                    <x-ui::rich-text :value="$body" :input-type="$inputType" />
+                    <x-ui::rich-text :value="$body" :input-type="$inputType" allow-html />
                 </div>
             BLADE;
         }

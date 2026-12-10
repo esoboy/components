@@ -14,9 +14,9 @@
     $config = \Illuminate\Support\Js::from([
         'value' => $value,
         'multiple' => false,
-        'remote' => (bool) $remote,
+        'remote' => \Esoboy\Ui\Support\UiAttributes::resolveBool($remote),
         'debounce' => (int) $debounce,
-        'searchable' => (bool) $searchable,
+        'searchable' => \Esoboy\Ui\Support\UiAttributes::resolveBool($searchable),
         'disabled' => $split['disabled'],
         'required' => $split['required'],
     ]);
@@ -47,7 +47,7 @@
         'hasInitialIcon' => $hasInitialIcon,
         'initialValue' => $value,
         'actionsWrapper' => true,
-        'clearable' => (bool) $clearable,
+        'clearable' => \Esoboy\Ui\Support\UiAttributes::resolveBool($clearable),
         'clearShowExpr' => 'selectedValues().length > 0',
         'trailingIcon' => 'chevron-down',
         'trailingIconSize' => 'sm',

@@ -1,4 +1,4 @@
-import { isRtl } from '../core/dom.js'
+import { capturePointer, isRtl, releasePointer } from '../core/dom.js'
 
 export function uiResizable(config = {}) {
     return {
@@ -116,12 +116,8 @@ export function uiResizable(config = {}) {
             const containerSize = this.direction === 'vertical' ? rect.height : rect.width
             if (containerSize <= 0) return
 
-            try {
-                if (event.pointerId !== undefined) {
-                    handle.setPointerCapture?.(event.pointerId)
-                }
-            } catch {
-                // ignore synthetic pointer capture errors
+            if (event.pointerId !== undefined) {
+                capturePointer(handle, event.pointerId)
             }
             handle.dataset.dragging = ''
             this.draggingIndex = pair.leftIndex
@@ -165,13 +161,9 @@ export function uiResizable(config = {}) {
             }
             const { handle, pointerId } = this._dragState
             delete handle.dataset.dragging
-            try {
-                const pid = event?.pointerId ?? pointerId
-                if (pid !== null && pid !== undefined && handle.hasPointerCapture?.(pid)) {
-                    handle.releasePointerCapture(pid)
-                }
-            } catch {
-                // ignore pointer release race
+            const pid = event?.pointerId ?? pointerId
+            if (pid !== null && pid !== undefined) {
+                releasePointer(handle, pid)
             }
             this.draggingIndex = -1
             this._dragState = null
@@ -179,6 +171,7 @@ export function uiResizable(config = {}) {
 
         destroy() {
             this.endDrag()
+            this._root = null
         },
 
         onHandleKeydown(event) {

@@ -50,12 +50,12 @@ import {
     TrailingNode,
     UndoRedo,
 } from '@tiptap/extensions'
-import { Markdown } from '@tiptap/markdown'
 import { ContentTable } from './formatting'
 import { createIcon } from './icons'
 import type { TranslateFn } from './i18n'
 import { Iframe } from './iframe'
 import { FileAttachment, MediaAudio, MediaImage, Video } from './media'
+import { isSafeLinkURL } from './schema'
 
 const OrderedListStyleAttribute = Extension.create({
     name: 'orderedListStyle',
@@ -128,7 +128,7 @@ export function buildExtensions(config: BuildExtensionsConfig): AnyExtension[] {
         Link.configure({
             openOnClick: false,
             autolink: true,
-            isAllowedUri: () => true,
+            isAllowedUri: (url) => isSafeLinkURL(url),
             HTMLAttributes: {
                 rel: null,
                 target: null,
@@ -243,9 +243,6 @@ export function buildExtensions(config: BuildExtensionsConfig): AnyExtension[] {
                 onHide: onBubbleHide,
                 onDestroy: onBubbleHide,
             },
-        }),
-        Markdown.configure({
-            markedOptions: { gfm: true },
         }),
     ]
 }

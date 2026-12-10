@@ -9,7 +9,6 @@
     'size' => 'md',
 ])
 @php
-    $sizeValue = \Esoboy\Ui\Support\ComponentSize::resolve($size, 'md', \Esoboy\Ui\Support\ComponentSize::CONTROL);
     $isStriped = \Esoboy\Ui\Support\UiAttributes::resolveBool($striped);
     $isStickyHeader = \Esoboy\Ui\Support\UiAttributes::resolveBool($stickyHeader);
     $isLoading = \Esoboy\Ui\Support\UiAttributes::resolveBool($loading);
@@ -23,7 +22,7 @@
 
     $meta = \Esoboy\Ui\Support\UiAttributes::slot(
         slot: 'data-table',
-        size: $sizeValue,
+        size: $size,
         defaultSize: 'md',
         allowedSizes: \Esoboy\Ui\Support\ComponentSize::CONTROL,
         extra: [

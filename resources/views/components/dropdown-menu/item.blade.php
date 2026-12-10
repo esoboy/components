@@ -1,4 +1,4 @@
-@blaze(fold: true)
+@blaze(fold: true, unsafe: ['attributes'])
 @props([
     'href' => null,
     'status' => null,
@@ -7,26 +7,27 @@
     'keepOpen' => false,
 ])
 @php
+    $isDisabled = \Esoboy\Ui\Support\UiAttributes::resolveBool($disabled);
+    $isInset = \Esoboy\Ui\Support\UiAttributes::resolveBool($inset);
+    $isKeepOpen = \Esoboy\Ui\Support\UiAttributes::resolveBool($keepOpen);
     $tag = $href !== null ? 'a' : 'button';
-    $userClick = $attributes->get('x-on:click');
-    $selectCall = 'selectItem('.($keepOpen ? 'true' : 'false').', $event)';
-    $clickExpr = is_string($userClick) && trim($userClick) !== ''
-        ? 'if (!$el.hasAttribute(\'data-disabled\')) { '.trim($userClick).'; '.$selectCall.'; }'
-        : $selectCall;
+    $selectCall = 'selectItem('.($isKeepOpen ? 'true' : 'false').', $event)';
+    $hasCallerClick = (is_string($attributes->get('x-on:click')) && trim($attributes->get('x-on:click')) !== '')
+        || (is_string($attributes->get('@click')) && trim($attributes->get('@click')) !== '');
+    $composed = \Esoboy\Ui\Support\UiAttributes::composeClick($attributes, $selectCall, guardDisabled: $hasCallerClick);
     $meta = \Esoboy\Ui\Support\UiAttributes::slot(
         slot: 'menu-item',
         status: $status,
-        disabled: (bool) $disabled,
+        disabled: $isDisabled,
         extra: [
             'role' => 'menuitem',
             'tabindex' => '-1',
-            'data-inset' => $inset ? true : null,
-            'href' => $tag === 'a' && ! $disabled ? $href : null,
+            'data-inset' => $isInset ? true : null,
+            'href' => $tag === 'a' && ! $isDisabled ? $href : null,
             'type' => $tag === 'button' ? 'button' : null,
-            'disabled' => $tag === 'button' && $disabled ? true : null,
-            'aria-disabled' => $disabled ? 'true' : null,
-            'x-on:click' => $clickExpr,
+            'disabled' => $tag === 'button' && $isDisabled ? true : null,
+            'aria-disabled' => $isDisabled ? 'true' : null,
         ],
     );
 @endphp
-<{{ $tag }} {{ $attributes->except(['x-on:click'])->merge($meta) }}>{{ $slot }}</{{ $tag }}>
+<{{ $tag }} {{ $composed->merge($meta) }}>{{ $slot }}</{{ $tag }}>

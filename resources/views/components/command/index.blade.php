@@ -1,4 +1,4 @@
-@blaze
+@blaze(fold: true)
 @props([
     'remote' => false,
     'debounce' => 200,

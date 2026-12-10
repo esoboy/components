@@ -1,4 +1,9 @@
-import { focusElement, isDisabled } from '../core/dom.js'
+import {
+    createDisabledResolver,
+    createOptionsDataObserver,
+    focusElement,
+    isDisabled,
+} from '../core/dom.js'
 import { attachStepValidation } from '../core/form.js'
 import { isPickerTriggerKey, uiPopover } from '../core/overlay.js'
 import {
@@ -20,6 +25,7 @@ export function uiCascader(config = {}) {
           ? [String(config.value)]
           : []
     const overlay = uiPopover()
+    const disabledState = createDisabledResolver(config.disabled)
     const highlight = createHighlightMethods({
         getContainer: (ctx) => ctx.$refs.results,
         getItems: (ctx) => ctx._resultItems(),
@@ -27,7 +33,8 @@ export function uiCascader(config = {}) {
     })
     let destroyed = false
     let optionsObserver = null
-    let lastOptionsRaw = null
+    let nodesVersion = 0
+    let searchCache = { key: null, results: [] }
 
     return {
         ...overlay,
@@ -50,58 +57,43 @@ export function uiCascader(config = {}) {
             return this.nodes[fullKey] ?? this.nodes[String(path[path.length - 1])] ?? null
         },
 
+        _applyNodes(parsed) {
+            if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return
+            this.nodes = parsed
+            nodesVersion += 1
+            searchCache = { key: null, results: [] }
+        },
+
         _syncOptionsFromDom() {
-            const script = this.$refs?.optionsData
-            if (!script) return
-            const raw = script.textContent ?? ''
-            if (raw === lastOptionsRaw || raw.trim() === '') return
-            lastOptionsRaw = raw
-            try {
-                const parsed = JSON.parse(raw)
-                if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
-                    this.nodes = parsed
-                }
-            } catch {
-                // ignore malformed JSON
+            if (optionsObserver) {
+                optionsObserver.sync()
+                return
             }
+            const raw = this.$refs?.optionsData?.textContent?.trim()
+            if (!raw) return
+            try {
+                this._applyNodes(JSON.parse(raw))
+            } catch {}
         },
 
         init() {
+            disabledState.init(this.$root)
             overlay.init.call(this)
-            const optionsScript = this.$refs?.optionsData
-            if (optionsScript) {
-                lastOptionsRaw = optionsScript.textContent ?? ''
-            }
-            const startOptionsObserver = () => {
-                if (
-                    destroyed ||
-                    optionsObserver ||
-                    !optionsScript ||
-                    typeof MutationObserver === 'undefined'
-                ) {
-                    return
-                }
-                optionsObserver = new MutationObserver(() => {
-                    if (!destroyed) this._syncOptionsFromDom()
-                })
-                optionsObserver.observe(optionsScript, {
-                    childList: true,
-                    characterData: true,
-                    subtree: true,
-                })
-            }
-            const stopOptionsObserver = () => {
-                optionsObserver?.disconnect()
-                optionsObserver = null
-            }
-            if (this.open) startOptionsObserver()
+            optionsObserver = createOptionsDataObserver(
+                () => this.$refs?.optionsData,
+                (parsed) => {
+                    if (!destroyed) this._applyNodes(parsed)
+                },
+            )
+            optionsObserver.sync()
+            if (this.open) optionsObserver.start()
             this.$watch('open', (isOpen) => {
                 if (destroyed) return
                 if (isOpen) {
-                    this._syncOptionsFromDom()
-                    startOptionsObserver()
+                    optionsObserver.sync()
+                    optionsObserver.start()
                 } else {
-                    stopOptionsObserver()
+                    optionsObserver.stop()
                 }
             })
             this._validator = attachStepValidation(this, {
@@ -110,7 +102,7 @@ export function uiCascader(config = {}) {
                 focusTarget: () => this.$refs.trigger,
             })
             this.$watch('value', (next) => {
-                this._syncOptionsFromDom()
+                optionsObserver?.sync()
                 if (Array.isArray(next)) {
                     this.activePath = normalizeList(next)
                 } else if (hasScalarValue(next)) {
@@ -128,14 +120,14 @@ export function uiCascader(config = {}) {
 
         destroy() {
             destroyed = true
-            optionsObserver?.disconnect()
+            optionsObserver?.stop()
             optionsObserver = null
             this._validator?.destroy()
             overlay.destroy.call(this)
         },
 
         _isDisabled() {
-            return this.disabled || isDisabled(this.$root)
+            return disabledState.check(this.$root)
         },
 
         get isSearching() {
@@ -144,6 +136,8 @@ export function uiCascader(config = {}) {
 
         get searchResults() {
             if (!this.isSearching) return []
+            const cacheKey = `${nodesVersion}\u001F${this.changeOnSelect ? 1 : 0}\u001F${this.separator}\u001F${normalizeQuery(this.query)}`
+            if (searchCache.key === cacheKey) return searchCache.results
             const out = []
             for (const node of Object.values(this.nodes)) {
                 if (!node) continue
@@ -165,6 +159,7 @@ export function uiCascader(config = {}) {
                     })
                 }
             }
+            searchCache = { key: cacheKey, results: out }
             return out
         },
 
@@ -371,7 +366,6 @@ export function uiCascader(config = {}) {
             if (this._isDisabled()) return
             this.activePath = Array.isArray(this.value) ? normalizeList(this.value) : []
             this.show()
-            this._sync(true)
             this.$nextTick(() => {
                 if (destroyed || !this.open) return
                 if (this.searchable && this.$refs.search) {

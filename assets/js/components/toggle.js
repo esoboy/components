@@ -1,9 +1,10 @@
-import { isDisabled, visibleItems } from '../core/dom.js'
+import { createDisabledResolver, visibleItems } from '../core/dom.js'
 import { attachStepValidation } from '../core/form.js'
 import { navigateItems } from '../core/keyboard.js'
 import { hasScalarValue, hasValue, toggleListValue } from '../core/value.js'
 
 export function uiToggle({ pressed = false, disabled = false, required = false } = {}) {
+    const disabledState = createDisabledResolver(disabled)
     let validator = null
 
     return {
@@ -12,6 +13,7 @@ export function uiToggle({ pressed = false, disabled = false, required = false }
         required: Boolean(required),
 
         init() {
+            disabledState.init(this.$root)
             validator = attachStepValidation(this, {
                 required: this.required,
                 isEmpty: () => !this.pressed,
@@ -20,7 +22,7 @@ export function uiToggle({ pressed = false, disabled = false, required = false }
         },
 
         toggle() {
-            if (this.disabled || isDisabled(this.$root)) return
+            if (disabledState.check(this.$root)) return
             this.pressed = !this.pressed
             this.$dispatch('change', { pressed: this.pressed })
         },
@@ -38,6 +40,7 @@ export function uiToggleGroup({
     disabled = false,
     required = false,
 } = {}) {
+    const disabledState = createDisabledResolver(disabled)
     let validator = null
 
     return {
@@ -48,6 +51,7 @@ export function uiToggleGroup({
         required: Boolean(required),
 
         init() {
+            disabledState.init(this.$root)
             validator = attachStepValidation(this, {
                 required: this.required,
                 isEmpty: () => this.selectedValues().length === 0,
@@ -63,7 +67,7 @@ export function uiToggleGroup({
         },
 
         toggle(candidate) {
-            if (this.disabled || isDisabled(this.$root)) return
+            if (disabledState.check(this.$root)) return
             if (this.multiple) {
                 this.value = toggleListValue(this.value, candidate)
             } else {
@@ -78,7 +82,7 @@ export function uiToggleGroup({
         },
 
         onGroupKeydown(event) {
-            if (this.disabled || isDisabled(this.$root)) return
+            if (disabledState.check(this.$root)) return
             const items = visibleItems(this.$root, '[data-slot="toggle-group-item"]').filter(
                 (el) => el.closest('[data-slot="toggle-group"]') === this.$root,
             )

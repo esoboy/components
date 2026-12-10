@@ -19,7 +19,7 @@
     $config = \Illuminate\Support\Js::from([
         'value' => (string) ($value ?? ''),
         'trigger' => (string) $trigger,
-        'remote' => (bool) $remote,
+        'remote' => \Esoboy\Ui\Support\UiAttributes::resolveBool($remote),
         'debounce' => (int) $debounce,
         'disabled' => $isDisabled,
         'required' => $isRequired,

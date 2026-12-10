@@ -1,4 +1,4 @@
-import { focusElement, isDisabled } from '../core/dom.js'
+import { createDisabledResolver, focusElement } from '../core/dom.js'
 import { attachStepValidation } from '../core/form.js'
 
 export function uiInputOtp({
@@ -9,6 +9,7 @@ export function uiInputOtp({
     required = false,
 } = {}) {
     const maxLen = Math.max(1, Number(length))
+    const disabledState = createDisabledResolver(disabled)
     let validator = null
     let syncingChars = false
 
@@ -34,6 +35,7 @@ export function uiInputOtp({
         required: Boolean(required),
 
         init() {
+            disabledState.init(this.$root)
             validator = attachStepValidation(this, {
                 required: this.required,
                 isEmpty: () => this.chars.filter(Boolean).length < this.length,
@@ -71,7 +73,7 @@ export function uiInputOtp({
         },
 
         onInput(index, event) {
-            if (this.disabled || isDisabled(this.$root)) return
+            if (disabledState.check(this.$root)) return
             const raw = String(event.target.value ?? '')
             const clean = sanitize(raw)
 
@@ -99,7 +101,7 @@ export function uiInputOtp({
         },
 
         onKeydown(index, event) {
-            if (this.disabled || isDisabled(this.$root)) return
+            if (disabledState.check(this.$root)) return
             if (event.key === 'Backspace') {
                 if (!this.charAt(index) && index > 0) {
                     event.preventDefault()
@@ -118,7 +120,7 @@ export function uiInputOtp({
         },
 
         onPaste(event) {
-            if (this.disabled || isDisabled(this.$root)) return
+            if (disabledState.check(this.$root)) return
             const text = sanitize(event.clipboardData?.getData('text') ?? '')
             if (!text) return
             event.preventDefault()

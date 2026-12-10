@@ -9,8 +9,8 @@
     $dir = $orientation === 'vertical' ? 'vertical' : 'horizontal';
     $config = \Illuminate\Support\Js::from([
         'orientation' => $dir,
-        'loop' => (bool) $loop,
-        'autoplay' => (bool) $autoplay,
+        'loop' => \Esoboy\Ui\Support\UiAttributes::resolveBool($loop),
+        'autoplay' => \Esoboy\Ui\Support\UiAttributes::resolveBool($autoplay),
         'interval' => (int) $interval,
     ]);
 @endphp

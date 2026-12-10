@@ -1,16 +1,13 @@
-@blaze
+@blaze(fold: true)
 @props([
     'value',
     'disabled' => false,
 ])
 @php
     $rawVal = (string) $value;
+    $isDisabled = \Esoboy\Ui\Support\UiAttributes::resolveBool($disabled);
     $valJs = \Illuminate\Support\Js::from($rawVal);
-    $safeId = trim((string) preg_replace('/[^a-zA-Z0-9_-]+/', '-', $rawVal), '-');
-    if ($safeId === '' || $safeId !== $rawVal) {
-        $safeId = ($safeId !== '' ? $safeId.'-' : '').substr(md5($rawVal), 0, 8);
-    }
-    $safeIdJs = \Illuminate\Support\Js::from($safeId);
+    $safeIdJs = \Illuminate\Support\Js::from(\Esoboy\Ui\Support\DomId::tab($rawVal));
 @endphp
 <div
     role="tab"
@@ -24,8 +21,8 @@
     x-bind:data-active="isActive({{ $valJs }}) ? '' : null"
     {{ $attributes->merge([
         'data-slot' => 'tabs-trigger',
-        'data-value' => (string) $value,
-        'data-disabled' => $disabled ? true : null,
-        'aria-disabled' => $disabled ? 'true' : null,
+        'data-value' => $rawVal,
+        'data-disabled' => $isDisabled ? true : null,
+        'aria-disabled' => $isDisabled ? 'true' : null,
     ]) }}
 >{{ $slot }}</div>

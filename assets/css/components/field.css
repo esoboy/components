@@ -13,10 +13,9 @@
         font-size: var(--text-base);
         font-weight: 500;
         color: var(--text-color-default);
-    }
-
-    [data-slot='field-legend'][data-variant='label'] {
-        font-size: var(--text-sm);
+        &[data-variant='label'] {
+            font-size: var(--text-sm);
+        }
     }
 
     [data-slot='field-group'] {
@@ -32,20 +31,17 @@
         gap: 0.5rem;
         width: 100%;
         min-width: 0;
-    }
-
-    [data-slot='field'][data-orientation='horizontal'] {
-        flex-direction: row;
-        align-items: center;
-        gap: 0.5rem;
-    }
-
-    [data-slot='field'][data-orientation='horizontal']:has(> [data-slot='field-content']) {
-        align-items: flex-start;
-    }
-
-    [data-slot='field'][data-disabled] [data-slot='field-description'] {
-        opacity: 0.5;
+        &[data-orientation='horizontal'] {
+            flex-direction: row;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        &[data-orientation='horizontal']:has(> [data-slot='field-content']) {
+            align-items: flex-start;
+        }
+        &[data-disabled] [data-slot='field-description'] {
+            opacity: 0.5;
+        }
     }
 
     [data-slot='field-content'] {
@@ -67,36 +63,32 @@
         line-height: 1.375;
         color: var(--text-color-default);
         user-select: none;
+        &:has(> [data-slot='field']) {
+            width: 100%;
+            flex-direction: column;
+            padding: 0.625rem;
+            border: 1px solid var(--border-color-default);
+            border-radius: var(--radius-lg);
+            cursor: pointer;
+            transition:
+                background-color var(--transition-duration-fast) var(--ease-ui),
+                border-color var(--transition-duration-fast) var(--ease-ui),
+                box-shadow var(--transition-duration-fast) var(--ease-ui);
+        }
+        &:has(> [data-slot='field']):hover {
+            background-color: var(--background-color-muted-subtle);
+        }
+        &:has(> [data-slot='field']):has(:checked) {
+            border-color: var(--border-color-emphasis);
+            background-color: var(--background-color-muted-subtle);
+        }
+        &:has(> [data-slot='field']):has(:focus-visible) {
+            border-color: var(--color-focus);
+            box-shadow: 0 0 0 3px var(--ring-color-focus);
+        }
     }
 
-    [data-slot='field-label']:has(> [data-slot='field']) {
-        width: 100%;
-        flex-direction: column;
-        padding: 0.625rem;
-        border: 1px solid var(--border-color-default);
-        border-radius: var(--radius-lg);
-        cursor: pointer;
-        transition:
-            background-color var(--transition-duration-fast) var(--ease-ui),
-            border-color var(--transition-duration-fast) var(--ease-ui),
-            box-shadow var(--transition-duration-fast) var(--ease-ui);
-    }
-
-    [data-slot='field-label']:has(> [data-slot='field']):hover {
-        background-color: var(--background-color-muted-subtle);
-    }
-
-    [data-slot='field-label']:has(> [data-slot='field']):has(:checked) {
-        border-color: var(--border-color-emphasis);
-        background-color: var(--background-color-muted-subtle);
-    }
-
-    [data-slot='field-label']:has(> [data-slot='field']):has(:focus-visible) {
-        border-color: var(--color-focus);
-        box-shadow: 0 0 0 3px var(--ring-color-focus);
-    }
-
-    [data-slot='field'][data-invalid] [data-slot='field-label'] {
+    [data-slot='field']:is([data-invalid], [aria-invalid='true']) [data-slot='field-label'] {
         color: var(--text-color-danger);
     }
 

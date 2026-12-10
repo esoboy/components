@@ -24,7 +24,7 @@
         extra: [
             'type' => 'radio',
             'value' => $value !== null ? (string) $value : null,
-            'checked' => (bool) $checked,
+            'checked' => \Esoboy\Ui\Support\UiAttributes::resolveBool($checked),
         ],
     );
     if (! isset($meta['name']) && ! $attributes->has('name')) {

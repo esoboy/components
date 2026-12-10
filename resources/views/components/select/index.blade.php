@@ -15,10 +15,10 @@
     $split = \Esoboy\Ui\Support\UiAttributes::splitControl(attributes: $attributes, slot: 'select', size: $size);
     $config = \Illuminate\Support\Js::from([
         'value' => $value,
-        'multiple' => (bool) $multiple,
-        'remote' => (bool) $remote,
+        'multiple' => \Esoboy\Ui\Support\UiAttributes::resolveBool($multiple),
+        'remote' => \Esoboy\Ui\Support\UiAttributes::resolveBool($remote),
         'debounce' => (int) $debounce,
-        'searchable' => (bool) $searchable,
+        'searchable' => \Esoboy\Ui\Support\UiAttributes::resolveBool($searchable),
         'disabled' => $split['disabled'],
         'required' => $split['required'],
         'displayValue' => $displayValue ?? '',
@@ -47,7 +47,7 @@
         'haspopup' => 'listbox',
         'toggleExpr' => 'togglePanel()',
         'actionsWrapper' => true,
-        'clearable' => (bool) $clearable,
+        'clearable' => \Esoboy\Ui\Support\UiAttributes::resolveBool($clearable),
         'clearShowExpr' => 'selectedValues().length > 0',
         'trailingIcon' => 'chevron-down',
         'trailingIconSize' => 'sm',

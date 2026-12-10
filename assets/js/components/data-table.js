@@ -1,4 +1,9 @@
-import { observeElementResize } from '../core/dom.js'
+import {
+    getScrollEdges,
+    hasOpenTopLayer,
+    isEditableTarget,
+    observeElementResize,
+} from '../core/dom.js'
 import { hasValue, normalizeList, toggleListValue } from '../core/value.js'
 
 const INTERACTIVE_ROW_SELECTOR =
@@ -73,13 +78,6 @@ function clearStoredLayout(storageKey) {
     }
 }
 
-function isEditableElement(el) {
-    if (!el || el.nodeType !== 1) return false
-    const tag = el.tagName
-    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return true
-    return Boolean(el.isContentEditable)
-}
-
 function mergeColumnOrder(storedOrder, defaultOrder) {
     if (!Array.isArray(storedOrder) || storedOrder.length === 0) {
         return [...defaultOrder]
@@ -112,6 +110,7 @@ export function uiDataTable(config = {}) {
     let defaultOrder = []
     let defaultHidden = []
     let cleanupBodyObserver = () => {}
+    let observedTbody = null
     let cleanupScrollResize = () => {}
     let scrollRaf = null
     let destroyed = false
@@ -130,6 +129,33 @@ export function uiDataTable(config = {}) {
         scrolledEnd: false,
         selectedTemplate: String(config.selectedTemplate ?? ':count'),
 
+        _bindBodyObserver() {
+            const scope = rootEl || this.$root || this.$el
+            const tbody = this.$refs.tbody || scope?.querySelector('tbody')
+            if (!tbody || tbody === observedTbody || typeof MutationObserver === 'undefined') {
+                return
+            }
+            cleanupBodyObserver()
+            observedTbody = tbody
+            let bodyScheduled = false
+            const observer = new MutationObserver(() => {
+                if (destroyed || bodyScheduled) return
+                bodyScheduled = true
+                queueMicrotask(() => {
+                    bodyScheduled = false
+                    if (destroyed) return
+                    this.refreshPageRows()
+                    this.applyColumnLayout()
+                    this._syncScrollEdges()
+                })
+            })
+            observer.observe(tbody, { childList: true })
+            cleanupBodyObserver = () => {
+                observer.disconnect()
+                observedTbody = null
+            }
+        },
+
         init() {
             rootEl = this.$root || this.$el
             this.$nextTick(() => {
@@ -138,24 +164,7 @@ export function uiDataTable(config = {}) {
                 this.refreshPageRows()
                 this.applyColumnLayout()
                 this._syncScrollEdges()
-
-                const tbody = this.$refs.tbody || rootEl?.querySelector('tbody')
-                if (tbody && typeof MutationObserver !== 'undefined') {
-                    let bodyScheduled = false
-                    const observer = new MutationObserver(() => {
-                        if (destroyed || bodyScheduled) return
-                        bodyScheduled = true
-                        queueMicrotask(() => {
-                            bodyScheduled = false
-                            if (destroyed) return
-                            this.refreshPageRows()
-                            this.applyColumnLayout()
-                            this._syncScrollEdges()
-                        })
-                    })
-                    observer.observe(tbody, { childList: true })
-                    cleanupBodyObserver = () => observer.disconnect()
-                }
+                this._bindBodyObserver()
 
                 if (this.$refs.scroll) {
                     cleanupScrollResize = observeElementResize(this.$refs.scroll, () => {
@@ -173,6 +182,7 @@ export function uiDataTable(config = {}) {
             }
             cleanupBodyObserver()
             cleanupScrollResize()
+            rootEl = null
         },
 
         get orderedColumns() {
@@ -211,6 +221,7 @@ export function uiDataTable(config = {}) {
                 this.pageRowKeys = []
                 return
             }
+            if (tbody !== observedTbody) this._bindBodyObserver()
 
             const selectCells = Array.from(tbody.querySelectorAll('[data-selectable-key]'))
             if (selectCells.length > 0) {
@@ -527,6 +538,10 @@ export function uiDataTable(config = {}) {
             return hasValue(this.selected, key)
         },
 
+        _emitSelectionChange() {
+            this.$dispatch('selection-change', { selected: this.selected })
+        },
+
         toggleRow(key, shift = false) {
             const k = String(key)
             if (!k) return
@@ -556,7 +571,7 @@ export function uiDataTable(config = {}) {
 
             this.lastSelectedKey = k
             this.selected = next
-            this.$dispatch('selection-change', { selected: this.selected })
+            this._emitSelectionChange()
         },
 
         togglePageSelection() {
@@ -569,7 +584,7 @@ export function uiDataTable(config = {}) {
                 this.selected = Array.from(new Set([...current, ...this.pageRowKeys]))
             }
             this.lastSelectedKey = null
-            this.$dispatch('selection-change', { selected: this.selected })
+            this._emitSelectionChange()
         },
 
         selectPageSelection() {
@@ -577,36 +592,29 @@ export function uiDataTable(config = {}) {
             const current = normalizeList(this.selected)
             this.selected = Array.from(new Set([...current, ...this.pageRowKeys]))
             this.lastSelectedKey = null
-            this.$dispatch('selection-change', { selected: this.selected })
+            this._emitSelectionChange()
         },
 
         clearSelection() {
             this.selected = []
             this.lastSelectedKey = null
-            this.$dispatch('selection-change', { selected: [] })
+            this._emitSelectionChange()
         },
 
         onWindowEscape(event) {
             if (event?.defaultPrevented) return
             if (!Array.isArray(this.selected) || this.selected.length === 0) return
             if (typeof document !== 'undefined') {
-                if (isEditableElement(document.activeElement)) return
-                if (document.querySelector('dialog[open], [popover]:popover-open')) return
+                if (isEditableTarget(document.activeElement)) return
+                if (hasOpenTopLayer()) return
             }
             this.clearSelection()
         },
 
         _syncScrollEdges() {
-            const el = this.$refs.scroll
-            if (!el) {
-                this.scrolledStart = false
-                this.scrolledEnd = false
-                return
-            }
-            const maxX = Math.max(0, el.scrollWidth - el.clientWidth)
-            const scrolledX = Math.abs(el.scrollLeft)
-            this.scrolledStart = scrolledX > 1
-            this.scrolledEnd = scrolledX < maxX - 1
+            const { canStart, canEnd } = getScrollEdges(this.$refs.scroll, 1)
+            this.scrolledStart = canStart
+            this.scrolledEnd = canEnd
         },
 
         onScroll() {

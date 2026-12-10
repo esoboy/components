@@ -1,4 +1,9 @@
-import { focusElement, isDisabled } from '../core/dom.js'
+import {
+    createDisabledResolver,
+    createOptionsDataObserver,
+    focusElement,
+    isDisabled,
+} from '../core/dom.js'
 import { attachStepValidation } from '../core/form.js'
 import { isPickerTriggerKey, uiPopover } from '../core/overlay.js'
 import {
@@ -35,11 +40,11 @@ export function uiTree(config = {}) {
         ? Object.keys(initialNodes).filter((id) => (initialNodes[id]?.children ?? []).length > 0)
         : normalizeList(config.expanded ?? [])
     const overlay = config.popover ? uiPopover() : null
+    const disabledState = createDisabledResolver(config.disabled)
     let destroyed = false
     let selectionCache = { key: null, selected: new Set(), indeterminate: new Set() }
     let filterCache = { key: '', visible: null }
     let optionsObserver = null
-    let lastOptionsRaw = null
 
     const highlight = createHighlightMethods({
         getContainer: (ctx) => ctx.$refs.tree ?? ctx.$refs.panel ?? ctx.$el,
@@ -67,79 +72,64 @@ export function uiTree(config = {}) {
         required: Boolean(config.required),
         _validator: null,
 
-        _syncOptionsFromDom() {
-            const script = this.$refs?.optionsData
-            if (!script) return
-            const raw = script.textContent ?? ''
-            if (raw === lastOptionsRaw || raw.trim() === '') return
-            lastOptionsRaw = raw
-            try {
-                const parsed = JSON.parse(raw)
-                if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return
-                this.nodes = parsed
-                rootIds = computeRoots(parsed)
-                totalNodeCount = Object.keys(parsed).length
-                selectionCache = { key: null, selected: new Set(), indeterminate: new Set() }
-                filterCache = { key: '', visible: null }
-                if (defaultExpandAll) {
-                    const branchIds = Object.keys(parsed).filter(
-                        (id) => (parsed[id]?.children ?? []).length > 0,
-                    )
-                    const merged = new Set([...this.expanded, ...branchIds])
-                    this.expanded = Array.from(merged)
-                }
-                if (!this.focusedId || !parsed[this.focusedId]) {
-                    this.focusedId = rootIds[0] ?? null
-                }
-            } catch {
-                // ignore malformed JSON
+        _applyNodes(parsed) {
+            if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return
+            this.nodes = parsed
+            rootIds = computeRoots(parsed)
+            totalNodeCount = Object.keys(parsed).length
+            selectionCache = { key: null, selected: new Set(), indeterminate: new Set() }
+            filterCache = { key: '', visible: null }
+            if (defaultExpandAll) {
+                const branchIds = Object.keys(parsed).filter(
+                    (id) => (parsed[id]?.children ?? []).length > 0,
+                )
+                const merged = new Set([...this.expanded, ...branchIds])
+                this.expanded = Array.from(merged)
+            }
+            if (!this.focusedId || !parsed[this.focusedId]) {
+                this.focusedId = rootIds[0] ?? null
             }
         },
 
+        _syncOptionsFromDom() {
+            if (optionsObserver) {
+                optionsObserver.sync()
+                return
+            }
+            const raw = this.$refs?.optionsData?.textContent?.trim()
+            if (!raw) return
+            try {
+                this._applyNodes(JSON.parse(raw))
+            } catch {}
+        },
+
         init() {
+            disabledState.init(this.$root)
             overlay?.init.call(this)
-            const optionsScript = this.$refs?.optionsData
-            if (optionsScript) {
-                lastOptionsRaw = optionsScript.textContent ?? ''
-            }
-            const startOptionsObserver = () => {
-                if (
-                    destroyed ||
-                    optionsObserver ||
-                    !optionsScript ||
-                    typeof MutationObserver === 'undefined'
-                ) {
-                    return
-                }
-                optionsObserver = new MutationObserver(() => {
-                    if (!destroyed) this._syncOptionsFromDom()
-                })
-                optionsObserver.observe(optionsScript, {
-                    childList: true,
-                    characterData: true,
-                    subtree: true,
-                })
-            }
-            const stopOptionsObserver = () => {
-                optionsObserver?.disconnect()
-                optionsObserver = null
-            }
+            optionsObserver = createOptionsDataObserver(
+                () => this.$refs?.optionsData,
+                (parsed) => {
+                    if (!destroyed) this._applyNodes(parsed)
+                },
+            )
+            optionsObserver.sync()
+
             if (overlay) {
-                if (this.open) startOptionsObserver()
+                if (this.open) optionsObserver.start()
                 this.$watch('open', (isOpen) => {
                     if (destroyed) return
                     if (isOpen) {
-                        this._syncOptionsFromDom()
-                        startOptionsObserver()
+                        optionsObserver.sync()
+                        optionsObserver.start()
                     } else {
-                        stopOptionsObserver()
+                        optionsObserver.stop()
                     }
                 })
                 this.$watch('value', () => {
-                    if (!destroyed) this._syncOptionsFromDom()
+                    if (!destroyed) optionsObserver.sync()
                 })
             } else {
-                startOptionsObserver()
+                optionsObserver.start()
             }
             this._validator = attachStepValidation(this, {
                 required: this.required,
@@ -157,7 +147,7 @@ export function uiTree(config = {}) {
 
         destroy() {
             destroyed = true
-            optionsObserver?.disconnect()
+            optionsObserver?.stop()
             optionsObserver = null
             this._validator?.destroy()
             overlay?.destroy.call(this)
@@ -177,7 +167,7 @@ export function uiTree(config = {}) {
         },
 
         _isDisabled() {
-            return this.disabled || isDisabled(this.$root)
+            return disabledState.check(this.$root)
         },
 
         clearQuery() {
@@ -259,13 +249,13 @@ export function uiTree(config = {}) {
 
         _allDescendants(id) {
             const result = []
-            const stack = [...(this.nodes[String(id)]?.children ?? [])]
-            while (stack.length) {
-                const current = stack.shift()
+            const queue = [...(this.nodes[String(id)]?.children ?? [])]
+            for (let head = 0; head < queue.length; head += 1) {
+                const current = queue[head]
                 const node = this.nodes[current]
                 if (!node) continue
                 result.push(current)
-                if (node.children?.length) stack.push(...node.children)
+                if (node.children?.length) queue.push(...node.children)
             }
             return result
         },
@@ -461,7 +451,6 @@ export function uiTree(config = {}) {
         openPanel() {
             if (!overlay || this._isDisabled()) return
             this.show()
-            this._sync(true)
             this.$nextTick(() => {
                 if (destroyed || !this.open) return
                 this.syncHighlight({ preferSelected: !normalizeQuery(this.query) })

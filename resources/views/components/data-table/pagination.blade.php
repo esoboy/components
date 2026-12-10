@@ -15,19 +15,20 @@
     $isPaginator = $paginator instanceof \Illuminate\Contracts\Pagination\Paginator
         || $paginator instanceof \Illuminate\Contracts\Pagination\CursorPaginator;
     $hasPages = $isPaginator && $paginator->hasPages();
+    ['wrapper' => $wrapperAttrs, 'control' => $paginationAttrs] = \Esoboy\Ui\Support\UiAttributes::splitWrapper($attributes);
 @endphp
 <?php if ($hasPages): ?>
-    <div data-slot="data-table-pagination">
+    <div {{ $wrapperAttrs->merge(['data-slot' => 'data-table-pagination']) }}>
         <x-ui::pagination
             :paginator="$paginator"
-            :livewire="(bool) $livewire"
-            :navigate="(bool) $navigate"
+            :livewire="\Esoboy\Ui\Support\UiAttributes::resolveBool($livewire)"
+            :navigate="\Esoboy\Ui\Support\UiAttributes::resolveBool($navigate)"
             :page-name="$pageName"
             :on-each-side="$onEachSide"
-            :jumpable="(bool) $jumpable"
+            :jumpable="\Esoboy\Ui\Support\UiAttributes::resolveBool($jumpable)"
             :size="$sizeValue"
             :summary="false"
-            {{ $attributes }}
+            {{ $paginationAttrs }}
         />
     </div>
 <?php endif; ?>

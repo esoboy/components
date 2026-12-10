@@ -1,4 +1,4 @@
-@blaze
+@blaze(fold: true)
 <div
     x-ref="panel"
     wire:ignore.self

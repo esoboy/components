@@ -27,9 +27,7 @@ final class Field extends Component
         mixed $required = false,
         string $orientation = 'vertical',
     ) {
-        $this->orientation = in_array($orientation, ['vertical', 'horizontal', 'responsive'], true)
-            ? $orientation
-            : 'vertical';
+        $this->orientation = UiAttributes::enum($orientation, ['vertical', 'horizontal', 'responsive'], 'vertical');
 
         $this->field = FieldContext::resolve(
             id: $id,
@@ -39,6 +37,7 @@ final class Field extends Component
             invalid: UiAttributes::resolveNullableBool($invalid),
             disabled: UiAttributes::resolveBool($disabled),
             required: UiAttributes::resolveBool($required),
+            disambiguate: true,
         );
 
         $this->fieldScopeId = FieldContext::push($this->field);

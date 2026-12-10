@@ -10,14 +10,14 @@
         background-color: var(--background-color-tooltip);
         color: var(--text-color-tooltip);
         box-shadow:
-            0 0 0 1px color-mix(in srgb, var(--text-color-tooltip) 12%, transparent),
+            0 0 0 1px color-mix(in oklab, var(--text-color-tooltip) 12%, transparent),
             var(--shadow-floating);
         font-size: var(--text-xs);
         line-height: 1.35;
         pointer-events: none;
-    }
 
-    [data-slot='tooltip-content']:has([data-slot='kbd']) {
-        padding-inline-end: 0.375rem;
+        &:has([data-slot='kbd']) {
+            padding-inline-end: 0.375rem;
+        }
     }
 }

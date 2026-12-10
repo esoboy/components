@@ -9,7 +9,7 @@
 ])
 @php
     $isLink = is_string($href) && $href !== '';
-    $isDisabled = (bool) $disabled;
+    $isDisabled = \Esoboy\Ui\Support\UiAttributes::resolveBool($disabled);
     $meta = \Esoboy\Ui\Support\UiAttributes::slot(
         slot: 'message-action',
         status: $status,

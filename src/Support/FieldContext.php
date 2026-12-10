@@ -8,10 +8,9 @@ use Illuminate\Support\HtmlString;
 
 final class FieldContext
 {
-    /** @var list<array{id: int, context: ?self}> */
-    private static array $stack = [];
+    private static ?FieldContextStack $fallbackStack = null;
 
-    private static int $nextScopeId = 1;
+    private bool $controlIdClaimed = false;
 
     public function __construct(
         public readonly ?string $id,
@@ -28,41 +27,42 @@ final class FieldContext
 
     public static function push(?self $context): int
     {
-        $scopeId = self::$nextScopeId++;
-        self::$stack[] = ['id' => $scopeId, 'context' => $context];
-
-        return $scopeId;
+        return self::stack()->push($context);
     }
 
     public static function pop(?int $scopeId = null): void
     {
-        if ($scopeId === null) {
-            array_pop(self::$stack);
-
-            return;
-        }
-
-        for ($i = count(self::$stack) - 1; $i >= 0; $i--) {
-            if (self::$stack[$i]['id'] === $scopeId) {
-                array_splice(self::$stack, $i, 1);
-
-                return;
-            }
-        }
+        self::stack()->pop($scopeId);
     }
 
     public static function current(): ?self
     {
-        if (self::$stack === []) {
-            return null;
-        }
-
-        return self::$stack[count(self::$stack) - 1]['context'];
+        return self::stack()->current();
     }
 
     public static function flush(): void
     {
-        self::$stack = [];
+        self::stack()->flush();
+    }
+
+    public static function resetIds(): void
+    {
+        self::stack()->resetIds();
+    }
+
+    /**
+     * Claim the field's primary control ID once so multiple controls inside a single
+     * `<x-ui::field>` never emit duplicate DOM IDs.
+     */
+    public function claimControlId(): ?string
+    {
+        if ($this->id === null || $this->controlIdClaimed) {
+            return null;
+        }
+
+        $this->controlIdClaimed = true;
+
+        return $this->id;
     }
 
     /**
@@ -78,6 +78,7 @@ final class FieldContext
         ?bool $invalid = null,
         bool $disabled = false,
         bool $required = false,
+        bool $disambiguate = false,
     ): ?self {
         $hasIdentity = ($id !== null && $id !== '')
             || ($name !== null && $name !== '')
@@ -100,8 +101,8 @@ final class FieldContext
         if ($id !== null && $id !== '') {
             $resolvedId = $id;
         } elseif ($resolvedKey !== null) {
-            $slug = trim((string) preg_replace('/[^a-zA-Z0-9_-]+/', '-', $resolvedKey), '-');
-            $resolvedId = 'ui-field-'.($slug !== '' ? $slug : substr(hash('xxh64', $resolvedKey), 0, 8));
+            $baseId = DomId::slug($resolvedKey, 'ui-field-');
+            $resolvedId = $disambiguate ? self::stack()->allocateId($baseId) : $baseId;
         } else {
             $resolvedId = null;
         }
@@ -168,5 +169,17 @@ final class FieldContext
         );
 
         return new HtmlString($cleaned ?? $slotHtml);
+    }
+
+    private static function stack(): FieldContextStack
+    {
+        if (function_exists('app') && app()->bound(FieldContextStack::class)) {
+            /** @var FieldContextStack $bound */
+            $bound = app(FieldContextStack::class);
+
+            return $bound;
+        }
+
+        return self::$fallbackStack ??= new FieldContextStack;
     }
 }

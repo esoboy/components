@@ -1,8 +1,37 @@
 import { focusElement, isDisabled } from './dom.js'
 
 /**
+ * Bridge internal `focusout` on composite `x-modelable` controls into a non-bubbling
+ * `blur` event on the root container when focus truly leaves the widget, enabling
+ * Livewire 4 `wire:model.live.blur` on every composite form control.
+ *
+ * @param {Element|null|undefined} element
+ * @returns {() => void}
+ */
+export function bindCompositeBlur(element) {
+    if (!element || typeof element.addEventListener !== 'function') return () => {}
+
+    const onFocusOut = (event) => {
+        if (event.target === element) return
+        const next = event.relatedTarget
+        if (next && element.contains(next)) return
+        if (typeof FocusEvent !== 'undefined') {
+            element.dispatchEvent(new FocusEvent('blur', { bubbles: false, relatedTarget: next }))
+        } else {
+            element.dispatchEvent(new Event('blur', { bubbles: false }))
+        }
+    }
+
+    element.addEventListener('focusout', onFocusOut)
+    return () => {
+        element.removeEventListener('focusout', onFocusOut)
+    }
+}
+
+/**
  * Register a lightweight required check on composite controls for multi-step
- * `<x-ui::questionnaire>` progression without intercepting Livewire `<form wire:submit>`.
+ * `<x-ui::questionnaire>` progression without intercepting Livewire `<form wire:submit>`,
+ * and automatically bridge composite `blur` for Livewire 4 `wire:model.live.blur`.
  */
 export function bindStepValidation(
     element,
@@ -19,6 +48,7 @@ export function bindStepValidation(
     const hadInitialAttr = element.hasAttribute('data-required')
     const isRequired = () =>
         element.hasAttribute('data-required') || (Boolean(required) && !hadInitialAttr)
+    const cleanupBlur = bindCompositeBlur(element)
 
     const clear = () => {
         if (!element.hasAttribute('data-client-invalid')) return
@@ -68,6 +98,7 @@ export function bindStepValidation(
         validate,
         clear,
         destroy() {
+            cleanupBlur()
             if (element.__uiValidate === validate) {
                 delete element.__uiValidate
             }

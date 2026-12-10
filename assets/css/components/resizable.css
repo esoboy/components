@@ -4,10 +4,9 @@
         width: 100%;
         height: 100%;
         overflow: hidden;
-    }
-
-    [data-slot='resizable-group'][data-direction='vertical'] {
-        flex-direction: column;
+        &[data-direction='vertical'] {
+            flex-direction: column;
+        }
     }
 
     [data-slot='resizable-panel'] {
@@ -29,35 +28,35 @@
         touch-action: none;
         outline: none;
         transition: background-color var(--transition-duration-fast) var(--ease-ui);
+        &::after {
+            content: '';
+            position: absolute;
+            inset-block: 0;
+            inset-inline: -0.25rem;
+        }
     }
 
-    [data-slot='resizable-handle']::after {
-        content: '';
-        position: absolute;
-        inset-block: 0;
-        inset-inline: -0.25rem;
+    [data-slot='resizable-group'] {
+        &[data-direction='vertical'] > [data-slot='resizable-handle'] {
+            width: auto;
+            height: 1px;
+            cursor: row-resize;
+        }
+        &[data-direction='vertical'] > [data-slot='resizable-handle']::after {
+            inset-inline: 0;
+            inset-block: -0.25rem;
+        }
     }
 
-    [data-slot='resizable-group'][data-direction='vertical'] > [data-slot='resizable-handle'] {
-        width: auto;
-        height: 1px;
-        cursor: row-resize;
-    }
-
-    [data-slot='resizable-group'][data-direction='vertical']
-        > [data-slot='resizable-handle']::after {
-        inset-inline: 0;
-        inset-block: -0.25rem;
-    }
-
-    [data-slot='resizable-handle']:hover,
-    [data-slot='resizable-handle'][data-dragging],
-    [data-slot='resizable-handle']:focus-visible {
-        background-color: var(--color-focus);
-    }
-
-    [data-slot='resizable-handle']:focus-visible {
-        box-shadow: 0 0 0 3px var(--ring-color-focus);
+    [data-slot='resizable-handle'] {
+        &:hover,
+        &[data-dragging],
+        &:focus-visible {
+            background-color: var(--color-focus);
+        }
+        &:focus-visible {
+            box-shadow: 0 0 0 3px var(--ring-color-focus);
+        }
     }
 
     [data-slot='resizable-grip'] {
@@ -71,12 +70,11 @@
         border: 1px solid var(--border-color-default);
         background-color: var(--background-color-surface);
         color: var(--text-color-muted);
-    }
-
-    [data-slot='resizable-grip'] svg {
-        width: calc(var(--spacing) * 3);
-        height: calc(var(--spacing) * 3);
-        flex-shrink: 0;
+        & svg {
+            width: calc(var(--spacing) * 3);
+            height: calc(var(--spacing) * 3);
+            flex-shrink: 0;
+        }
     }
 
     [data-slot='resizable-group'][data-direction='vertical']

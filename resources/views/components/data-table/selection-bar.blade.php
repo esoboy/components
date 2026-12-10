@@ -7,7 +7,6 @@
     'clearAction' => null,
 ])
 @php
-    $variantValue = \Esoboy\Ui\Support\ComponentVariant::resolve($variant, 'default', ['default', 'inverted']);
     $showSelectAll = \Esoboy\Ui\Support\UiAttributes::resolveBool($selectAll);
     $resolvedSelectAllAction = is_string($selectAllAction) && trim($selectAllAction) !== '' ? trim($selectAllAction) : null;
     $resolvedClearAction = is_string($clearAction) && trim($clearAction) !== '' ? trim($clearAction) : null;
@@ -19,7 +18,7 @@
 
     $meta = \Esoboy\Ui\Support\UiAttributes::slot(
         slot: 'data-table-selection-bar',
-        variant: $variantValue,
+        variant: $variant,
         defaultVariant: 'default',
         allowedVariants: ['default', 'inverted'],
     );

@@ -1,5 +1,6 @@
 @layer components {
     /* Neutral default variant: status only tints the icon */
+
     [data-slot='alert'] {
         position: relative;
         display: grid;
@@ -15,40 +16,35 @@
         font-size: var(--text-sm);
         line-height: 1.45;
         text-align: start;
-    }
-
-    [data-slot='alert']:has(> [data-slot='alert-action']) {
-        padding-inline-end: 4.5rem;
-    }
-
-    [data-slot='alert']:has(> [data-slot='icon']),
-    [data-slot='alert']:has(> svg) {
-        grid-template-columns: auto 1fr;
-        column-gap: 0.5rem;
-    }
-
-    [data-slot='alert'] > [data-slot='icon'],
-    [data-slot='alert'] > svg {
-        grid-row: span 2;
-        width: calc(var(--spacing) * 4);
-        height: calc(var(--spacing) * 4);
-        transform: translateY(0.125rem);
-        color: var(--status-color, currentColor);
-        flex-shrink: 0;
-    }
-
-    /* Soft tinted variant: status-colored soft surface, border, and text */
-    [data-slot='alert'][data-variant='soft'] {
-        border-color: var(--status-border, var(--border-color-default));
-        background-color: var(--status-soft, var(--background-color-surface-sunken));
-        color: var(--status-text, var(--text-color-default));
-    }
-
-    /* Hollow outline variant: transparent background, status-colored border, text, and icon */
-    [data-slot='alert'][data-variant='outline'] {
-        background-color: transparent;
-        border-color: var(--status-color, var(--border-color-strong));
-        color: var(--status-text, var(--text-color-default));
+        &:has(> [data-slot='alert-action']) {
+            padding-inline-end: 4.5rem;
+        }
+        &:has(> [data-slot='icon']),
+        &:has(> svg) {
+            grid-template-columns: auto 1fr;
+            column-gap: 0.5rem;
+        }
+        & > [data-slot='icon'],
+        & > svg {
+            grid-row: span 2;
+            width: calc(var(--spacing) * 4);
+            height: calc(var(--spacing) * 4);
+            transform: translateY(0.125rem);
+            color: var(--status-color, currentColor);
+            flex-shrink: 0;
+        }
+        /* Soft tinted variant: status-colored soft surface, border, and text */
+        &[data-variant='soft'] {
+            border-color: var(--status-border, var(--border-color-default));
+            background-color: var(--status-soft, var(--background-color-surface-sunken));
+            color: var(--status-text, var(--text-color-default));
+        }
+        /* Hollow outline variant: transparent background, status-colored border, text, and icon */
+        &[data-variant='outline'] {
+            background-color: transparent;
+            border-color: var(--status-color, var(--border-color-strong));
+            color: var(--status-text, var(--text-color-default));
+        }
     }
 
     [data-slot='alert-title'] {

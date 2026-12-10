@@ -7,7 +7,7 @@ import {
     scrollTimeColumn,
     scrollTimeColumns,
 } from '../core/datetime.js'
-import { focusElement, isDisabled } from '../core/dom.js'
+import { createDisabledResolver, focusElement } from '../core/dom.js'
 import { attachStepValidation } from '../core/form.js'
 import { isPickerTriggerKey, uiPopover } from '../core/overlay.js'
 
@@ -19,6 +19,7 @@ export function uiTimePicker({
 } = {}) {
     const initial = typeof value === 'string' ? value : ''
     const popover = uiPopover()
+    const disabledState = createDisabledResolver(disabled)
     let validator = null
     let destroyed = false
 
@@ -40,6 +41,7 @@ export function uiTimePicker({
         panelMounted: false,
 
         init() {
+            disabledState.init(this.$root)
             popover.init.call(this)
             validator = attachStepValidation(this, {
                 required: this.required,
@@ -49,20 +51,26 @@ export function uiTimePicker({
             this.$nextTick(() => {
                 if (!destroyed) this.syncParts(this.value)
             })
-            this.$watch('value', (next) => this.syncParts(next))
+            this.$watch('value', (next) => {
+                if (!destroyed) this.syncParts(next)
+            })
             this.$watch('open', (isOpen) => {
-                if (isOpen) {
-                    this.panelMounted = true
-                    this.syncParts(this.value)
-                    this.$nextTick(() => {
-                        if (!destroyed) this.scrollToSelected(true)
-                    })
-                }
+                if (destroyed || !isOpen) return
+                this.panelMounted = true
+                this.syncParts(this.value)
+                this.$nextTick(() => {
+                    if (!destroyed) this.scrollToSelected(true)
+                })
             })
         },
 
         _isDisabled() {
-            return this.disabled || isDisabled(this.$root)
+            return disabledState.check(this.$root)
+        },
+
+        onTimeColumnClick(unit, event) {
+            const btn = event.target?.closest?.('[data-slot="time-option"]')
+            if (btn) this.pick(unit, Number(btn.dataset.value))
         },
 
         get hasValue() {
@@ -106,10 +114,8 @@ export function uiTimePicker({
             this.syncParts(this.value)
             this.show()
             this._sync(true)
-            this.scrollToSelected(true)
             this.$nextTick(() => {
                 if (destroyed || !this.open) return
-                this.scrollToSelected(true)
                 const list = resolveTimeColumnList(this, 'hour')
                 const active =
                     list?.querySelector(`[data-slot="time-option"][data-value="${this.hour}"]`) ??

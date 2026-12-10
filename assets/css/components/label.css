@@ -8,11 +8,10 @@
         line-height: var(--text-sm--line-height);
         color: var(--text-color-default);
         user-select: none;
-    }
-
-    [data-slot='label'][data-disabled] {
-        opacity: 0.5;
-        pointer-events: none;
+        &[data-disabled] {
+            opacity: 0.5;
+            pointer-events: none;
+        }
     }
 
     [data-slot='label-required'] {

@@ -1,37 +1,40 @@
 import {
-    computeTopLayerPosition,
-    positionAnchoredElement,
-    syncAnchorWidth,
-    trackAnchoredElement,
-} from './anchor.js'
-import { focusElement, isDisabled, isRtl, resolveFocusableTarget, waitAnimations } from './dom.js'
+    focusElement,
+    isDisabled,
+    isEditableTarget,
+    resolveFocusableTarget,
+    syncTriggerAria,
+    waitAnimations,
+} from './dom.js'
 
-export { computeTopLayerPosition }
+let anchorUid = 0
 
-const activeModals = new Set()
-let savedOverflow = ''
-let savedPaddingRight = ''
-
-function lockBodyScroll(panel) {
-    if (!activeModals.size) {
-        const root = document.documentElement
-        savedOverflow = root.style.overflow
-        savedPaddingRight = root.style.paddingRight
-        const scrollbarWidth = window.innerWidth - root.clientWidth
-        if (scrollbarWidth > 0) {
-            const currentPad = Number.parseFloat(getComputedStyle(root).paddingRight) || 0
-            root.style.paddingRight = `${currentPad + scrollbarWidth}px`
-        }
-        root.style.overflow = 'hidden'
+/**
+ * Link a Top-Layer `[popover]` panel to its trigger via native CSS Anchor Positioning
+ * (`anchor-name` + `position-anchor` + `--ui-anchor-offset`).
+ * Zero JS scroll/resize listeners, zero ResizeObservers, zero rAF loops.
+ *
+ * @param {HTMLElement|null|undefined} anchor
+ * @param {HTMLElement|null|undefined} panel
+ */
+export function bindCssAnchor(anchor, panel) {
+    if (!anchor?.isConnected || !panel?.isConnected) return
+    let name = anchor.style.anchorName
+    if (!name || name === 'none') {
+        name = `--ui-anchor-${++anchorUid}`
+        anchor.style.anchorName = name
     }
-    activeModals.add(panel)
-}
-
-function unlockBodyScroll(panel) {
-    if (!activeModals.delete(panel) || activeModals.size) return
-    const root = document.documentElement
-    root.style.overflow = savedOverflow
-    root.style.paddingRight = savedPaddingRight
+    if (panel.style.positionAnchor !== name) {
+        panel.style.positionAnchor = name
+    }
+    const rawOffset = panel.dataset?.offset
+    if (rawOffset !== undefined) {
+        const parsed = Number.parseFloat(rawOffset)
+        const px = `${Number.isFinite(parsed) ? Math.max(0, parsed) : 6}px`
+        if (panel.style.getPropertyValue('--ui-anchor-offset') !== px) {
+            panel.style.setProperty('--ui-anchor-offset', px)
+        }
+    }
 }
 
 // Module-level shared Escape listener for open `popover="manual"` popovers
@@ -80,6 +83,20 @@ function isOutsidePanel(panel, event) {
     )
 }
 
+/**
+ * Find the first matching descendant owned directly by `panel` (not inside a nested `<dialog>`).
+ *
+ * @param {Element} panel
+ * @param {string} selector
+ * @returns {Element|null}
+ */
+function queryOwnDescendant(panel, selector) {
+    for (const candidate of panel.querySelectorAll(selector)) {
+        if (candidate.closest('dialog') === panel) return candidate
+    }
+    return null
+}
+
 export function isPickerTriggerKey(event) {
     if (!['ArrowDown', 'ArrowUp', 'Enter', ' '].includes(event.key)) return false
     const target = event.target
@@ -87,14 +104,18 @@ export function isPickerTriggerKey(event) {
     if (target === current) return true
     if (!current?.hasAttribute?.('data-custom-trigger')) return false
     if (!target || target.closest?.('[data-slot="select-clear"]')) return false
-    if (target.matches?.('input, textarea, select') || target.isContentEditable) return false
+    if (isEditableTarget(target)) return false
     return true
 }
+
+const DIALOG_TITLE_SELECTOR =
+    '[data-slot="dialog-title"], [data-slot="alert-dialog-title"], [data-slot="drawer-title"], [data-slot="sheet-title"]'
+const DIALOG_DESC_SELECTOR =
+    '[data-slot="dialog-description"], [data-slot="alert-dialog-description"], [data-slot="drawer-description"], [data-slot="sheet-description"]'
 
 export function uiDialog({ open = false, modal = true, dismissible = true } = {}) {
     let closeToken = 0
     let returnFocusEl = null
-    let lockedPanel = null
     let backdropPointerDown = false
     let boundPanel = null
     let syncedOpen = false
@@ -105,11 +126,7 @@ export function uiDialog({ open = false, modal = true, dismissible = true } = {}
     const syncDialogAria = (panel) => {
         if (!panel) return
         if (managedLabelledBy || !panel.hasAttribute('aria-labelledby')) {
-            const titleId = panel
-                .querySelector(
-                    '[data-slot="dialog-title"], [data-slot="alert-dialog-title"], [data-slot="drawer-title"], [data-slot="sheet-title"]',
-                )
-                ?.getAttribute('id')
+            const titleId = queryOwnDescendant(panel, DIALOG_TITLE_SELECTOR)?.getAttribute('id')
             if (titleId) {
                 panel.setAttribute('aria-labelledby', titleId)
                 managedLabelledBy = true
@@ -119,11 +136,7 @@ export function uiDialog({ open = false, modal = true, dismissible = true } = {}
             }
         }
         if (managedDescribedBy || !panel.hasAttribute('aria-describedby')) {
-            const descId = panel
-                .querySelector(
-                    '[data-slot="dialog-description"], [data-slot="alert-dialog-description"], [data-slot="drawer-description"], [data-slot="sheet-description"]',
-                )
-                ?.getAttribute('id')
+            const descId = queryOwnDescendant(panel, DIALOG_DESC_SELECTOR)?.getAttribute('id')
             if (descId) {
                 panel.setAttribute('aria-describedby', descId)
                 managedDescribedBy = true
@@ -166,7 +179,7 @@ export function uiDialog({ open = false, modal = true, dismissible = true } = {}
         },
 
         show(trigger = null, event = null) {
-            if (isDisabled(this.$root)) return
+            if (destroyed || isDisabled(this.$root)) return
             returnFocusEl =
                 resolveFocusableTarget(trigger, event?.target ?? null) ?? document.activeElement
             this.open = true
@@ -198,10 +211,7 @@ export function uiDialog({ open = false, modal = true, dismissible = true } = {}
 
         onNativeClose() {
             syncedOpen = false
-            if (lockedPanel) {
-                unlockBodyScroll(lockedPanel)
-                lockedPanel = null
-            }
+            if (destroyed) return
             if (this.open) this.open = false
             this.$dispatch('ui-close')
             if (returnFocusEl?.isConnected) {
@@ -237,10 +247,6 @@ export function uiDialog({ open = false, modal = true, dismissible = true } = {}
                         syncedOpen = false
                         return
                     }
-                    if (this.modal) {
-                        lockedPanel = panel
-                        lockBodyScroll(panel)
-                    }
                 }
                 syncedOpen = true
                 this.$dispatch('ui-open')
@@ -264,12 +270,9 @@ export function uiDialog({ open = false, modal = true, dismissible = true } = {}
         destroy() {
             destroyed = true
             syncedOpen = false
+            returnFocusEl = null
             closeToken++
             ensureBoundPanel(null)
-            if (lockedPanel) {
-                unlockBodyScroll(lockedPanel)
-                lockedPanel = null
-            }
             const panel = this.$refs.panel
             if (panel?.open) {
                 try {
@@ -284,8 +287,6 @@ export function uiPopover({ open = false, hoverDelay = 150, closeDelay = 100 } =
     let closeToken = 0
     let hoverTimer = null
     let showing = false
-    let stopAnchorTracking = () => {}
-    let trackedDirectivePanel = null
     let escapeHandler = null
     let syncedOpen = false
     let destroyed = false
@@ -304,59 +305,10 @@ export function uiPopover({ open = false, hoverDelay = 150, closeDelay = 100 } =
                 panel.hasAttribute('data-anchor')),
         )
 
-    const buildAnchorConfig = (ctx, panel) => {
-        const shouldPosition = hasAnchorConfig(panel)
-        return {
-            getAnchor: () => resolveAnchor(ctx, ctx.$refs.panel),
-            getOptions: (currentPanel) => {
-                const rawOffset = Number.parseFloat(currentPanel.dataset.offset ?? '6')
-                return {
-                    side: currentPanel.dataset.side || 'bottom',
-                    align: currentPanel.dataset.align || 'center',
-                    offset: Number.isFinite(rawOffset) ? Math.max(0, rawOffset) : 6,
-                    rtl: isRtl(currentPanel),
-                }
-            },
-            syncWidth: true,
-            position: shouldPosition,
-            requirePopoverOpen: true,
-        }
-    }
-
-    const stopTracking = () => {
-        stopAnchorTracking()
-        stopAnchorTracking = () => {}
-        if (trackedDirectivePanel) {
-            trackedDirectivePanel._x_ui_anchor_stop?.()
-            trackedDirectivePanel = null
-        }
+    const stopEscape = () => {
         if (escapeHandler) {
             unregisterManualPopoverEscape(escapeHandler)
             escapeHandler = null
-        }
-    }
-
-    const syncTriggerAria = (ctx, isOpen) => {
-        const trigger = ctx.$refs?.trigger
-        if (!trigger || trigger.tagName !== 'DIV' || trigger.hasAttribute('role')) return
-        const target = resolveFocusableTarget(trigger)
-        if (!target || target === trigger) return
-
-        if (trigger.hasAttribute('data-aria-expanded-proxy')) {
-            target.setAttribute('aria-expanded', String(Boolean(isOpen)))
-        }
-        const haspopup = trigger.getAttribute('data-aria-haspopup-proxy')
-        if (haspopup && !target.hasAttribute('aria-haspopup')) {
-            target.setAttribute('aria-haspopup', haspopup)
-        }
-        const describedBy = trigger.getAttribute('data-aria-describedby-proxy')
-        if (describedBy) {
-            const existing = (target.getAttribute('aria-describedby') ?? '')
-                .split(/\s+/)
-                .filter(Boolean)
-            if (!existing.includes(describedBy)) {
-                target.setAttribute('aria-describedby', [...existing, describedBy].join(' '))
-            }
         }
     }
 
@@ -366,9 +318,10 @@ export function uiPopover({ open = false, hoverDelay = 150, closeDelay = 100 } =
         init() {
             this.$nextTick(() => {
                 if (destroyed) return
-                syncTriggerAria(this, this.open)
+                syncTriggerAria(this.$refs?.trigger, this.open)
                 this.$watch('open', (value) => {
-                    syncTriggerAria(this, Boolean(value))
+                    if (destroyed) return
+                    syncTriggerAria(this.$refs?.trigger, Boolean(value))
                     this._sync(Boolean(value))
                 })
                 if (this.open) this._sync(true)
@@ -400,14 +353,8 @@ export function uiPopover({ open = false, hoverDelay = 150, closeDelay = 100 } =
         reposition() {
             if (destroyed || !this.open) return
             const panel = this.$refs.panel
-            if (!panel?.isConnected) return
-            if (typeof panel._x_ui_anchor_sync === 'function') {
-                panel._x_ui_anchor_sync()
-                return
-            }
-            if (hasAnchorConfig(panel)) {
-                positionAnchoredElement(panel, buildAnchorConfig(this, panel))
-            }
+            if (!panel?.isConnected || !hasAnchorConfig(panel)) return
+            bindCssAnchor(resolveAnchor(this, panel), panel)
         },
 
         scheduleOpen(delay = hoverDelay) {
@@ -425,7 +372,7 @@ export function uiPopover({ open = false, hoverDelay = 150, closeDelay = 100 } =
         },
 
         onToggle(event) {
-            if (event.target !== this.$refs.panel) return
+            if (destroyed || event.target !== this.$refs.panel) return
             if (event.newState === 'open' && this.$refs.panel.hasAttribute('data-closed')) return
             this.open = event.newState === 'open'
         },
@@ -445,8 +392,8 @@ export function uiPopover({ open = false, hoverDelay = 150, closeDelay = 100 } =
                 }
                 closeToken++
                 const anchor = resolveAnchor(this, panel)
-                if (anchor) {
-                    syncAnchorWidth(anchor, panel)
+                if (anchor && hasAnchorConfig(panel)) {
+                    bindCssAnchor(anchor, panel)
                 }
                 panel.removeAttribute('data-closed')
                 panel.setAttribute('data-open', '')
@@ -456,23 +403,12 @@ export function uiPopover({ open = false, hoverDelay = 150, closeDelay = 100 } =
                         panel.showPopover()
                     } catch {
                         panel.removeAttribute('data-open')
-                        stopTracking()
+                        stopEscape()
                         syncedOpen = false
                         return
                     } finally {
                         showing = false
                     }
-                }
-                if (typeof panel._x_ui_anchor_sync === 'function') {
-                    trackedDirectivePanel = panel
-                    panel._x_ui_anchor_sync()
-                } else if (anchor) {
-                    const config = buildAnchorConfig(this, panel)
-                    if (config.position) {
-                        positionAnchoredElement(panel, config)
-                    }
-                    stopAnchorTracking()
-                    stopAnchorTracking = trackAnchoredElement(panel, config)
                 }
                 if (panel.getAttribute('popover') === 'manual' && !escapeHandler) {
                     escapeHandler = () => {
@@ -484,7 +420,7 @@ export function uiPopover({ open = false, hoverDelay = 150, closeDelay = 100 } =
                 this.$dispatch('ui-open')
             } else if (panel.matches(':popover-open')) {
                 syncedOpen = false
-                stopTracking()
+                stopEscape()
                 const token = ++closeToken
                 panel.removeAttribute('data-open')
                 panel.setAttribute('data-closed', '')
@@ -498,13 +434,13 @@ export function uiPopover({ open = false, hoverDelay = 150, closeDelay = 100 } =
                 this.$dispatch('ui-close')
             } else if (panel.hasAttribute('data-open') || panel.hasAttribute('data-closed')) {
                 syncedOpen = false
-                stopTracking()
+                stopEscape()
                 panel.removeAttribute('data-open')
                 panel.removeAttribute('data-closed')
                 this.$dispatch('ui-close')
             } else {
                 syncedOpen = false
-                stopTracking()
+                stopEscape()
             }
         },
 
@@ -513,7 +449,7 @@ export function uiPopover({ open = false, hoverDelay = 150, closeDelay = 100 } =
             syncedOpen = false
             closeToken++
             clearTimeout(hoverTimer)
-            stopTracking()
+            stopEscape()
             const panel = this.$refs.panel
             if (panel?.matches(':popover-open')) {
                 try {

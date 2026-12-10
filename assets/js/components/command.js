@@ -15,7 +15,8 @@ const ITEM_SELECTOR = '[data-slot="command-item"]'
 
 export function uiCommand({ remote = false, debounce = 200 } = {}) {
     let emitter = null
-    let cleanupObserver = () => {}
+    let cleanupObserver = null
+    let cleanups = []
     let destroyed = false
 
     const highlight = createHighlightMethods({
@@ -38,13 +39,46 @@ export function uiCommand({ remote = false, debounce = 200 } = {}) {
                 debounce,
             )
 
-            this.$nextTick(() => {
-                if (destroyed) return
-                this.filter()
+            const startObserver = () => {
+                if (destroyed || cleanupObserver) return
                 const listEl = this.$refs.list ?? this.$root
                 cleanupObserver = observeListMutations(listEl, () => {
                     if (!destroyed) this.filter()
                 })
+            }
+
+            const stopObserver = () => {
+                cleanupObserver?.()
+                cleanupObserver = null
+            }
+
+            this.$nextTick(() => {
+                if (destroyed) return
+                const dialog = this.$root?.closest?.('dialog') ?? null
+                if (dialog) {
+                    const activate = () => {
+                        if (destroyed || !dialog.open) return
+                        this.filter()
+                        startObserver()
+                    }
+                    const dialogRoot = dialog.closest?.('[data-slot="dialog"]')
+                    const onFocusIn = () => activate()
+                    const onDialogClose = () => stopObserver()
+                    this.$root.addEventListener('focusin', onFocusIn)
+                    dialog.addEventListener('close', onDialogClose)
+                    cleanups.push(() => {
+                        this.$root?.removeEventListener('focusin', onFocusIn)
+                        dialog.removeEventListener('close', onDialogClose)
+                    })
+                    if (dialogRoot) {
+                        dialogRoot.addEventListener('ui-open', activate)
+                        cleanups.push(() => dialogRoot.removeEventListener('ui-open', activate))
+                    }
+                    if (dialog.open) activate()
+                } else {
+                    this.filter()
+                    startObserver()
+                }
 
                 this.$watch('query', (term) => {
                     if (this.remote) {
@@ -170,7 +204,10 @@ export function uiCommand({ remote = false, debounce = 200 } = {}) {
         destroy() {
             destroyed = true
             emitter?.cancel()
-            cleanupObserver()
+            cleanupObserver?.()
+            cleanupObserver = null
+            for (const fn of cleanups) fn()
+            cleanups = []
         },
     }
 }

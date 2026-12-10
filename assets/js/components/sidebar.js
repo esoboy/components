@@ -1,25 +1,13 @@
+import { hasOpenTopLayer, isEditableTarget } from '../core/dom.js'
 import { isComposingEvent } from '../core/search.js'
 
-function isEditableShortcutTarget(event) {
-    const path = typeof event.composedPath === 'function' ? event.composedPath() : [event.target]
-    for (const node of path) {
-        if (!(node instanceof HTMLElement)) continue
-        const tag = node.tagName
-        if (
-            node.isContentEditable ||
-            tag === 'INPUT' ||
-            tag === 'TEXTAREA' ||
-            tag === 'SELECT' ||
-            tag === 'ESOBOY-EDITOR' ||
-            node.dataset?.slot === 'editor'
-        ) {
-            return true
-        }
-    }
-    return false
-}
+const MOBILE_BREAKPOINT_PX = 767
+const MOBILE_MEDIA_QUERY = `(max-width: ${MOBILE_BREAKPOINT_PX}px)`
 
-const MOBILE_MEDIA_QUERY = '(max-width: 767px)'
+function isEditableShortcutEvent(event) {
+    const path = typeof event.composedPath === 'function' ? event.composedPath() : [event.target]
+    return path.some((node) => isEditableTarget(node))
+}
 
 function matchMobileViewport() {
     return typeof window !== 'undefined' && typeof window.matchMedia === 'function'
@@ -37,7 +25,6 @@ export function uiSidebar(config = {}) {
         _onKeydown: null,
         _mediaQuery: null,
         _onMediaChange: null,
-
         _keydownBound: false,
 
         _syncKeydownBinding() {
@@ -56,12 +43,7 @@ export function uiSidebar(config = {}) {
                 if (event.defaultPrevented || isComposingEvent(event)) return
 
                 if (event.key === 'Escape' && this.mobileOpen) {
-                    if (
-                        typeof document !== 'undefined' &&
-                        document.querySelector('dialog[open], [popover]:popover-open')
-                    ) {
-                        return
-                    }
+                    if (hasOpenTopLayer()) return
                     event.preventDefault()
                     this.closeMobile()
                     return
@@ -74,7 +56,7 @@ export function uiSidebar(config = {}) {
                     !event.altKey &&
                     event.key.toLowerCase() === 'b'
                 ) {
-                    if (isEditableShortcutTarget(event)) return
+                    if (isEditableShortcutEvent(event)) return
                     event.preventDefault()
                     this.toggle()
                 }

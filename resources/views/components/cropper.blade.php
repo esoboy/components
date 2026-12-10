@@ -17,6 +17,9 @@
     'allowUpload' => true,
     'showToolbar' => true,
 ])
+@assets
+    <script type="module" src="{{ \Esoboy\Ui\Support\UiAssets::url('chunks/cropper.js') }}" data-navigate-once></script>
+@endassets
 @php
     $resolvedShape = $shape === 'circle' ? 'circle' : 'rect';
     if (is_string($aspectRatio) && preg_match('/^\s*(\d+(?:\.\d+)?)\s*[\/:]\s*(\d+(?:\.\d+)?)\s*$/', $aspectRatio, $matches) === 1) {
@@ -26,16 +29,22 @@
         $resolvedRatio = max(0.0, (float) $aspectRatio);
     }
 
+    $isConstrain = \Esoboy\Ui\Support\UiAttributes::resolveBool($constrain);
+    $isShowGrid = \Esoboy\Ui\Support\UiAttributes::resolveBool($showGrid);
+    $isAllowUpload = \Esoboy\Ui\Support\UiAttributes::resolveBool($allowUpload);
+    $isShowToolbar = \Esoboy\Ui\Support\UiAttributes::resolveBool($showToolbar);
+    $hasActions = isset($actions) && \Esoboy\Ui\Support\UiAttributes::hasSlotContent($actions);
+
     $split = \Esoboy\Ui\Support\UiAttributes::splitControl(
         attributes: $attributes,
         slot: 'cropper',
         size: 'md',
         extra: [
             'data-shape' => $resolvedShape,
+            'data-src' => (string) $src !== '' ? (string) $src : null,
+            'data-aspect-ratio' => (string) $resolvedRatio,
         ],
     );
-    $isDisabled = $split['disabled'];
-    $isRequired = $split['required'];
     $config = \Illuminate\Support\Js::from([
         'src' => (string) $src,
         'aspectRatio' => $resolvedRatio,
@@ -49,28 +58,30 @@
         'backgroundColor' => is_string($backgroundColor) && trim($backgroundColor) !== '' ? trim($backgroundColor) : null,
         'minCropSize' => (int) $minCropSize,
         'maxScale' => (float) $maxScale,
-        'constrain' => (bool) $constrain,
-        'showGrid' => (bool) $showGrid,
-        'disabled' => $isDisabled,
-        'required' => $isRequired,
+        'constrain' => $isConstrain,
+        'showGrid' => $isShowGrid,
+        'disabled' => $split->disabled,
+        'required' => $split->required,
     ]);
     $stageAriaAttrs = \Esoboy\Ui\Support\UiAttributes::bag(
-        $split['ariaLabelledBy']
-            ? ['aria-labelledby' => $split['ariaLabelledBy']]
-            : ['aria-label' => $split['ariaLabel'] ?? __('ui::ui.crop')],
+        $split->ariaLabelledBy
+            ? ['aria-labelledby' => $split->ariaLabelledBy]
+            : ['aria-label' => $split->ariaLabel ?? __('ui::ui.crop')],
     );
-    $cropBoxAttrs = \Esoboy\Ui\Support\UiAttributes::bag([
-        'id' => $split['id'] ?: null,
-        'aria-describedby' => $split['describedBy'] ?: null,
-        'aria-invalid' => $split['invalid'] ? 'true' : null,
+    $cropBoxAttrs = $split->controlBag([
+        'aria-label' => __('ui::ui.crop'),
+        'aria-labelledby' => null,
+        'aria-disabled' => null,
+        'aria-required' => null,
+        'data-disabled' => null,
     ]);
-    $fileInputDisabledAttrs = \Esoboy\Ui\Support\UiAttributes::bag(['disabled' => $isDisabled]);
+    $fileInputDisabledAttrs = \Esoboy\Ui\Support\UiAttributes::bag(['disabled' => $split->disabled]);
 @endphp
 <div
     x-data="uiCropper({{ $config }})"
     x-bind:data-interacting="interacting ? '' : null"
     x-bind:data-empty="empty ? '' : null"
-    {{ $attributes->except($split['rootExcept'])->merge($split['root']) }}
+    {{ $split->rootBag($attributes) }}
 >
     <div
         x-ref="stage"
@@ -90,12 +101,11 @@
             x-show="loaded"
             x-cloak
             x-bind:style="cropBoxStyle"
-            tabindex="{{ $isDisabled ? '-1' : '0' }}"
+            tabindex="{{ $split->disabled ? '-1' : '0' }}"
             role="region"
-            aria-label="{{ __('ui::ui.crop') }}"
             x-on:keydown="onKeydown($event)"
         >
-            <?php if ($showGrid): ?>
+            <?php if ($isShowGrid): ?>
                 <div data-slot="cropper-grid" aria-hidden="true"></div>
             <?php endif; ?>
             <span data-slot="cropper-handle" data-handle="nw" aria-hidden="true"></span>
@@ -113,8 +123,8 @@
             <span x-show="!error && !loading">{{ __('ui::ui.crop_empty') }}</span>
             <span x-show="loading">{{ __('ui::ui.loading') }}</span>
             <span x-show="error">{{ __('ui::ui.crop_load_error') }}</span>
-            <?php if ($allowUpload): ?>
-                <x-ui::button variant="outline" size="xs" x-show="!loading" x-on:click.stop="openFilePicker()" :disabled="$isDisabled">
+            <?php if ($isAllowUpload): ?>
+                <x-ui::button variant="outline" size="xs" x-show="!loading" x-on:click.stop="openFilePicker()" :disabled="$split->disabled">
                     <x-ui::icon name="upload" size="xs" />
                     {{ __('ui::ui.upload_image') }}
                 </x-ui::button>
@@ -122,7 +132,7 @@
         </div>
     </div>
 
-    <?php if ($allowUpload): ?>
+    <?php if ($isAllowUpload): ?>
         <input
             x-ref="fileInput"
             data-slot="sr-only"
@@ -134,10 +144,10 @@
         />
     <?php endif; ?>
 
-    <?php if ($showToolbar || isset($actions)): ?>
+    <?php if ($isShowToolbar || $hasActions): ?>
         <div data-slot="cropper-toolbar">
-            <?php if ($showToolbar): ?>
-                <?php if ($allowUpload): ?>
+            <?php if ($isShowToolbar): ?>
+                <?php if ($isAllowUpload): ?>
                     <div data-slot="cropper-controls">
                         <x-ui::button variant="outline" size="xs" x-on:click="openFilePicker()" x-bind:disabled="_isDisabled()">
                             <x-ui::icon name="upload" size="xs" />
@@ -169,7 +179,7 @@
                     </x-ui::button>
                 </div>
             <?php endif; ?>
-            <?php if (isset($actions)): ?>
+            <?php if ($hasActions): ?>
                 <div data-slot="cropper-actions">{{ $actions }}</div>
             <?php endif; ?>
         </div>

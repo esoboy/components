@@ -1,11 +1,11 @@
-@blaze
+@blaze(fold: true, unsafe: ['attributes'])
 @props([
     'side' => 'left',
     'variant' => 'sidebar',
     'collapsible' => null,
 ])
 @php
-    $resolvedSide = $side === 'right' ? 'right' : 'left';
+    $resolvedSide = \Esoboy\Ui\Support\UiAttributes::enum($side, ['left', 'right'], 'left');
     $resolvedVariant = \Esoboy\Ui\Support\ComponentVariant::resolve($variant, 'sidebar', ['sidebar', 'floating', 'inset']);
     $resolvedCollapsible = is_string($collapsible) && in_array($collapsible, ['offcanvas', 'icon', 'none'], true)
         ? $collapsible
@@ -13,9 +13,14 @@
     $collapsibleExpr = $resolvedCollapsible !== null
         ? \Illuminate\Support\Js::from($resolvedCollapsible)
         : 'collapsible';
+    $wireKey = $attributes->get('wire:key');
+    $backdropAttrs = \Esoboy\Ui\Support\UiAttributes::bag([
+        'wire:key' => is_string($wireKey) && $wireKey !== '' ? $wireKey.'-backdrop' : null,
+    ]);
 @endphp
 <div
     data-slot="sidebar-backdrop"
+    {{ $backdropAttrs }}
     x-show="sidebarMobileOpen"
     x-bind:data-mobile-open="sidebarMobileOpen ? '' : null"
     x-cloak

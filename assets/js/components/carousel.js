@@ -1,4 +1,4 @@
-import { observeElementResize } from '../core/dom.js'
+import { isEditableTarget, observeElementResize } from '../core/dom.js'
 import { observeListMutations } from '../core/search.js'
 
 export function uiCarousel(config = {}) {
@@ -52,7 +52,10 @@ export function uiCarousel(config = {}) {
         destroy() {
             destroyed = true
             this.stopAutoplay()
-            if (this._scrollFrame) cancelAnimationFrame(this._scrollFrame)
+            if (this._scrollFrame) {
+                cancelAnimationFrame(this._scrollFrame)
+                this._scrollFrame = null
+            }
             cleanupResize()
             cleanupMutation()
             if (typeof document !== 'undefined' && onVisibilityChange) {
@@ -116,6 +119,7 @@ export function uiCarousel(config = {}) {
         onScroll() {
             if (this._scrollFrame) cancelAnimationFrame(this._scrollFrame)
             this._scrollFrame = requestAnimationFrame(() => {
+                this._scrollFrame = null
                 if (!destroyed) this.sync()
             })
         },
@@ -157,14 +161,7 @@ export function uiCarousel(config = {}) {
         },
 
         onKeydown(event) {
-            const target = event.target
-            if (
-                target instanceof HTMLElement &&
-                (target.isContentEditable ||
-                    ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))
-            ) {
-                return
-            }
+            if (isEditableTarget(event.target)) return
             const prevKey = this.orientation === 'vertical' ? 'ArrowUp' : 'ArrowLeft'
             const nextKey = this.orientation === 'vertical' ? 'ArrowDown' : 'ArrowRight'
             if (event.key === prevKey) {

@@ -11,26 +11,22 @@
         font-weight: 500;
         text-decoration: none;
         vertical-align: baseline;
-    }
-
-    [data-slot='marker'][data-variant='outline'] {
-        background-color: transparent;
-        border: 1px solid var(--border-color-strong);
-    }
-
-    [data-slot='marker'][data-variant='secondary'] {
-        background-color: var(--background-color-surface-sunken);
-        color: var(--text-color-secondary);
-    }
-
-    [data-slot='marker'][data-status] {
-        background-color: var(--status-soft);
-        color: var(--status-text);
-    }
-
-    [data-slot='marker'][data-status][data-variant='outline'] {
-        background-color: transparent;
-        border-color: var(--status-border);
+        &[data-variant='outline'] {
+            background-color: transparent;
+            border: 1px solid var(--border-color-strong);
+        }
+        &[data-variant='secondary'] {
+            background-color: var(--background-color-surface-sunken);
+            color: var(--text-color-secondary);
+        }
+        &[data-status] {
+            background-color: var(--status-soft);
+            color: var(--status-text);
+        }
+        &[data-status][data-variant='outline'] {
+            background-color: transparent;
+            border-color: var(--status-border);
+        }
     }
 
     a[data-slot='marker'] {

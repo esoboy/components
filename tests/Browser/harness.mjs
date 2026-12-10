@@ -44,6 +44,18 @@ export async function createBrowserHarness() {
             res.end(readFileSync(editorCssPath, 'utf8'))
             return
         }
+        if (
+            (url.pathname.startsWith('/editor/') || url.pathname.startsWith('/chunks/')) &&
+            url.pathname.endsWith('.js') &&
+            !url.pathname.includes('..')
+        ) {
+            const chunkPath = resolve(root, 'dist', url.pathname.slice(1))
+            if (existsSync(chunkPath)) {
+                res.writeHead(200, { 'content-type': 'application/javascript; charset=utf-8' })
+                res.end(readFileSync(chunkPath, 'utf8'))
+                return
+            }
+        }
         if (url.pathname.endsWith('.png')) {
             res.writeHead(200, { 'content-type': 'image/png' })
             res.end(FIXTURE_PNG)
@@ -92,14 +104,22 @@ export async function createBrowserHarness() {
             const editorTags = loadEditor
                 ? `
     <link rel="stylesheet" href="/editor.css" />
-    <script src="/editor.js" defer></script>`
+    <script type="module" src="/editor.js"></script>`
                 : ''
+            const lazyChunkTags = [
+                ['uiCropper', '/chunks/cropper.js'],
+                ['uiSignature', '/chunks/signature.js'],
+                ['uiTour', '/chunks/tour.js'],
+            ]
+                .filter(([name]) => body.includes(name))
+                .map(([, src]) => `\n    <script type="module" src="${src}"></script>`)
+                .join('')
             currentHtml = `<!doctype html>
 <html lang="${lang}" class="${htmlClass}">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <link rel="stylesheet" href="/styles.css" />${editorTags}
+    <link rel="stylesheet" href="/styles.css" />${editorTags}${lazyChunkTags}
     <script type="module" src="/ui.js"></script>
     <script type="module">
         import '/livewire.esm.js'

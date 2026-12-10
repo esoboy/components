@@ -29,7 +29,7 @@
     }
     $config = \Illuminate\Support\Js::from([
         'value' => $value,
-        'multiple' => (bool) $multiple,
+        'multiple' => \Esoboy\Ui\Support\UiAttributes::resolveBool($multiple),
         'orientation' => $orientation,
         'disabled' => $isDisabled,
         'required' => $isRequired,

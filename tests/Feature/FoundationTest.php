@@ -210,14 +210,14 @@ it('loads official Lucide icons and supports ranked search for IconSelect', func
         ->and($results[0])->toBe('check');
 });
 
-it('keeps cn and en translation catalogs in parity', function (): void {
-    $cn = require dirname(__DIR__, 2).'/lang/cn/ui.php';
+it('keeps zh_CN and en translation catalogs in parity', function (): void {
+    $zh = require dirname(__DIR__, 2).'/lang/zh_CN/ui.php';
     $en = require dirname(__DIR__, 2).'/lang/en/ui.php';
 
-    expect(array_keys($cn))->toBe(array_keys($en))
-        ->and(array_keys($cn['empty']))->toBe(array_keys($en['empty']))
+    expect(array_keys($zh))->toBe(array_keys($en))
+        ->and(array_keys($zh['empty']))->toBe(array_keys($en['empty']))
         ->and(__('ui::ui.close', locale: 'en'))->toBe('Close')
-        ->and(__('ui::ui.close', locale: 'cn'))->toBe('关闭');
+        ->and(__('ui::ui.close', locale: 'zh_CN'))->toBe('关闭');
 });
 
 it('leaves unnamed FieldContext IDs null and strips dangling aria-describedby tokens', function (): void {

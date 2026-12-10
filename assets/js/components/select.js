@@ -60,6 +60,11 @@ export function uiSelect({
             })
         },
 
+        comboboxPlaceholder(placeholder) {
+            if (this.selectedValues().length === 0) return placeholder
+            return this.multiple ? '' : this.summary(placeholder)
+        },
+
         _syncChipsObserver() {
             if (destroyed || !this.multiple || !this.$refs.chips) {
                 cleanupChipsResize?.()
@@ -69,7 +74,7 @@ export function uiSelect({
             const needsObserver = this.selectedValues().length > 1
             if (needsObserver && !cleanupChipsResize) {
                 cleanupChipsResize = observeElementResize(this.$refs.chips, () => {
-                    if (destroyed) return
+                    if (destroyed || !this.$refs.chips) return
                     const width = Math.round(this.$refs.chips.clientWidth)
                     if (width === lastChipsWidth) return
                     lastChipsWidth = width
@@ -285,9 +290,6 @@ export function uiSelect({
             this._sync(true)
             this.$nextTick(() => {
                 if (destroyed || !this.open) return
-                this.syncLabels()
-                this.filterOptions()
-                this.syncHighlight({ preferSelected: !this.query.trim() })
                 if (this.searchable && this.$refs.search) {
                     focusElement(this.$refs.search)
                 } else {

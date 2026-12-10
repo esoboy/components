@@ -289,11 +289,11 @@ test('uiFileUpload returns false and stops immediate propagation when all files 
     assert.equal(stopped, true)
 })
 
-test('editor schema does not filter URLs or inject iframe sandbox, and resolveContentFormat strictly enforces html|markdown', async () => {
+test('editor schema blocks dangerous XSS protocols while preserving relative/media URLs and strictly enforces html|markdown', async () => {
     const bundle = await esbuild({
         stdin: {
             contents: `
-                export { frameAttributes, normalizeMediaURL } from './src/schema.ts'
+                export { frameAttributes, isSafeLinkURL, normalizeMediaURL } from './src/schema.ts'
                 export { resolveContentFormat } from './src/content.ts'
             `,
             resolveDir: resolve(root, 'editor'),
@@ -313,6 +313,15 @@ test('editor schema does not filter URLs or inject iframe sandbox, and resolveCo
     assert.equal(mod.normalizeMediaURL('/assets/logo.png', t), '/assets/logo.png')
     assert.equal(mod.normalizeMediaURL('data:image/png;base64,abc', t), 'data:image/png;base64,abc')
     assert.throws(() => mod.normalizeMediaURL('   ', t), /missingFileUrl/)
+    assert.throws(() => mod.normalizeMediaURL('javascript:alert(1)', t))
+    assert.throws(() => mod.normalizeMediaURL('vbscript:msgbox(1)', t))
+    assert.throws(() => mod.normalizeMediaURL('data:text/html,<script>alert(1)</script>', t))
+
+    assert.equal(mod.isSafeLinkURL('/docs/getting-started'), true)
+    assert.equal(mod.isSafeLinkURL('https://example.com'), true)
+    assert.equal(mod.isSafeLinkURL('mailto:hi@example.com'), true)
+    assert.equal(mod.isSafeLinkURL('javascript:alert(1)'), false)
+    assert.equal(mod.isSafeLinkURL('data:text/html,<svg onload=alert(1)>'), false)
 
     const relativeFrame = mod.frameAttributes({ src: '/embed/demo' })
     assert.equal(relativeFrame?.src, '/embed/demo')
@@ -322,6 +331,8 @@ test('editor schema does not filter URLs or inject iframe sandbox, and resolveCo
     const ytFrame = mod.frameAttributes({ src: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ' })
     assert.equal(ytFrame?.src, 'https://www.youtube.com/embed/dQw4w9WgXcQ')
     assert.equal('sandbox' in ytFrame, false)
+    assert.equal(mod.frameAttributes({ src: 'javascript:alert(1)' }), null)
+    assert.equal(mod.frameAttributes({ src: 'data:text/html,<script>alert(1)</script>' }), null)
 
     assert.equal(mod.resolveContentFormat('html', 'input-type'), 'html')
     assert.equal(mod.resolveContentFormat('markdown', 'input-type'), 'markdown')

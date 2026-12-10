@@ -41,11 +41,10 @@
         transition:
             border-color var(--transition-duration-fast) var(--ease-ui),
             box-shadow var(--transition-duration-fast) var(--ease-ui);
-    }
-
-    [data-slot='color-picker-native']:focus-visible {
-        border-color: var(--color-focus);
-        box-shadow: 0 0 0 3px var(--ring-color-focus);
+        &:focus-visible {
+            border-color: var(--color-focus);
+            box-shadow: 0 0 0 3px var(--ring-color-focus);
+        }
     }
 
     [data-slot='color-picker-presets'] {
@@ -62,13 +61,11 @@
         cursor: pointer;
         outline: none;
         transition: transform var(--transition-duration-fast) var(--ease-ui);
-    }
-
-    [data-slot='color-picker-preset']:hover {
-        transform: scale(1.06);
-    }
-
-    [data-slot='color-picker-preset']:focus-visible {
-        box-shadow: 0 0 0 3px var(--ring-color-focus);
+        &:hover {
+            transform: scale(1.06);
+        }
+        &:focus-visible {
+            box-shadow: 0 0 0 3px var(--ring-color-focus);
+        }
     }
 }

@@ -22,7 +22,7 @@
     $hasLanguage = is_string($language) && trim($language) !== '';
     $hasActions = isset($actions) && \Esoboy\Ui\Support\UiAttributes::hasSlotContent($actions);
     $hasHeader = $hasTitle || $hasLanguage || $hasActions;
-    $showNumbers = (bool) $lineNumbers;
+    $showNumbers = \Esoboy\Ui\Support\UiAttributes::resolveBool($lineNumbers);
     $numberedHtml = $showNumbers
         ? implode("\n", array_map(
             static fn (string $line): string => '<span data-slot="code-block-line">'.e($line).'</span>',

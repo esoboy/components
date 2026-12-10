@@ -9,6 +9,7 @@ use Endroid\QrCode\ErrorCorrectionLevel;
 use Endroid\QrCode\QrCode as EndroidQrCode;
 use Endroid\QrCode\RoundBlockSizeMode;
 use Endroid\QrCode\Writer\BinaryWriter;
+use RuntimeException;
 
 final class QrCode
 {
@@ -53,12 +54,14 @@ final class QrCode
     }
 
     /**
-     * Encode UTF-8 string into a square boolean QR module matrix using endroid/qr-code.
+     * Encode UTF-8 string into a square boolean QR module matrix using optional `endroid/qr-code`.
      *
      * @return list<list<bool>>
      */
     public static function encode(string $text, string $level = 'M'): array
     {
+        self::ensureDependencyInstalled();
+
         $qrCode = new EndroidQrCode(
             data: $text,
             encoding: new Encoding('UTF-8'),
@@ -81,6 +84,15 @@ final class QrCode
         }
 
         return $rows;
+    }
+
+    public static function ensureDependencyInstalled(): void
+    {
+        if (! class_exists(EndroidQrCode::class) || ! class_exists(BinaryWriter::class)) {
+            throw new RuntimeException(
+                'The <x-ui::qr-code> component requires [endroid/qr-code]. Install it via: composer require endroid/qr-code',
+            );
+        }
     }
 
     private static function resolveErrorCorrectionLevel(string $level): ErrorCorrectionLevel

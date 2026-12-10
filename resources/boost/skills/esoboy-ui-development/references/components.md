@@ -711,9 +711,10 @@ return redirect()->route('settings');
 {{-- Editor（独立 Tiptap Web Component；必须显式声明 input-type 与 output-type：html | markdown） --}}
 <x-ui::editor wire:model="content" input-type="html" output-type="html" toolbar-preset="full" />
 
-{{-- RichText（必须显式声明 input-type：html | markdown；组件不做 HTML 清洗，宿主负责安全净化） --}}
+{{-- RichText（必须显式声明 input-type：html | markdown；markdown 默认剥离原生 HTML 并禁用不安全链接，受信任混合 Markdown 可显式加 allow-html） --}}
 <x-ui::rich-text :value="$post->html" input-type="html" size="md" />
 <x-ui::rich-text :value="$post->markdown" input-type="markdown" size="md" />
+<x-ui::rich-text :value="$editorMarkdown" input-type="markdown" allow-html size="md" />
 <x-ui::rich-text input-type="markdown" size="sm">
     ## 更新日志
 

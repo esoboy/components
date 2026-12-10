@@ -1,4 +1,4 @@
-import { isDisabled } from '../core/dom.js'
+import { createDisabledResolver } from '../core/dom.js'
 import { attachStepValidation } from '../core/form.js'
 import { isPickerTriggerKey, uiPopover } from '../core/overlay.js'
 
@@ -16,6 +16,7 @@ function toSafeHex(value) {
 export function uiColorPicker({ value = '#000000', disabled = false, required = false } = {}) {
     const initial = typeof value === 'string' ? value : ''
     const popover = uiPopover()
+    const disabledState = createDisabledResolver(disabled)
     let validator = null
 
     return {
@@ -25,6 +26,7 @@ export function uiColorPicker({ value = '#000000', disabled = false, required = 
         required: Boolean(required),
 
         init() {
+            disabledState.init(this.$root)
             popover.init.call(this)
             validator = attachStepValidation(this, {
                 required: this.required,
@@ -38,19 +40,19 @@ export function uiColorPicker({ value = '#000000', disabled = false, required = 
         },
 
         pick(color) {
-            if (this.disabled || isDisabled(this.$root)) return
+            if (disabledState.check(this.$root)) return
             this.value = String(color ?? '')
             this.$dispatch('change', { value: this.value })
         },
 
         onTextChange() {
-            if (this.disabled || isDisabled(this.$root)) return
+            if (disabledState.check(this.$root)) return
             this.value = String(this.value ?? '').trim()
             this.$dispatch('change', { value: this.value })
         },
 
         clear() {
-            if (this.disabled || isDisabled(this.$root)) return
+            if (disabledState.check(this.$root)) return
             this.value = ''
             this.$dispatch('change', { value: this.value })
         },
@@ -58,7 +60,7 @@ export function uiColorPicker({ value = '#000000', disabled = false, required = 
         onTriggerKeydown(event) {
             if (isPickerTriggerKey(event)) {
                 event.preventDefault()
-                if (!this.disabled && !isDisabled(this.$root)) this.toggle()
+                if (!disabledState.check(this.$root)) this.toggle()
             }
         },
 
@@ -79,7 +81,15 @@ export function uiRating({
 } = {}) {
     const initial = Number(value) || 0
     const maxVal = Math.max(1, Number(max) || 5)
+    const disabledState = createDisabledResolver(disabled)
+    let hadInitialReadonly = false
     let validator = null
+
+    const isLocked = (root, fallbackReadonly) => {
+        if (disabledState.check(root)) return true
+        if (root?.hasAttribute?.('data-readonly')) return true
+        return Boolean(fallbackReadonly) && !hadInitialReadonly
+    }
 
     return {
         value: initial,
@@ -91,6 +101,8 @@ export function uiRating({
         required: Boolean(required),
 
         init() {
+            disabledState.init(this.$root)
+            hadInitialReadonly = Boolean(this.$root?.hasAttribute?.('data-readonly'))
             validator = attachStepValidation(this, {
                 required: this.required,
                 isEmpty: () => !(Number(this.value) > 0),
@@ -103,7 +115,7 @@ export function uiRating({
         },
 
         setValue(star) {
-            if (this.disabled || this.readonly || isDisabled(this.$root)) return
+            if (isLocked(this.$root, this.readonly)) return
             const minVal = this.clearable ? 0 : 1
             const next = Math.min(this.max, Math.max(minVal, Number(star) || 0))
             if (Number(this.value) === next) return
@@ -112,13 +124,13 @@ export function uiRating({
         },
 
         select(star) {
-            if (this.disabled || this.readonly || isDisabled(this.$root)) return
+            if (isLocked(this.$root, this.readonly)) return
             this.value = this.clearable && Number(this.value) === star ? 0 : star
             this.$dispatch('change', { value: this.value })
         },
 
         onKeydown(event) {
-            if (this.disabled || this.readonly || isDisabled(this.$root)) return
+            if (isLocked(this.$root, this.readonly)) return
             const current = Number(this.value) || 0
             if (event.key === 'ArrowRight' || event.key === 'ArrowUp') {
                 event.preventDefault()
@@ -147,6 +159,78 @@ export function uiPassword() {
 
         toggle() {
             this.revealed = !this.revealed
+        },
+    }
+}
+
+/**
+ * Livewire 4 `wire:model*` + `x-modelable` coordinator for `<x-ui::radio-group>`.
+ */
+export function uiRadioGroup({ value = null, disabled = false } = {}) {
+    const disabledState = createDisabledResolver(disabled)
+    let validator = null
+    let destroyed = false
+    let onRadioChange = null
+
+    const syncRadios = (root, val) => {
+        if (!root) return
+        const str = val === null || val === undefined ? null : String(val)
+        for (const input of root.querySelectorAll(
+            'input[type="radio"][data-slot="radio-group-item"]',
+        )) {
+            const shouldCheck = str !== null && input.value === str
+            if (input.checked !== shouldCheck) {
+                input.checked = shouldCheck
+            }
+        }
+    }
+
+    return {
+        value,
+
+        init() {
+            const root = this.$root
+            disabledState.init(root)
+            validator = attachStepValidation(this, {
+                required: Boolean(root?.hasAttribute?.('data-required')),
+                isEmpty: () => this.value === null || this.value === undefined || this.value === '',
+            })
+            onRadioChange = (event) => {
+                const target = event.target
+                if (
+                    destroyed ||
+                    !target ||
+                    !target.matches?.('input[type="radio"][data-slot="radio-group-item"]')
+                ) {
+                    return
+                }
+                if (disabledState.check(root)) {
+                    syncRadios(root, this.value)
+                    return
+                }
+                event.stopPropagation()
+                if (target.checked) {
+                    this.value = target.value
+                    this.$dispatch('change', { value: this.value })
+                }
+            }
+            root?.addEventListener('change', onRadioChange)
+            this.$nextTick(() => {
+                if (destroyed) return
+                syncRadios(root, this.value)
+                this.$watch('value', (next) => {
+                    if (!destroyed) syncRadios(root, next)
+                })
+            })
+        },
+
+        destroy() {
+            destroyed = true
+            if (onRadioChange) {
+                this.$root?.removeEventListener('change', onRadioChange)
+                onRadioChange = null
+            }
+            validator?.destroy()
         },
     }
 }

@@ -113,11 +113,77 @@ export function parseURL(value: string, base?: string): URL | null {
     }
 }
 
+const CONTROL_CHAR_RE = /[\u0000-\u001F\u007F]/g
+const SCHEME_PREFIX_RE = /^([a-zA-Z][a-zA-Z0-9+.-]*):/
+const SAFE_LINK_SCHEMES = new Set(['http', 'https', 'mailto', 'tel'])
+const SAFE_MEDIA_SCHEMES = new Set(['http', 'https', 'blob'])
+const SAFE_MEDIA_DATA_RE = /^data:(?:image|audio|video)\/[a-z0-9.+-]+(?:;[a-z0-9=+-]+)*(?:;base64)?,/i
+const SAFE_FRAME_SCHEMES = new Set(['http', 'https'])
+
+function cleanUrlCandidate(value: string): string {
+    return value.replace(CONTROL_CHAR_RE, '').trim()
+}
+
+export function isSafeLinkURL(value: unknown): boolean {
+    if (typeof value !== 'string') return false
+    const candidate = cleanUrlCandidate(value)
+    if (!candidate) return false
+    if (
+        candidate.startsWith('/') ||
+        candidate.startsWith('./') ||
+        candidate.startsWith('../') ||
+        candidate.startsWith('#') ||
+        candidate.startsWith('?')
+    ) {
+        return true
+    }
+    const schemeMatch = SCHEME_PREFIX_RE.exec(candidate)
+    if (!schemeMatch) {
+        return !candidate.includes(':')
+    }
+    return SAFE_LINK_SCHEMES.has(schemeMatch[1].toLowerCase())
+}
+
+export function isSafeMediaURL(value: unknown): boolean {
+    if (typeof value !== 'string') return false
+    const candidate = cleanUrlCandidate(value)
+    if (!candidate) return false
+    if (candidate.startsWith('/') || candidate.startsWith('./') || candidate.startsWith('../')) {
+        return true
+    }
+    const schemeMatch = SCHEME_PREFIX_RE.exec(candidate)
+    if (!schemeMatch) return !candidate.includes(':')
+    const scheme = schemeMatch[1].toLowerCase()
+    if (SAFE_MEDIA_SCHEMES.has(scheme)) return true
+    if (scheme === 'data') return SAFE_MEDIA_DATA_RE.test(candidate)
+    return false
+}
+
+export function isSafeFrameURL(value: unknown): boolean {
+    if (typeof value !== 'string') return false
+    const candidate = cleanUrlCandidate(value)
+    if (!candidate) return false
+    if (candidate.toLowerCase() === 'about:blank') return true
+    if (candidate.startsWith('//')) {
+        return parseURL(`https:${candidate}`) !== null
+    }
+    if (candidate.startsWith('/') || candidate.startsWith('./') || candidate.startsWith('../')) {
+        return true
+    }
+    const schemeMatch = SCHEME_PREFIX_RE.exec(candidate)
+    if (!schemeMatch) return false
+    return SAFE_FRAME_SCHEMES.has(schemeMatch[1].toLowerCase())
+}
+
 export function normalizeMediaURL(value: unknown, t: TranslateFn): string {
     if (typeof value !== 'string' || !value.trim()) {
         throw new Error(t('missingFileUrl'))
     }
-    return value.trim()
+    const trimmed = value.trim()
+    if (!isSafeMediaURL(trimmed)) {
+        throw new Error(t('invalidLink'))
+    }
+    return trimmed
 }
 
 export function nameFromURL(rawUrl: string): string {
@@ -200,7 +266,7 @@ export function frameAttributes(input: {
 }): NormalizedFrameAttributes | null {
     const policy = EDITOR_SCHEMA.iframe
     const rawAddress = typeof input.src === 'string' ? input.src.trim() : ''
-    if (!rawAddress) return null
+    if (!rawAddress || !isSafeFrameURL(rawAddress)) return null
 
     const parsed = parseURL(rawAddress.replace(/^\/\//, 'https://'))
     const address = parsed ? normalizeEmbedURL(parsed) : rawAddress

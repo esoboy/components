@@ -1,6 +1,2 @@
-@blaze(fold: true)
-@php
-    $userClick = $attributes->get('x-on:click');
-    $clickExpr = is_string($userClick) && trim($userClick) !== '' ? trim($userClick).'; hide()' : 'hide()';
-@endphp
-<div {{ $attributes->except(['x-on:click'])->merge(['data-slot' => 'dialog-close', 'x-on:click' => $clickExpr]) }}>{{ $slot }}</div>
+@blaze(fold: true, unsafe: ['attributes'])
+<div {{ \Esoboy\Ui\Support\UiAttributes::composeClick($attributes, 'hide()')->merge(['data-slot' => 'dialog-close']) }}>{{ $slot }}</div>

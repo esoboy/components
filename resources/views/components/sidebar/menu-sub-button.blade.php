@@ -8,7 +8,7 @@
     $tag = $href !== null ? 'a' : 'button';
     $meta = \Esoboy\Ui\Support\UiAttributes::slot(
         slot: 'sidebar-menu-sub-button',
-        disabled: (bool) $disabled,
+        disabled: \Esoboy\Ui\Support\UiAttributes::resolveBool($disabled),
         extra: [
             'data-active' => $active ? '' : null,
             'aria-current' => $active ? 'page' : null,

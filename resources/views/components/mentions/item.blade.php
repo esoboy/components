@@ -1,4 +1,4 @@
-@blaze
+@blaze(fold: true, unsafe: ['slot'])
 @props([
     'value',
     'label' => null,
@@ -6,18 +6,23 @@
 ])
 @php
     $strVal = (string) $value;
+    $isDisabled = \Esoboy\Ui\Support\UiAttributes::resolveBool($disabled);
     $hasSlot = \Esoboy\Ui\Support\UiAttributes::hasSlotContent($slot);
     $labelText = $label !== null
         ? (string) $label
-        : trim(strip_tags(\Esoboy\Ui\Support\UiAttributes::stripMorphMarkers((string) $slot)));
+        : trim(html_entity_decode(
+            strip_tags(\Esoboy\Ui\Support\UiAttributes::stripMorphMarkers((string) $slot)),
+            ENT_QUOTES | ENT_HTML5,
+            'UTF-8',
+        ));
     $valJs = \Illuminate\Support\Js::from($strVal);
     $meta = array_filter([
         'data-slot' => 'mentions-item',
         'data-value' => $strVal,
         'data-label' => $labelText,
-        'disabled' => $disabled ? true : null,
-        'data-disabled' => $disabled ? '' : null,
-        'aria-disabled' => $disabled ? 'true' : null,
+        'disabled' => $isDisabled ? true : null,
+        'data-disabled' => $isDisabled ? true : null,
+        'aria-disabled' => $isDisabled ? 'true' : null,
     ], static fn (mixed $v): bool => $v !== null);
 @endphp
 <button

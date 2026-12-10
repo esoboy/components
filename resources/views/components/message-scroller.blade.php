@@ -6,13 +6,14 @@
 ])
 @php
     $config = \Illuminate\Support\Js::from([
-        'autoScroll' => (bool) $autoScroll,
+        'autoScroll' => \Esoboy\Ui\Support\UiAttributes::resolveBool($autoScroll),
         'threshold' => (int) $threshold,
     ]);
     $scrollLabel = $label ?? __('ui::ui.scroll_to_bottom');
     $newMessagesLabel = $label ?? __('ui::ui.new_messages');
     $scrollLabelJs = \Illuminate\Support\Js::from($scrollLabel);
     $newMessagesJs = \Illuminate\Support\Js::from($newMessagesLabel);
+    $hasCustomJump = isset($jump) && \Esoboy\Ui\Support\UiAttributes::hasSlotContent($jump);
 @endphp
 <div x-data="uiMessageScroller({{ $config }})" {{ $attributes->merge(['data-slot' => 'message-scroller']) }}>
     <div
@@ -33,7 +34,7 @@
         data-visible="false"
         aria-hidden="true"
     >
-        <?php if (isset($jump)): ?>
+        <?php if ($hasCustomJump): ?>
             {{ $jump }}
         <?php else: ?>
             <button

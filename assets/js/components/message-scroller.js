@@ -43,11 +43,12 @@ export function uiMessageScroller(config = {}) {
                 if (typeof MutationObserver !== 'undefined') {
                     const flushMutation = () => {
                         mutationRaf = null
-                        if (destroyed || !viewport.isConnected) return
+                        const vp = this.$refs.viewport ?? viewportEl
+                        if (destroyed || !vp?.isConnected) return
                         const addedContent = pendingAddedContent
                         pendingAddedContent = false
                         const prevHeight = this._lastScrollHeight
-                        const nextHeight = viewport.scrollHeight
+                        const nextHeight = vp.scrollHeight
                         this._lastScrollHeight = nextHeight
 
                         if (this.autoScroll && (this.atBottom || this._scrollingToBottom)) {
@@ -86,8 +87,9 @@ export function uiMessageScroller(config = {}) {
                 }
 
                 cleanupResize = observeElementResize(viewport, () => {
-                    if (destroyed) return
-                    this._lastScrollHeight = viewport.scrollHeight
+                    const vp = this.$refs.viewport ?? viewportEl
+                    if (destroyed || !vp) return
+                    this._lastScrollHeight = vp.scrollHeight
                     if (this.autoScroll && this.atBottom) {
                         this.scrollToBottom('instant')
                     } else {
@@ -100,6 +102,7 @@ export function uiMessageScroller(config = {}) {
         destroy() {
             destroyed = true
             clearTimeout(this._scrollTimer)
+            this._scrollTimer = null
             if (mutationRaf !== null) {
                 cancelAnimationFrame(mutationRaf)
                 mutationRaf = null
@@ -129,6 +132,7 @@ export function uiMessageScroller(config = {}) {
             if (!this._scrollingToBottom) return
             this._scrollingToBottom = false
             clearTimeout(this._scrollTimer)
+            this._scrollTimer = null
             this.measure()
         },
 
@@ -142,6 +146,7 @@ export function uiMessageScroller(config = {}) {
                 if (isNearBottom) {
                     this._scrollingToBottom = false
                     clearTimeout(this._scrollTimer)
+                    this._scrollTimer = null
                     this.atBottom = true
                     this.hasNew = false
                 }
@@ -158,6 +163,7 @@ export function uiMessageScroller(config = {}) {
             const viewport = this.$refs.viewport
             if (!viewport) return
             clearTimeout(this._scrollTimer)
+            this._scrollTimer = null
             this.hasNew = false
             this.atBottom = true
 

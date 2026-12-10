@@ -2,8 +2,12 @@
 @props([
     'open' => false,
 ])
+@assets
+    <script type="module" src="{{ \Esoboy\Ui\Support\UiAssets::url('chunks/tour.js') }}" data-navigate-once></script>
+@endassets
 @php
-    $config = \Illuminate\Support\Js::from(['open' => (bool) $open]);
+    $config = \Illuminate\Support\Js::from(['open' => \Esoboy\Ui\Support\UiAttributes::resolveBool($open)]);
+    $hasTrigger = isset($trigger) && \Esoboy\Ui\Support\UiAttributes::hasSlotContent($trigger);
 @endphp
 <div
     x-data="uiTour({{ $config }})"
@@ -11,7 +15,7 @@
     x-id="['ui-tour-title', 'ui-tour-desc']"
     {{ $attributes->merge(['data-slot' => 'tour']) }}
 >
-    <?php if (isset($trigger)): ?>
+    <?php if ($hasTrigger): ?>
         <div data-slot="tour-trigger" x-on:click="start(0)">{{ $trigger }}</div>
     <?php endif; ?>
 

@@ -13,48 +13,38 @@
 @php
     $mapped = \Esoboy\Ui\Support\DataMapper::options($options, $optionValue, $optionLabel, $optionDisabled);
     $split = \Esoboy\Ui\Support\UiAttributes::splitControl(attributes: $attributes, slot: 'transfer', size: $size, extra: ['role' => 'group']);
-    $isDisabled = $split['disabled'];
-    $isRequired = $split['required'];
     $itemsPayload = array_map(static fn (array $item): array => [
         'value' => (string) $item['value'],
         'label' => $item['label'],
         'disabled' => $item['disabled'],
     ], $mapped);
     $config = \Illuminate\Support\Js::from([
-        'items' => $itemsPayload,
         'value' => is_array($value) ? array_values($value) : [],
-        'disabled' => $isDisabled,
-        'required' => $isRequired,
+        'disabled' => $split->disabled,
+        'required' => $split->required,
     ]);
-    $rootAttrs = $split['root'];
-    if ($split['id'] !== null) {
-        $rootAttrs['id'] = $split['id'];
-    }
-    if ($split['describedBy'] !== null) {
-        $rootAttrs['aria-describedby'] = $split['describedBy'];
-    }
-    if ($split['ariaLabel'] !== null) {
-        $rootAttrs['aria-label'] = $split['ariaLabel'];
-    }
-    if ($split['ariaLabelledBy'] !== null) {
-        $rootAttrs['aria-labelledby'] = $split['ariaLabelledBy'];
-    }
-    if ($split['invalid']) {
-        $rootAttrs['aria-invalid'] = 'true';
-    }
+    $optionsJson = json_encode($itemsPayload, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+    $rootAttrs = $split->rootBag($attributes, extra: [
+        'id' => $split->id,
+        'aria-describedby' => $split->describedBy,
+        'aria-label' => $split->ariaLabel,
+        'aria-labelledby' => $split->ariaLabelledBy,
+        'aria-invalid' => $split->invalid ? 'true' : null,
+    ]);
+    $isSearchable = \Esoboy\Ui\Support\UiAttributes::resolveBool($searchable);
 @endphp
 <div
     x-data="uiTransfer({{ $config }})"
     x-modelable="value"
-    {{ $attributes->except($split['rootExcept'])->merge($rootAttrs) }}
+    {{ $rootAttrs }}
 >
-    <script type="application/json" x-ref="optionsData">{!! json_encode($itemsPayload, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE) !!}</script>
+    <script type="application/json" x-ref="optionsData">{!! $optionsJson !!}</script>
     @include('ui::partials.transfer-pane', [
         'pane' => 'source',
         'title' => $sourceTitle ?? __('ui::ui.available'),
         'mapped' => $mapped,
-        'searchable' => (bool) $searchable,
-        'isDisabled' => $isDisabled,
+        'searchable' => $isSearchable,
+        'isDisabled' => $split->disabled,
         'emptyLabel' => __('ui::ui.empty.options'),
     ])
 
@@ -63,7 +53,7 @@
             variant="outline"
             size="icon-sm"
             x-on:click="moveToTarget()"
-            x-bind:disabled="{{ $isDisabled ? 'true' : 'sourceChecked.length === 0' }}"
+            x-bind:disabled="_isDisabled() || sourceChecked.length === 0"
             :aria-label="__('ui::ui.move_right')"
             data-transfer-right
         >
@@ -73,7 +63,7 @@
             variant="outline"
             size="icon-sm"
             x-on:click="moveToSource()"
-            x-bind:disabled="{{ $isDisabled ? 'true' : 'targetChecked.length === 0' }}"
+            x-bind:disabled="_isDisabled() || targetChecked.length === 0"
             :aria-label="__('ui::ui.move_left')"
             data-transfer-left
         >
@@ -85,8 +75,8 @@
         'pane' => 'target',
         'title' => $targetTitle ?? __('ui::ui.selected'),
         'mapped' => $mapped,
-        'searchable' => (bool) $searchable,
-        'isDisabled' => $isDisabled,
+        'searchable' => $isSearchable,
+        'isDisabled' => $split->disabled,
         'emptyLabel' => __('ui::ui.empty.selection'),
     ])
 </div>

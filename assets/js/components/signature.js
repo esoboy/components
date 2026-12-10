@@ -1,5 +1,10 @@
 import { clampQuality, createCanvasExportMethods, exposeElementApi } from '../core/canvas.js'
-import { observeElementResize } from '../core/dom.js'
+import {
+    capturePointer,
+    createDisabledResolver,
+    observeElementResize,
+    releasePointer,
+} from '../core/dom.js'
 import { bindStepValidation } from '../core/form.js'
 
 const PUBLIC_API_METHODS = [
@@ -156,8 +161,11 @@ function computeStrokeBounds(strokes) {
     }
 }
 
+const lightColorCache = new Map()
+
 function isLightColor(color) {
     if (typeof document === 'undefined' || !color) return false
+    if (lightColorCache.has(color)) return lightColorCache.get(color)
     const probe = document.createElement('canvas')
     probe.width = 1
     probe.height = 1
@@ -166,9 +174,13 @@ function isLightColor(color) {
     ctx.fillStyle = color
     ctx.fillRect(0, 0, 1, 1)
     const [r, g, b, a] = ctx.getImageData(0, 0, 1, 1).data
-    if (a === 0) return false
-    const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255
-    return luminance > 0.72
+    const light = a !== 0 && (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.72
+    if (lightColorCache.size >= 64) {
+        const oldest = lightColorCache.keys().next().value
+        if (oldest !== undefined) lightColorCache.delete(oldest)
+    }
+    lightColorCache.set(color, light)
+    return light
 }
 
 export function uiSignature(config = {}) {
@@ -182,6 +194,7 @@ export function uiSignature(config = {}) {
             ? Math.max(resolvedMinWidth, Number(config.maxWidth))
             : Math.max(resolvedMinWidth, Math.round(baseLineWidth * 1.35 * 100) / 100)
 
+    const disabledState = createDisabledResolver(config.disabled)
     let strokes = []
     let redoStack = []
     let destroyed = false
@@ -223,6 +236,7 @@ export function uiSignature(config = {}) {
         _unbindApi: null,
 
         init() {
+            disabledState.init(this.$el)
             this._unbindApi = exposeElementApi(this.$el, this, PUBLIC_API_METHODS)
             validator = bindStepValidation(this.$el, {
                 required: this.required,
@@ -245,6 +259,10 @@ export function uiSignature(config = {}) {
             validator?.destroy()
             this._unbindApi?.()
             this._unbindApi = null
+            strokes = []
+            redoStack = []
+            this._currentStroke = null
+            this._lastRawPoint = null
         },
 
         get strokes() {
@@ -290,7 +308,7 @@ export function uiSignature(config = {}) {
         },
 
         _isDisabled() {
-            return this.disabled || this.$el?.hasAttribute('data-disabled')
+            return disabledState.check(this.$el)
         },
 
         _resolvedInkColor() {
@@ -548,12 +566,8 @@ export function uiSignature(config = {}) {
             this.strokeCount = strokes.length
             validator?.clear()
 
-            try {
-                if (event.pointerId !== undefined) {
-                    canvas.setPointerCapture?.(event.pointerId)
-                }
-            } catch {
-                // ignore synthetic pointer capture errors
+            if (event.pointerId !== undefined) {
+                capturePointer(canvas, event.pointerId)
             }
 
             this._drawLatestSegment(stroke)
@@ -617,12 +631,8 @@ export function uiSignature(config = {}) {
             this._currentStroke = null
             this._lastRawPoint = null
 
-            try {
-                if (event?.pointerId !== undefined) {
-                    this.$refs.canvas?.releasePointerCapture?.(event.pointerId)
-                }
-            } catch {
-                // ignore synthetic pointer capture errors
+            if (event?.pointerId !== undefined) {
+                releasePointer(this.$refs.canvas, event.pointerId)
             }
             this._activePointerId = null
         },

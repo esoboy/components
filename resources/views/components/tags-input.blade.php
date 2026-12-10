@@ -16,7 +16,7 @@
     $config = \Illuminate\Support\Js::from([
         'value' => is_array($value) ? array_values($value) : [],
         'max' => $max,
-        'allowDuplicates' => (bool) $allowDuplicates,
+        'allowDuplicates' => \Esoboy\Ui\Support\UiAttributes::resolveBool($allowDuplicates),
         'disabled' => $isDisabled,
         'required' => $isRequired,
     ]);

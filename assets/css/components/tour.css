@@ -9,10 +9,9 @@
         z-index: 50;
         pointer-events: auto;
         background-color: transparent;
-    }
-
-    [data-slot='tour-backdrop'][data-no-target] {
-        background-color: var(--background-color-overlay);
+        &[data-no-target] {
+            background-color: var(--background-color-overlay);
+        }
     }
 
     [data-slot='tour-spotlight'] {
@@ -45,12 +44,11 @@
         display: flex;
         flex-direction: column;
         gap: 0.5rem;
-    }
-
-    [data-slot='tour-card'][data-no-target] {
-        inset: 0;
-        margin: auto;
-        height: fit-content;
+        &[data-no-target] {
+            inset: 0;
+            margin: auto;
+            height: fit-content;
+        }
     }
 
     [data-slot='tour-title'] {

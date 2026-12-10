@@ -10,11 +10,10 @@
     @media (max-width: 640px) {
         [data-slot='transfer'] {
             grid-template-columns: minmax(0, 1fr);
-        }
-
-        [data-slot='transfer'] > [data-slot='transfer-actions'] {
-            flex-direction: row;
-            justify-content: center;
+            & > [data-slot='transfer-actions'] {
+                flex-direction: row;
+                justify-content: center;
+            }
         }
     }
 
@@ -34,7 +33,7 @@
         overflow: hidden;
     }
 
-    [data-slot='transfer'][data-invalid] [data-slot='transfer-pane'] {
+    [data-slot='transfer']:is([data-invalid], [aria-invalid='true']) [data-slot='transfer-pane'] {
         box-shadow:
             0 0 0 1px var(--color-danger),
             0 0 0 3px var(--ring-color-invalid);
@@ -85,38 +84,34 @@
         border-radius: var(--radius-md);
         font-size: var(--text-sm);
         cursor: pointer;
+        &:hover {
+            background-color: var(--background-color-muted);
+            color: var(--text-color-default);
+        }
+        &[data-disabled] {
+            opacity: 0.5;
+            pointer-events: none;
+        }
     }
 
-    [data-slot='transfer-item']:hover {
-        background-color: var(--background-color-muted);
-        color: var(--text-color-default);
-    }
-
-    [data-slot='transfer-item'][data-disabled] {
-        opacity: 0.5;
-        pointer-events: none;
-    }
-
-    [data-slot='transfer'][data-size='xs'] [data-slot='transfer-header'],
-    [data-slot='transfer'][data-size='xs'] [data-slot='transfer-item'] {
-        font-size: var(--text-xs);
-    }
-
-    [data-slot='transfer'][data-size='xs'] [data-slot='transfer-list'] {
-        height: 10rem;
-    }
-
-    [data-slot='transfer'][data-size='sm'] [data-slot='transfer-header'],
-    [data-slot='transfer'][data-size='sm'] [data-slot='transfer-item'] {
-        font-size: var(--text-xs);
-    }
-
-    [data-slot='transfer'][data-size='sm'] [data-slot='transfer-list'] {
-        height: 11.5rem;
-    }
-
-    [data-slot='transfer'][data-size='lg'] [data-slot='transfer-list'] {
-        height: 16rem;
+    [data-slot='transfer'] {
+        &[data-size='xs'] [data-slot='transfer-header'],
+        &[data-size='xs'] [data-slot='transfer-item'] {
+            font-size: var(--text-xs);
+        }
+        &[data-size='xs'] [data-slot='transfer-list'] {
+            height: 10rem;
+        }
+        &[data-size='sm'] [data-slot='transfer-header'],
+        &[data-size='sm'] [data-slot='transfer-item'] {
+            font-size: var(--text-xs);
+        }
+        &[data-size='sm'] [data-slot='transfer-list'] {
+            height: 11.5rem;
+        }
+        &[data-size='lg'] [data-slot='transfer-list'] {
+            height: 16rem;
+        }
     }
 
     [data-slot='transfer-actions'] {

@@ -9,7 +9,9 @@
     $rowKeyJs = $rowKey !== null ? \Illuminate\Support\Js::from($rowKey) : null;
     $isDisabled = \Esoboy\Ui\Support\UiAttributes::resolveBool($disabled);
     $resolvedHref = is_string($href) && trim($href) !== '' ? trim($href) : null;
-    $shouldNavigate = $attributes->has('wire:navigate');
+    $navigateBag = $attributes->whereStartsWith('wire:navigate');
+    $shouldNavigate = $navigateBag->isNotEmpty();
+    $navKeys = array_keys($navigateBag->getAttributes());
 
     $hrefJs = $resolvedHref !== null ? \Illuminate\Support\Js::from($resolvedHref) : null;
     $navJs = $shouldNavigate ? 'true' : 'false';
@@ -27,4 +29,4 @@
         ],
     );
 @endphp
-<tr {{ $attributes->except(['wire:navigate'])->merge($meta) }}>{{ $slot }}</tr>
+<tr {{ $attributes->except($navKeys)->merge($meta) }}>{{ $slot }}</tr>

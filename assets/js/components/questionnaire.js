@@ -6,10 +6,8 @@ export function uiQuestionnaire(config = {}) {
         total: Number(config.total ?? 0),
         errorMessage: '',
         requiredText: String(config.requiredText ?? ''),
-        _root: null,
 
         init() {
-            this._root = this.$el
             this.$nextTick(() => {
                 if (destroyed) return
                 const steps = this._steps()
@@ -24,17 +22,22 @@ export function uiQuestionnaire(config = {}) {
         },
 
         _steps() {
-            if (!this._root) return []
-            return Array.from(this._root.querySelectorAll('[data-slot="questionnaire-question"]'))
+            const root = this.$root ?? this.$el
+            if (!root) return []
+            return Array.from(root.querySelectorAll('[data-slot="questionnaire-question"]'))
+        },
+
+        isStepHidden(el) {
+            const steps = this._steps()
+            const idx = steps.indexOf(el)
+            return idx >= 0 && idx !== this.index
         },
 
         _syncSteps() {
-            this._steps().forEach((el, idx) => {
-                if (idx === this.index) {
-                    el.removeAttribute('data-hidden')
-                } else {
-                    el.setAttribute('data-hidden', '')
-                }
+            const steps = this._steps()
+            this.total = steps.length
+            steps.forEach((el, idx) => {
+                el.toggleAttribute('data-hidden', idx !== this.index)
             })
         },
 

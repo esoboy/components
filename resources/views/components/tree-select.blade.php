@@ -21,41 +21,43 @@
     $mapped = \Esoboy\Ui\Support\DataMapper::tree($options, $optionValue, $optionLabel, $optionChildren, $optionDisabled);
     $flat = \Esoboy\Ui\Support\DataMapper::flattenTree($mapped);
     $split = \Esoboy\Ui\Support\UiAttributes::splitControl(attributes: $attributes, slot: 'tree-select', size: $size);
-    $isMultiple = (bool) $multiple || (bool) $checkable;
+    $isMultipleProp = \Esoboy\Ui\Support\UiAttributes::resolveBool($multiple);
+    $isCheckable = \Esoboy\Ui\Support\UiAttributes::resolveBool($checkable);
+    $isMultiple = $isMultipleProp || $isCheckable;
     $placeholderText = $placeholder ?? __('ui::ui.select');
     $config = \Illuminate\Support\Js::from([
-        'nodes' => $flat,
         'value' => $value ?? ($isMultiple ? [] : ''),
-        'multiple' => (bool) $multiple,
-        'checkable' => (bool) $checkable,
-        'cascade' => (bool) $cascade,
+        'multiple' => $isMultipleProp,
+        'checkable' => $isCheckable,
+        'cascade' => \Esoboy\Ui\Support\UiAttributes::resolveBool($cascade),
         'popover' => true,
-        'defaultExpandAll' => (bool) $defaultExpandAll,
+        'defaultExpandAll' => \Esoboy\Ui\Support\UiAttributes::resolveBool($defaultExpandAll),
         'expanded' => is_array($expanded) ? array_values($expanded) : [],
         'placeholder' => $placeholderText,
         'separator' => __('ui::ui.list_separator'),
-        'disabled' => $split['disabled'],
-        'required' => $split['required'],
+        'disabled' => $split->disabled,
+        'required' => $split->required,
     ]);
+    $optionsJson = json_encode($flat, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
 @endphp
 <div
     x-data="uiTree({{ $config }})"
     x-modelable="value"
-    {{ $attributes->except($split['rootExcept'])->merge($split['root']) }}
+    {{ $split->rootBag($attributes) }}
 >
-    <script type="application/json" x-ref="optionsData">{!! json_encode($flat, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE) !!}</script>
+    <script type="application/json" x-ref="optionsData">{!! $optionsJson !!}</script>
     @include('ui::partials.picker-trigger', [
         'trigger' => $trigger ?? null,
-        'fieldId' => $split['id'],
-        'describedBy' => $split['describedBy'],
-        'ariaLabel' => $split['ariaLabel'],
-        'ariaLabelledBy' => $split['ariaLabelledBy'],
-        'isDisabled' => $split['disabled'],
-        'isRequired' => $split['required'],
-        'isInvalid' => $split['invalid'],
+        'fieldId' => $split->id,
+        'describedBy' => $split->describedBy,
+        'ariaLabel' => $split->ariaLabel,
+        'ariaLabelledBy' => $split->ariaLabelledBy,
+        'isDisabled' => $split->disabled,
+        'isRequired' => $split->required,
+        'isInvalid' => $split->invalid,
         'haspopup' => 'tree',
         'toggleExpr' => 'toggle()',
-        'clearable' => (bool) $clearable,
+        'clearable' => \Esoboy\Ui\Support\UiAttributes::resolveBool($clearable),
         'clearShowExpr' => 'hasSelection',
         'trailingIcon' => 'chevron-down',
         'trailingIconSize' => 'xs',
@@ -77,10 +79,10 @@
     >
         @include('ui::partials.tree-body', [
             'mapped' => $mapped,
-            'searchable' => (bool) $searchable,
+            'searchable' => \Esoboy\Ui\Support\UiAttributes::resolveBool($searchable),
             'isMultiple' => $isMultiple,
-            'checkable' => (bool) $checkable,
-            'isDisabled' => $split['disabled'],
+            'checkable' => $isCheckable,
+            'isDisabled' => $split->disabled,
             'emptyText' => $emptyText,
         ])
     </div>

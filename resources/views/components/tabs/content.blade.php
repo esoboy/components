@@ -1,15 +1,11 @@
-@blaze
+@blaze(fold: true)
 @props([
     'value',
 ])
 @php
     $rawVal = (string) $value;
     $valJs = \Illuminate\Support\Js::from($rawVal);
-    $safeId = trim((string) preg_replace('/[^a-zA-Z0-9_-]+/', '-', $rawVal), '-');
-    if ($safeId === '' || $safeId !== $rawVal) {
-        $safeId = ($safeId !== '' ? $safeId.'-' : '').substr(md5($rawVal), 0, 8);
-    }
-    $safeIdJs = \Illuminate\Support\Js::from($safeId);
+    $safeIdJs = \Illuminate\Support\Js::from(\Esoboy\Ui\Support\DomId::tab($rawVal));
 @endphp
 <div
     role="tabpanel"
@@ -18,5 +14,5 @@
     x-bind:aria-labelledby="$id('ui-tabs') + '-tab-' + {{ $safeIdJs }}"
     x-show="isActive({{ $valJs }})"
     x-cloak
-    {{ $attributes->merge(['data-slot' => 'tabs-content', 'data-value' => (string) $value]) }}
+    {{ $attributes->merge(['data-slot' => 'tabs-content', 'data-value' => $rawVal]) }}
 >{{ $slot }}</div>

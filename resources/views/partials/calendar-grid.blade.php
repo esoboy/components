@@ -12,7 +12,7 @@
     }
     $currentYear = (int) date('Y');
     $years = range($currentYear - 80, $currentYear + 40);
-    $calendarDisabled = (bool) ($isDisabled ?? false);
+    $calendarDisabled = \Esoboy\Ui\Support\UiAttributes::resolveBool($isDisabled ?? false);
     $yearOptionsHtml = new \Illuminate\Support\HtmlString(implode('', array_map(
         static fn (int $year): string => '<option value="'.$year.'">'.$year.'</option>',
         $years,
@@ -31,6 +31,8 @@
         'role' => 'grid',
         'id' => ! empty($gridId) ? (string) $gridId : null,
         'aria-describedby' => ! empty($gridDescribedBy) ? (string) $gridDescribedBy : null,
+        'aria-label' => ! empty($gridAriaLabel) ? (string) $gridAriaLabel : null,
+        'aria-labelledby' => ! empty($gridAriaLabelledBy) ? (string) $gridAriaLabelledBy : null,
         'aria-invalid' => ! empty($gridInvalid) ? 'true' : null,
         'aria-required' => ! empty($gridRequired) ? 'true' : null,
         'aria-disabled' => $calendarDisabled ? 'true' : null,
@@ -64,7 +66,7 @@
                             x-bind:data-selected="isSelected(cell.iso) ? '' : null"
                             x-bind:data-in-range="isInRange(cell.iso) ? '' : null"
                             x-bind:aria-selected="String(isSelected(cell.iso))"
-                            x-bind:disabled="cell.disabled || {{ $calendarDisabled ? 'true' : 'false' }}"
+                            x-bind:disabled="cell.disabled || _isDisabled()"
                             x-on:click="selectDate(cell.iso)"
                             x-on:keydown="onGridKeydown($event, cell.iso)"
                             x-text="cell.day"

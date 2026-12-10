@@ -11,12 +11,17 @@
 ])
 @php
     $resolvedSize = \Esoboy\Ui\Support\ComponentSize::resolve($size, 'md', \Esoboy\Ui\Support\ComponentSize::CONTROL);
+    $isLivewire = \Esoboy\Ui\Support\UiAttributes::resolveBool($livewire);
+    $isSummary = \Esoboy\Ui\Support\UiAttributes::resolveBool($summary);
+    $isJumpable = \Esoboy\Ui\Support\UiAttributes::resolveBool($jumpable);
     $isLengthAware = $paginator instanceof \Illuminate\Contracts\Pagination\LengthAwarePaginator;
     $isSimplePaginator = $paginator instanceof \Illuminate\Contracts\Pagination\Paginator && ! $isLengthAware;
     $isCursorPaginator = $paginator instanceof \Illuminate\Contracts\Pagination\CursorPaginator;
     $isAnyPaginator = $isLengthAware || $isSimplePaginator || $isCursorPaginator;
 
-    $shouldNavigate = (bool) $navigate || $attributes->has('wire:navigate');
+    $navigateBag = $attributes->whereStartsWith('wire:navigate');
+    $shouldNavigate = \Esoboy\Ui\Support\UiAttributes::resolveBool($navigate) || $navigateBag->isNotEmpty();
+    $navKeys = array_keys($navigateBag->getAttributes());
 
     if (is_string($pageName) && $pageName !== '') {
         $resolvedPageName = $pageName;
@@ -28,7 +33,7 @@
         $resolvedPageName = $isCursorPaginator ? 'cursor' : 'page';
     }
 
-    $pageNameSafe = addslashes($resolvedPageName);
+    $pageNameJs = \Illuminate\Support\Js::from($resolvedPageName);
     $elements = [];
     $current = 1;
     $last = 1;
@@ -50,25 +55,23 @@
     }
 
     $hasPages = $isAnyPaginator ? $paginator->hasPages() : true;
-    $summaryText = ($summary && $isLengthAware)
-        ? ($paginator->firstItem() !== null
-            ? __('ui::ui.pagination_showing', ['from' => $paginator->firstItem(), 'to' => $paginator->lastItem(), 'total' => $paginator->total()])
-            : trans_choice('ui::ui.table_total', $paginator->total(), ['count' => $paginator->total()]))
+    $summaryText = ($isSummary && $isLengthAware)
+        ? \Esoboy\Ui\Support\PaginatorSummary::resolve($paginator)->text
         : null;
 @endphp
 <?php if (! $isAnyPaginator): ?>
-<nav {{ $attributes->except(['wire:navigate'])->merge([
+<nav {{ $attributes->except($navKeys)->merge([
     'data-slot' => 'pagination',
     'data-size' => $resolvedSize,
     'role' => 'navigation',
     'aria-label' => __('ui::ui.pagination'),
 ]) }}>{{ $slot }}</nav>
 <?php elseif ($hasPages): ?>
-<nav {{ $attributes->except(['wire:navigate'])->merge([
+<nav {{ $attributes->except($navKeys)->merge([
     'data-slot' => 'pagination',
     'data-size' => $resolvedSize,
-    'data-jumpable' => ($jumpable && $isLengthAware) ? true : null,
-    'data-has-summary' => ($summary && $isLengthAware) ? true : null,
+    'data-jumpable' => ($isJumpable && $isLengthAware) ? true : null,
+    'data-has-summary' => ($isSummary && $isLengthAware) ? true : null,
     'role' => 'navigation',
     'aria-label' => __('ui::ui.pagination'),
 ]) }}>
@@ -81,11 +84,12 @@
             <?php if ($isCursorPaginator): ?>
                 <?php
                     $prevCursor = $paginator->previousCursor()?->encode();
+                    $prevCursorJs = \Illuminate\Support\Js::from((string) $prevCursor);
                 ?>
-                <?php if ($livewire): ?>
+                <?php if ($isLivewire): ?>
                     <x-ui::pagination.previous
                         :disabled="$paginator->onFirstPage() || $prevCursor === null"
-                        wire:click="setPage('{{ addslashes((string) $prevCursor) }}', '{{ $pageNameSafe }}')"
+                        wire:click="setPage({{ $prevCursorJs }}, {{ $pageNameJs }})"
                     />
                 <?php else: ?>
                     <x-ui::pagination.previous
@@ -95,10 +99,10 @@
                         :navigate="$shouldNavigate"
                     />
                 <?php endif; ?>
-            <?php elseif ($livewire): ?>
+            <?php elseif ($isLivewire): ?>
                 <x-ui::pagination.previous
                     :disabled="$paginator->onFirstPage()"
-                    wire:click="previousPage('{{ $pageNameSafe }}')"
+                    wire:click="previousPage({{ $pageNameJs }})"
                 />
             <?php else: ?>
                 <x-ui::pagination.previous
@@ -119,10 +123,10 @@
                 <?php elseif (is_array($element)): ?>
                     <?php foreach ($element as $page => $url): ?>
                         <x-ui::pagination.item wire:key="paginator-{{ $resolvedPageName }}-page-{{ $page }}">
-                            <?php if ($livewire): ?>
+                            <?php if ($isLivewire): ?>
                                 <x-ui::pagination.link
                                     :active="(int) $page === $current"
-                                    wire:click="gotoPage({{ (int) $page }}, '{{ $pageNameSafe }}')"
+                                    wire:click="gotoPage({{ (int) $page }}, {{ $pageNameJs }})"
                                 >{{ $page }}</x-ui::pagination.link>
                             <?php else: ?>
                                 <x-ui::pagination.link
@@ -141,11 +145,12 @@
             <?php if ($isCursorPaginator): ?>
                 <?php
                     $nextCursor = $paginator->nextCursor()?->encode();
+                    $nextCursorJs = \Illuminate\Support\Js::from((string) $nextCursor);
                 ?>
-                <?php if ($livewire): ?>
+                <?php if ($isLivewire): ?>
                     <x-ui::pagination.next
                         :disabled="! $paginator->hasMorePages() || $nextCursor === null"
-                        wire:click="setPage('{{ addslashes((string) $nextCursor) }}', '{{ $pageNameSafe }}')"
+                        wire:click="setPage({{ $nextCursorJs }}, {{ $pageNameJs }})"
                     />
                 <?php else: ?>
                     <x-ui::pagination.next
@@ -155,10 +160,10 @@
                         :navigate="$shouldNavigate"
                     />
                 <?php endif; ?>
-            <?php elseif ($livewire): ?>
+            <?php elseif ($isLivewire): ?>
                 <x-ui::pagination.next
                     :disabled="! $paginator->hasMorePages()"
-                    wire:click="nextPage('{{ $pageNameSafe }}')"
+                    wire:click="nextPage({{ $pageNameJs }})"
                 />
             <?php else: ?>
                 <x-ui::pagination.next
@@ -171,7 +176,7 @@
         </x-ui::pagination.item>
     </x-ui::pagination.content>
 
-    <?php if ($jumpable && $isLengthAware && $last > 0): ?>
+    <?php if ($isJumpable && $isLengthAware && $last > 0): ?>
         <x-ui::pagination.jump
             :current="$current"
             :last="$last"

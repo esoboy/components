@@ -21,8 +21,8 @@
     $config = \Illuminate\Support\Js::from([
         'value' => (int) ($value ?? 0),
         'max' => $max,
-        'clearable' => (bool) $clearable,
-        'readonly' => (bool) $readonly,
+        'clearable' => \Esoboy\Ui\Support\UiAttributes::resolveBool($clearable),
+        'readonly' => \Esoboy\Ui\Support\UiAttributes::resolveBool($readonly),
         'disabled' => $isDisabled,
         'required' => $isRequired,
     ]);

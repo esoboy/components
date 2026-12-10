@@ -1,4 +1,4 @@
-import { isRtl } from '../core/dom.js'
+import { capturePointer, isRtl, releasePointer } from '../core/dom.js'
 import { uiDialog } from '../core/overlay.js'
 
 export function uiDrawer({ open = false, side = 'bottom', dismissible = true } = {}) {
@@ -20,13 +20,7 @@ export function uiDrawer({ open = false, side = 'bottom', dismissible = true } =
 
     const resetDrag = (panel) => {
         if (captureTarget && activePointerId !== null) {
-            try {
-                if (captureTarget.hasPointerCapture?.(activePointerId)) {
-                    captureTarget.releasePointerCapture(activePointerId)
-                }
-            } catch {
-                // ignore pointer capture release race
-            }
+            releasePointer(captureTarget, activePointerId)
         }
         captureTarget = null
         activePointerId = null
@@ -58,12 +52,8 @@ export function uiDrawer({ open = false, side = 'bottom', dismissible = true } =
             currentDelta = 0
             activePointerId = event.pointerId ?? null
             captureTarget = event.currentTarget
-            try {
-                if (activePointerId !== null) {
-                    captureTarget?.setPointerCapture?.(activePointerId)
-                }
-            } catch {
-                // ignore synthetic pointer capture errors
+            if (activePointerId !== null) {
+                capturePointer(captureTarget, activePointerId)
             }
         },
 

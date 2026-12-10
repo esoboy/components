@@ -185,7 +185,7 @@ it('renders Pagination custom jump-to-page control without hidden inputs or inli
         options: ['path' => '/users', 'query' => ['status' => 'active']],
     );
 
-    app()->setLocale('cn');
+    app()->setLocale('zh_CN');
     $cn = Blade::render('<x-ui::pagination :paginator="$paginator" jumpable />', ['paginator' => $paginator]);
     expect($cn)
         ->toContain('data-slot="pagination-jump"')
@@ -320,8 +320,8 @@ it('integrates natively with Livewire 4 wire:model and live validation errors', 
         ->assertSeeHtml('data-slot="field-error"');
 });
 
-it('respects host locale for cn and en translations', function (): void {
-    app()->setLocale('cn');
+it('respects host locale for zh_CN and en translations', function (): void {
+    app()->setLocale('zh_CN');
     $cn = Blade::render('<x-ui::spinner /><x-ui::breadcrumb><x-ui::breadcrumb.list /></x-ui::breadcrumb>');
     expect($cn)->toContain('加载中…')->toContain('面包屑导航');
 

@@ -16,17 +16,9 @@
         is_string($type) && str_contains($type, 'pdf') => 'file-text',
         default => 'paperclip',
     };
-    $formattedSize = null;
-    if (is_numeric($fileSize)) {
-        $bytes = (float) $fileSize;
-        $formattedSize = match (true) {
-            $bytes >= 1_048_576 => number_format($bytes / 1_048_576, 1).' MB',
-            $bytes >= 1_024 => number_format($bytes / 1_024, 1).' KB',
-            default => ((int) $bytes).' B',
-        };
-    } elseif (is_string($fileSize) && $fileSize !== '') {
-        $formattedSize = $fileSize;
-    }
+    $formattedSize = is_numeric($fileSize)
+        ? \Esoboy\Ui\Support\FileSize::format((float) $fileSize, 1, trimTrailingZeros: false)
+        : (is_string($fileSize) && $fileSize !== '' ? $fileSize : null);
     $meta = \Esoboy\Ui\Support\UiAttributes::slot(slot: 'attachment', status: $status);
 @endphp
 <div {{ $attributes->merge($meta) }}>

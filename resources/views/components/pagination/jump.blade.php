@@ -18,7 +18,7 @@
         'last' => $maxPage,
     ]);
 @endphp
-<div {{ $attributes->merge(['data-slot' => 'pagination-jump']) }} x-data="uiPaginationJump({{ $config }})">
+<div {{ $attributes->merge(['data-slot' => 'pagination-jump', 'data-last' => (string) $maxPage]) }} x-data="uiPaginationJump({{ $config }})">
     <span data-slot="pagination-jump-label" aria-hidden="true">{{ $resolvedLabel }}</span>
     <x-ui::input-group :size="$resolvedSize">
         <x-ui::input-group.input

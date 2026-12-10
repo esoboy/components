@@ -19,40 +19,40 @@
     $mapped = \Esoboy\Ui\Support\DataMapper::tree($options, $optionValue, $optionLabel, $optionChildren, $optionDisabled);
     $flat = \Esoboy\Ui\Support\DataMapper::flattenTree($mapped);
     $split = \Esoboy\Ui\Support\UiAttributes::splitControl(attributes: $attributes, slot: 'tree', size: $size);
-    $isDisabled = $split['disabled'];
-    $isRequired = $split['required'];
-    $isMultiple = (bool) $multiple || (bool) $checkable;
+    $isMultipleProp = \Esoboy\Ui\Support\UiAttributes::resolveBool($multiple);
+    $isCheckable = \Esoboy\Ui\Support\UiAttributes::resolveBool($checkable);
+    $isMultiple = $isMultipleProp || $isCheckable;
     $config = \Illuminate\Support\Js::from([
-        'nodes' => $flat,
         'value' => $value ?? ($isMultiple ? [] : ''),
-        'multiple' => (bool) $multiple,
-        'checkable' => (bool) $checkable,
-        'cascade' => (bool) $cascade,
-        'defaultExpandAll' => (bool) $defaultExpandAll,
+        'multiple' => $isMultipleProp,
+        'checkable' => $isCheckable,
+        'cascade' => \Esoboy\Ui\Support\UiAttributes::resolveBool($cascade),
+        'defaultExpandAll' => \Esoboy\Ui\Support\UiAttributes::resolveBool($defaultExpandAll),
         'expanded' => is_array($expanded) ? array_values($expanded) : [],
-        'disabled' => $isDisabled,
-        'required' => $isRequired,
+        'disabled' => $split->disabled,
+        'required' => $split->required,
     ]);
+    $optionsJson = json_encode($flat, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
 @endphp
 <div
     x-data="uiTree({{ $config }})"
     x-modelable="value"
     x-on:keydown="onKeydown($event)"
-    {{ $attributes->except($split['rootExcept'])->merge($split['root']) }}
+    {{ $split->rootBag($attributes) }}
 >
-    <script type="application/json" x-ref="optionsData">{!! json_encode($flat, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE) !!}</script>
+    <script type="application/json" x-ref="optionsData">{!! $optionsJson !!}</script>
     @include('ui::partials.tree-body', [
         'mapped' => $mapped,
-        'searchable' => (bool) $searchable,
+        'searchable' => \Esoboy\Ui\Support\UiAttributes::resolveBool($searchable),
         'isMultiple' => $isMultiple,
-        'checkable' => (bool) $checkable,
-        'isDisabled' => $isDisabled,
+        'checkable' => $isCheckable,
+        'isDisabled' => $split->disabled,
         'emptyText' => $emptyText,
-        'treeId' => $split['id'],
-        'treeDescribedBy' => $split['describedBy'],
-        'treeAriaLabel' => $split['ariaLabel'],
-        'treeAriaLabelledBy' => $split['ariaLabelledBy'],
-        'treeInvalid' => $split['invalid'],
-        'treeRequired' => $isRequired,
+        'treeId' => $split->id,
+        'treeDescribedBy' => $split->describedBy,
+        'treeAriaLabel' => $split->ariaLabel,
+        'treeAriaLabelledBy' => $split->ariaLabelledBy,
+        'treeInvalid' => $split->invalid,
+        'treeRequired' => $split->required,
     ])
 </div>

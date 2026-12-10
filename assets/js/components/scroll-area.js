@@ -1,4 +1,4 @@
-import { observeElementResize } from '../core/dom.js'
+import { getScrollEdges, observeElementResize } from '../core/dom.js'
 import { observeListMutations } from '../core/search.js'
 
 export function uiScrollArea() {
@@ -33,10 +33,9 @@ export function uiScrollArea() {
             if (!el) return
             this.fadeTop = el.scrollTop > 1
             this.fadeBottom = el.scrollTop + el.clientHeight < el.scrollHeight - 1
-            const maxX = Math.max(0, el.scrollWidth - el.clientWidth)
-            const scrolledX = Math.abs(el.scrollLeft)
-            this.fadeLeft = scrolledX > 1
-            this.fadeRight = scrolledX < maxX - 1
+            const { canStart, canEnd } = getScrollEdges(el, 1)
+            this.fadeLeft = canStart
+            this.fadeRight = canEnd
         },
 
         destroy() {

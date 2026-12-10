@@ -19,41 +19,44 @@
     $flat = \Esoboy\Ui\Support\DataMapper::flattenTreeByPath($mapped);
     $levels = \Esoboy\Ui\Support\DataMapper::treeLevels($mapped);
     $split = \Esoboy\Ui\Support\UiAttributes::splitControl(attributes: $attributes, slot: 'cascader', size: $size);
+    $isChangeOnSelect = \Esoboy\Ui\Support\UiAttributes::resolveBool($changeOnSelect);
+    $isSearchable = \Esoboy\Ui\Support\UiAttributes::resolveBool($searchable);
+    $isClearable = \Esoboy\Ui\Support\UiAttributes::resolveBool($clearable);
     $placeholderText = $placeholder ?? __('ui::ui.select');
     $config = \Illuminate\Support\Js::from([
-        'nodes' => $flat,
         'value' => is_array($value) ? array_values($value) : (($value !== null && $value !== '') ? [(string) $value] : []),
-        'changeOnSelect' => (bool) $changeOnSelect,
-        'searchable' => (bool) $searchable,
+        'changeOnSelect' => $isChangeOnSelect,
+        'searchable' => $isSearchable,
         'separator' => (string) $separator,
         'placeholder' => $placeholderText,
-        'disabled' => $split['disabled'],
-        'required' => $split['required'],
+        'disabled' => $split->disabled,
+        'required' => $split->required,
     ]);
+    $optionsJson = json_encode($flat, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
     $columnsAttrs = \Esoboy\Ui\Support\UiAttributes::bag([
         'data-slot' => 'cascader-columns',
-        'x-show' => $searchable ? '!isSearching' : null,
+        'x-show' => $isSearchable ? '!isSearching' : null,
     ]);
     $optionDisabledAttrs = \Esoboy\Ui\Support\UiAttributes::bag(['disabled' => true]);
 @endphp
 <div
     x-data="uiCascader({{ $config }})"
     x-modelable="value"
-    {{ $attributes->except($split['rootExcept'])->merge($split['root']) }}
+    {{ $split->rootBag($attributes) }}
 >
-    <script type="application/json" x-ref="optionsData">{!! json_encode($flat, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE) !!}</script>
+    <script type="application/json" x-ref="optionsData">{!! $optionsJson !!}</script>
     @include('ui::partials.picker-trigger', [
         'trigger' => $trigger ?? null,
-        'fieldId' => $split['id'],
-        'describedBy' => $split['describedBy'],
-        'ariaLabel' => $split['ariaLabel'],
-        'ariaLabelledBy' => $split['ariaLabelledBy'],
-        'isDisabled' => $split['disabled'],
-        'isRequired' => $split['required'],
-        'isInvalid' => $split['invalid'],
+        'fieldId' => $split->id,
+        'describedBy' => $split->describedBy,
+        'ariaLabel' => $split->ariaLabel,
+        'ariaLabelledBy' => $split->ariaLabelledBy,
+        'isDisabled' => $split->disabled,
+        'isRequired' => $split->required,
+        'isInvalid' => $split->invalid,
         'haspopup' => 'listbox',
         'toggleExpr' => 'toggle()',
-        'clearable' => (bool) $clearable,
+        'clearable' => $isClearable,
         'clearShowExpr' => 'hasSelection',
         'trailingIcon' => 'chevron-down',
         'trailingIconSize' => 'xs',
@@ -73,7 +76,7 @@
         x-on:keydown="onPanelKeydown($event)"
         data-slot="cascader-content"
     >
-        <?php if ($searchable): ?>
+        <?php if ($isSearchable): ?>
             @include('ui::partials.search-box', [
                 'variant' => 'embedded',
                 'size' => 'sm',
@@ -84,7 +87,7 @@
         <?php if ($levels === []): ?>
             <div data-slot="search-empty">{{ $emptyText ?? __('ui::ui.empty.options') }}</div>
         <?php else: ?>
-            <?php if ($searchable): ?>
+            <?php if ($isSearchable): ?>
                 <div
                     x-ref="results"
                     data-slot="cascader-results"

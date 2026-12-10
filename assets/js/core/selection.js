@@ -26,11 +26,11 @@ export function uiSelection({
     displayValue = '',
     onOptionsMutated = null,
 } = {}) {
-    let cleanupObserver = () => {}
+    let cleanupObserver = null
+    let observedListEl = null
     let validator = null
     let emitter = null
     let destroyed = false
-    let optionsDirty = true
     const typeahead = createTypeahead()
 
     const highlight = createHighlightMethods({
@@ -66,27 +66,30 @@ export function uiSelection({
                 }
                 if (!isClosedPopover) {
                     this.filterOptions()
-                    optionsDirty = false
                 }
                 validator = attachStepValidation(this, {
                     required: this.required,
                     isEmpty: () => this.selectedValues().length === 0,
                     focusTarget: () => this.$refs.search ?? this.$refs.trigger,
                 })
-                const listEl = this.$refs.list ?? this.$root
+                const stopObserver = () => {
+                    cleanupObserver?.()
+                    cleanupObserver = null
+                    observedListEl = null
+                }
                 const startObserver = () => {
-                    if (destroyed || cleanupObserver) return
+                    if (destroyed) return
+                    const listEl = this.$refs.list ?? this.$root
+                    if (!listEl) return
+                    if (cleanupObserver && observedListEl === listEl) return
+                    stopObserver()
+                    observedListEl = listEl
                     cleanupObserver = observeListMutations(listEl, () => {
                         if (destroyed) return
                         this.syncLabels()
                         this.filterOptions()
-                        optionsDirty = false
                         onOptionsMutated?.call(this)
                     })
-                }
-                const stopObserver = () => {
-                    cleanupObserver?.()
-                    cleanupObserver = null
                 }
                 if (typeof this.open === 'boolean') {
                     if (this.open) startObserver()
@@ -95,19 +98,20 @@ export function uiSelection({
                         if (isOpen) {
                             this.syncLabels()
                             this.filterOptions()
-                            optionsDirty = false
                             onOptionsMutated?.call(this)
                             startObserver()
                         } else {
                             stopObserver()
-                            optionsDirty = true
                         }
                     })
                 } else {
                     startObserver()
                 }
-                this.$watch('query', (term) => this.onQueryChange(term))
+                this.$watch('query', (term) => {
+                    if (!destroyed) this.onQueryChange(term)
+                })
                 this.$watch('value', () => {
+                    if (destroyed) return
                     this.displayValue = ''
                     this.syncLabels()
                 })
@@ -237,7 +241,6 @@ export function uiSelection({
                 separatorSelector,
             })
 
-            optionsDirty = false
             this.syncHighlight({ preferSelected: !needle })
         },
 
@@ -293,7 +296,9 @@ export function uiSelection({
         destroy() {
             destroyed = true
             emitter?.cancel()
-            cleanupObserver()
+            cleanupObserver?.()
+            cleanupObserver = null
+            observedListEl = null
             typeahead.reset()
             validator?.destroy()
         },

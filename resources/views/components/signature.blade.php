@@ -14,14 +14,18 @@
     'placeholder' => null,
     'showToolbar' => true,
 ])
+@assets
+    <script type="module" src="{{ \Esoboy\Ui\Support\UiAssets::url('chunks/signature.js') }}" data-navigate-once></script>
+@endassets
 @php
+    $isTrim = \Esoboy\Ui\Support\UiAttributes::resolveBool($trim);
+    $isShowToolbar = \Esoboy\Ui\Support\UiAttributes::resolveBool($showToolbar);
+    $hasActions = isset($actions) && \Esoboy\Ui\Support\UiAttributes::hasSlotContent($actions);
     $split = \Esoboy\Ui\Support\UiAttributes::splitControl(
         attributes: $attributes,
         slot: 'signature',
         size: 'md',
     );
-    $isDisabled = $split['disabled'];
-    $isRequired = $split['required'];
     $config = \Illuminate\Support\Js::from([
         'strokeColor' => is_string($strokeColor) && trim($strokeColor) !== '' ? trim($strokeColor) : null,
         'backgroundColor' => is_string($backgroundColor) && trim($backgroundColor) !== '' ? trim($backgroundColor) : null,
@@ -32,29 +36,27 @@
         'minDistance' => (float) $minDistance,
         'outputType' => (string) $outputType,
         'quality' => (float) $quality,
-        'trim' => (bool) $trim,
+        'trim' => $isTrim,
         'trimPadding' => (float) $trimPadding,
-        'disabled' => $isDisabled,
-        'required' => $isRequired,
+        'disabled' => $split->disabled,
+        'required' => $split->required,
     ]);
-    $padAttrs = \Esoboy\Ui\Support\UiAttributes::bag([
-        ...($split['ariaLabelledBy']
-            ? ['aria-labelledby' => $split['ariaLabelledBy']]
-            : ['aria-label' => $split['ariaLabel'] ?? __('ui::ui.signature')]),
-        'id' => $split['id'] ?: null,
-        'aria-describedby' => $split['describedBy'] ?: null,
-        'aria-invalid' => $split['invalid'] ? 'true' : null,
+    $padAttrs = $split->controlBag([
+        'aria-label' => $split->ariaLabelledBy ? null : ($split->ariaLabel ?? __('ui::ui.signature')),
+        'aria-disabled' => null,
+        'aria-required' => null,
+        'data-disabled' => null,
     ]);
 @endphp
 <div
     x-data="uiSignature({{ $config }})"
-    {{ $attributes->except($split['rootExcept'])->merge($split['root']) }}
+    {{ $split->rootBag($attributes) }}
 >
     <div
         data-slot="signature-pad"
         role="group"
         {{ $padAttrs }}
-        tabindex="{{ $isDisabled ? '-1' : '0' }}"
+        tabindex="{{ $split->disabled ? '-1' : '0' }}"
         x-on:keydown="onKeydown($event)"
     >
         <canvas
@@ -73,9 +75,9 @@
         </div>
     </div>
 
-    <?php if ($showToolbar || isset($actions)): ?>
+    <?php if ($isShowToolbar || $hasActions): ?>
         <div data-slot="signature-toolbar">
-            <?php if ($showToolbar): ?>
+            <?php if ($isShowToolbar): ?>
                 <div data-slot="signature-controls">
                     <x-ui::button variant="ghost" size="xs" x-on:click="undo()" x-bind:disabled="!canUndo || _isDisabled()">
                         <x-ui::icon name="undo-2" size="xs" />
@@ -91,7 +93,7 @@
                     </x-ui::button>
                 </div>
             <?php endif; ?>
-            <?php if (isset($actions)): ?>
+            <?php if ($hasActions): ?>
                 <div data-slot="signature-actions">{{ $actions }}</div>
             <?php endif; ?>
         </div>

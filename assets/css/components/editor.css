@@ -19,12 +19,13 @@
         border-radius: var(--radius-xl);
     }
 
-    [data-slot='editor'][data-invalid] [data-slot='editor-host'] {
-        box-shadow: 0 0 0 3px var(--ring-color-invalid);
-    }
-
-    [data-slot='editor'][data-disabled] [data-slot='editor-host'] {
-        opacity: 0.6;
-        pointer-events: none;
+    [data-slot='editor'] {
+        &:is([data-invalid], [aria-invalid='true']) [data-slot='editor-host'] {
+            box-shadow: 0 0 0 3px var(--ring-color-invalid);
+        }
+        &[data-disabled] [data-slot='editor-host'] {
+            opacity: 0.5;
+            pointer-events: none;
+        }
     }
 }

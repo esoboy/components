@@ -11,79 +11,32 @@
     'hint' => null,
 ])
 @php
-    $parseMaxBytes = static function (mixed $raw): ?int {
-        if ($raw === null || $raw === '') {
-            return null;
-        }
-        if (is_int($raw) || is_float($raw)) {
-            return $raw > 0 ? (int) $raw : null;
-        }
-        if (! is_string($raw)) {
-            return null;
-        }
-        $trimmed = trim($raw);
-        if (ctype_digit($trimmed)) {
-            return (int) $trimmed > 0 ? (int) $trimmed : null;
-        }
-        if (preg_match('/^(\d+(?:\.\d+)?)\s*(b|kb|k|mb|m|gb|g)$/i', $trimmed, $m) === 1) {
-            $num = (float) $m[1];
-            $unit = strtolower($m[2]);
-            $factor = match ($unit) {
-                'kb', 'k' => 1024,
-                'mb', 'm' => 1048576,
-                'gb', 'g' => 1073741824,
-                default => 1,
-            };
-
-            return $num > 0 ? (int) round($num * $factor) : null;
-        }
-
-        return null;
-    };
-
-    $formatBytes = static function (int $bytes): string {
-        if ($bytes >= 1073741824) {
-            return rtrim(rtrim(number_format($bytes / 1073741824, 1), '0'), '.').' GB';
-        }
-        if ($bytes >= 1048576) {
-            return rtrim(rtrim(number_format($bytes / 1048576, 1), '0'), '.').' MB';
-        }
-        if ($bytes >= 1024) {
-            return rtrim(rtrim(number_format($bytes / 1024, 1), '0'), '.').' KB';
-        }
-
-        return $bytes.' B';
-    };
-
-    $resolvedMaxSize = $parseMaxBytes($maxSize);
+    $resolvedMaxSize = \Esoboy\Ui\Support\FileSize::parseBytes($maxSize);
     $resolvedMaxFiles = is_numeric($maxFiles) && (int) $maxFiles > 0 ? (int) $maxFiles : null;
     $resolvedAccept = is_string($accept) && trim($accept) !== '' ? trim($accept) : null;
-    $isMultiple = (bool) $multiple;
+    $isMultiple = \Esoboy\Ui\Support\UiAttributes::resolveBool($multiple);
+    $isPreview = \Esoboy\Ui\Support\UiAttributes::resolveBool($preview);
+    $isClearable = \Esoboy\Ui\Support\UiAttributes::resolveBool($clearable);
 
     $split = \Esoboy\Ui\Support\UiAttributes::splitControl(
         attributes: $attributes,
         slot: 'file-upload',
         size: $size,
+        extra: [
+            'data-accept' => $resolvedAccept,
+            'data-max-size' => $resolvedMaxSize !== null ? (string) $resolvedMaxSize : null,
+            'data-max-files' => $resolvedMaxFiles !== null ? (string) $resolvedMaxFiles : null,
+        ],
     );
-    $fieldId = $split['id'];
-    $describedBy = $split['describedBy'];
-    $isDisabled = $split['disabled'];
-    $isInvalid = $split['invalid'];
-    $isRequired = $split['required'];
 
     $wireModelBag = \Esoboy\Ui\Support\FormControl::wireModelBag($attributes);
 
     $resolvedLabel = $label ?? __('ui::ui.upload_dropzone');
-    $autoHintParts = [];
-    if ($resolvedAccept !== null) {
-        $autoHintParts[] = $resolvedAccept;
-    }
-    if ($resolvedMaxSize !== null) {
-        $autoHintParts[] = '≤ '.$formatBytes($resolvedMaxSize);
-    }
-    if ($isMultiple && $resolvedMaxFiles !== null) {
-        $autoHintParts[] = '≤ '.$resolvedMaxFiles;
-    }
+    $autoHintParts = array_filter([
+        $resolvedAccept,
+        $resolvedMaxSize !== null ? '≤ '.\Esoboy\Ui\Support\FileSize::format($resolvedMaxSize) : null,
+        $isMultiple && $resolvedMaxFiles !== null ? '≤ '.$resolvedMaxFiles : null,
+    ]);
     $resolvedHint = $hint ?? ($autoHintParts !== [] ? implode(' · ', $autoHintParts) : __('ui::ui.upload_hint'));
 
     $config = \Illuminate\Support\Js::from([
@@ -91,9 +44,9 @@
         'accept' => $resolvedAccept ?? '',
         'maxSize' => $resolvedMaxSize,
         'maxFiles' => $resolvedMaxFiles,
-        'preview' => (bool) $preview,
-        'disabled' => $isDisabled,
-        'required' => $isRequired,
+        'preview' => $isPreview,
+        'disabled' => $split->disabled,
+        'required' => $split->required,
         'messages' => [
             'type' => __('ui::ui.upload_error_type', ['name' => ':name']),
             'size' => __('ui::ui.upload_error_size', ['max' => ':max', 'name' => ':name']),
@@ -102,30 +55,28 @@
             'required' => __('ui::ui.required_value'),
         ],
     ]);
+
     $fileInputAttrs = $wireModelBag->merge([
-        'id' => $fieldId ?: null,
+        'id' => $split->id,
         'multiple' => $isMultiple ? true : null,
         'accept' => $resolvedAccept,
-        'disabled' => $isDisabled ? true : null,
+        'disabled' => $split->disabled ? true : null,
+        'aria-describedby' => $split->describedBy,
+        'aria-invalid' => $split->invalid ? 'true' : null,
     ]);
-    $disabledDataAttrs = \Esoboy\Ui\Support\UiAttributes::bag(['data-disabled' => $isDisabled]);
-    $dropzoneAttrs = \Esoboy\Ui\Support\UiAttributes::bag([
-        ...($split['ariaLabelledBy']
-            ? ['aria-labelledby' => $split['ariaLabelledBy']]
-            : ['aria-label' => $split['ariaLabel'] ?? $resolvedLabel]),
-        'data-disabled' => $isDisabled,
-        'aria-disabled' => $isDisabled ? 'true' : null,
-        'aria-required' => $isRequired ? 'true' : null,
-        'aria-invalid' => $isInvalid ? 'true' : null,
-        'aria-describedby' => $describedBy ?: null,
+    $disabledDataAttrs = \Esoboy\Ui\Support\UiAttributes::bag(['data-disabled' => $split->disabled]);
+    $dropzoneAttrs = $split->controlBag([
+        'id' => null,
+        'aria-label' => $split->ariaLabelledBy ? null : ($split->ariaLabel ?? $resolvedLabel),
     ]);
+    $hasCustomTrigger = isset($trigger) && \Esoboy\Ui\Support\UiAttributes::hasSlotContent($trigger);
 @endphp
 <div
     x-data="uiFileUpload({{ $config }})"
     x-bind:data-dragging="dragging ? '' : null"
     x-bind:data-uploading="uploading ? '' : null"
     x-bind:data-has-files="files.length > 0 ? '' : null"
-    {{ $attributes->whereDoesntStartWith('wire:model')->except($split['rootExcept'])->merge($split['root']) }}
+    {{ $split->rootBag($attributes->whereDoesntStartWith('wire:model')) }}
 >
     <input
         x-ref="input"
@@ -141,12 +92,12 @@
         {{ $fileInputAttrs }}
     />
 
-    <?php if (isset($trigger)): ?>
+    <?php if ($hasCustomTrigger): ?>
         <div
             x-ref="dropzone"
             data-slot="file-upload-dropzone"
             data-custom-trigger
-            {{ $disabledDataAttrs }}
+            {{ $dropzoneAttrs }}
             x-on:click="openPicker()"
             x-on:dragenter.prevent="onDragEnter($event)"
             x-on:dragover.prevent="onDragOver($event)"
@@ -160,7 +111,7 @@
             x-ref="dropzone"
             data-slot="file-upload-dropzone"
             role="button"
-            tabindex="{{ $isDisabled ? '-1' : '0' }}"
+            tabindex="{{ $split->disabled ? '-1' : '0' }}"
             {{ $dropzoneAttrs }}
             x-on:click="openPicker()"
             x-on:keydown.enter.prevent="openPicker()"
@@ -246,7 +197,7 @@
                     <x-ui::button
                         variant="ghost"
                         size="icon-xs"
-                        :disabled="$isDisabled"
+                        :disabled="$split->disabled"
                         x-on:click.stop="remove(idx)"
                         :aria-label="__('ui::ui.remove')"
                     >
@@ -255,9 +206,9 @@
                 </div>
             </div>
         </template>
-        <?php if ($clearable): ?>
+        <?php if ($isClearable): ?>
             <div data-slot="file-upload-footer" x-show="files.length > 1" x-cloak>
-                <x-ui::button variant="ghost" size="xs" :disabled="$isDisabled" x-on:click="clear()">
+                <x-ui::button variant="ghost" size="xs" :disabled="$split->disabled" x-on:click="clear()">
                     <x-ui::icon name="trash" size="xs" />
                     {{ __('ui::ui.upload_clear_all') }}
                 </x-ui::button>

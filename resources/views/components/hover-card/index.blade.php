@@ -1,4 +1,4 @@
-@blaze
+@blaze(fold: true)
 @props([
     'openDelay' => 250,
     'closeDelay' => 150,

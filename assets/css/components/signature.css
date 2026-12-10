@@ -19,21 +19,21 @@
         transition:
             border-color var(--transition-duration-fast) var(--ease-ui),
             box-shadow var(--transition-duration-fast) var(--ease-ui);
+        &:focus-visible {
+            border-color: var(--color-focus);
+            box-shadow: 0 0 0 3px var(--ring-color-focus);
+        }
     }
 
-    [data-slot='signature-pad']:focus-visible {
-        border-color: var(--color-focus);
-        box-shadow: 0 0 0 3px var(--ring-color-focus);
-    }
-
-    [data-slot='signature'][data-invalid] [data-slot='signature-pad'] {
-        border-color: var(--color-danger);
-        box-shadow: 0 0 0 3px var(--ring-color-invalid);
-    }
-
-    [data-slot='signature'][data-disabled] [data-slot='signature-pad'] {
-        opacity: 0.5;
-        pointer-events: none;
+    [data-slot='signature'] {
+        &:is([data-invalid], [aria-invalid='true']) [data-slot='signature-pad'] {
+            border-color: var(--color-danger);
+            box-shadow: 0 0 0 3px var(--ring-color-invalid);
+        }
+        &[data-disabled] [data-slot='signature-pad'] {
+            opacity: 0.5;
+            pointer-events: none;
+        }
     }
 
     [data-slot='signature-canvas'] {

@@ -7,7 +7,7 @@ import {
     parseTimePart,
     scrollTimeColumns,
 } from '../core/datetime.js'
-import { focusElement, isDisabled } from '../core/dom.js'
+import { createDisabledResolver, focusElement, readDomString } from '../core/dom.js'
 import { attachStepValidation } from '../core/form.js'
 import { isPickerTriggerKey, uiPopover } from '../core/overlay.js'
 
@@ -40,6 +40,7 @@ export function uiCalendar({
         second: '00',
     }
     const overlay = popover ? uiPopover() : null
+    const disabledState = createDisabledResolver(disabled)
     let validator = null
     let destroyed = false
     let daysCache = { key: null, days: [], weeks: [] }
@@ -81,6 +82,7 @@ export function uiCalendar({
         },
 
         init() {
+            disabledState.init(this.$root)
             overlay?.init.call(this)
             validator = attachStepValidation(this, {
                 required: this.required,
@@ -107,24 +109,37 @@ export function uiCalendar({
             this.$nextTick(() => {
                 if (!destroyed) syncFromValue(this.value)
             })
-            this.$watch('value', (next) => syncFromValue(next))
+            this.$watch('value', (next) => {
+                if (!destroyed) syncFromValue(next)
+            })
             if (overlay) {
                 this.$watch('open', (isOpen) => {
-                    if (isOpen) {
-                        if (!this.panelMounted) this.panelMounted = true
-                        if (this.withTime) {
-                            syncFromValue(this.value)
-                            this.$nextTick(() => {
-                                if (!destroyed) this.scrollTimeColumns(true)
-                            })
-                        }
+                    if (destroyed || !isOpen) return
+                    if (!this.panelMounted) this.panelMounted = true
+                    if (this.withTime) {
+                        syncFromValue(this.value)
+                        this.$nextTick(() => {
+                            if (!destroyed) this.scrollTimeColumns(true)
+                        })
                     }
                 })
             }
         },
 
         _isDisabled() {
-            return this.disabled || isDisabled(this.$root)
+            return disabledState.check(this.$root)
+        },
+
+        _liveBounds() {
+            return {
+                min: readDomString(this.$root, 'data-min', this.min),
+                max: readDomString(this.$root, 'data-max', this.max),
+            }
+        },
+
+        onTimeColumnClick(unit, event) {
+            const btn = event.target?.closest?.('[data-slot="time-option"]')
+            if (btn) this.setTime(unit, Number(btn.dataset.value))
         },
 
         scrollTimeColumns(instant = true) {
@@ -133,7 +148,8 @@ export function uiCalendar({
 
         get days() {
             const today = getTodayIso()
-            const cacheKey = `${this.viewYear}|${this.viewMonth}|${this.weekStartsOn}|${this.min ?? ''}|${this.max ?? ''}|${today}`
+            const { min: liveMin, max: liveMax } = this._liveBounds()
+            const cacheKey = `${this.viewYear}|${this.viewMonth}|${this.weekStartsOn}|${liveMin ?? ''}|${liveMax ?? ''}|${today}`
             if (daysCache.key === cacheKey) {
                 return daysCache.days
             }
@@ -225,15 +241,9 @@ export function uiCalendar({
             } else if (event.key === 'End') {
                 const offset = (date.getDay() - this.weekStartsOn + 7) % 7
                 date.setDate(date.getDate() + (6 - offset))
-            } else if (event.key === 'PageUp') {
-                const delta = event.shiftKey ? -12 : -1
-                const targetMonthIndex = parsed.month + delta
-                const targetYear = parsed.year + Math.floor(targetMonthIndex / 12)
-                const targetMonth = ((targetMonthIndex % 12) + 12) % 12
-                const maxDay = new Date(targetYear, targetMonth + 1, 0).getDate()
-                date.setFullYear(targetYear, targetMonth, Math.min(parsed.day, maxDay))
-            } else if (event.key === 'PageDown') {
-                const delta = event.shiftKey ? 12 : 1
+            } else if (event.key === 'PageUp' || event.key === 'PageDown') {
+                const sign = event.key === 'PageUp' ? -1 : 1
+                const delta = sign * (event.shiftKey ? 12 : 1)
                 const targetMonthIndex = parsed.month + delta
                 const targetYear = parsed.year + Math.floor(targetMonthIndex / 12)
                 const targetMonth = ((targetMonthIndex % 12) + 12) % 12
@@ -264,8 +274,9 @@ export function uiCalendar({
         },
 
         isDateDisabled(iso) {
-            if (this.min && iso < this.min.slice(0, 10)) return true
-            if (this.max && iso > this.max.slice(0, 10)) return true
+            const { min: liveMin, max: liveMax } = this._liveBounds()
+            if (liveMin && iso < liveMin.slice(0, 10)) return true
+            if (liveMax && iso > liveMax.slice(0, 10)) return true
             return false
         },
 

@@ -36,8 +36,9 @@
 
     $prefixLabel = $label ?? __('ui::ui.table_per_page');
     $suffixUnit = $unit ?? __('ui::ui.table_per_page_unit');
+    ['wrapper' => $wrapperAttrs, 'control' => $selectAttrs] = \Esoboy\Ui\Support\UiAttributes::splitWrapper($attributes);
 @endphp
-<div data-slot="data-table-page-rows">
+<div {{ $wrapperAttrs->merge(['data-slot' => 'data-table-page-rows']) }}>
     <?php if ($prefixLabel !== ''): ?>
         <span data-slot="data-table-page-rows-label">{{ $prefixLabel }}</span>
     <?php endif; ?>
@@ -45,8 +46,7 @@
         :size="$selectSize"
         :value="$resolvedValue"
         :display-value="$resolvedValue"
-        aria-label="{{ __('ui::ui.table_per_page_aria') }}"
-        {{ $attributes }}
+        {{ $selectAttrs->merge(['aria-label' => __('ui::ui.table_per_page_aria')]) }}
     >
         <?php foreach ($normalizedOptions as $opt): ?>
             <x-ui::select.option :value="$opt">{{ $opt }}</x-ui::select.option>

@@ -49,9 +49,9 @@ import ui from '../../vendor/esoboy/ui/dist/ui.js'
 Alpine.plugin(ui)
 ```
 
-### 独立编辑器成品
+### 按需独立资源（Editor / Cropper / Signature / Tour）
 
-`<x-ui::editor>` 使用 Livewire 4 `@assets`（`data-navigate-once`）按需仅加载一次独立构建的 `dist/editor.css` 与 `dist/editor.js`（经内置带内容哈希路由提供；如需托管至 `public/vendor/esoboy/ui/`，可执行 `php artisan vendor:publish --tag=ui-assets`）。
+`<x-ui::editor>`、`<x-ui::cropper>`、`<x-ui::signature>` 与 `<x-ui::tour>` 使用 Livewire 4 `@assets`（`type="module"` + `data-navigate-once`）通过 `UiAssets` 内置内容哈希路由按需加载独立包（`dist/editor.css`、`dist/editor.js`、编辑器 ESM 分块与 `dist/chunks/*.js`），不占用核心 `dist/ui.js` 体积；如需静态托管至 `public/vendor/esoboy/ui/`，执行 `php artisan vendor:publish --tag=ui-assets`。弹层定位完全使用浏览器原生 CSS Anchor Positioning（零 JS scroll/resize 监听器）。
 
 ## 正交属性契约
 
@@ -103,7 +103,7 @@ Alpine.plugin(ui)
 </form>
 ```
 
-- **纯 Livewire 4 表单模型与统一 `change` 事件**：`<x-ui::field>` 与全部表单控件（含 `toggle`、`toggle-group`、`file-upload`、`editor` 与全部复合控件）专为 Livewire 4 表单设计，统一通过 `wire:model` / `wire:model.live` / `wire:model.blur`（复合控件内部经 Alpine `x-modelable`）双向绑定，值变更时统一向外派发 `change` 事件（使用 `x-on:change` 监听，内部子输入框已隔离不冒泡泄露）；表单提交、校验与重置完全交由 Livewire `$this->validate()`、`$errors` 与 `$this->reset()` 驱动，不渲染原生 HTTP 提交隐藏域 `<input type="hidden">`，也不使用 `old()` 回显或拦截原生表单 `submit`/`reset`。
+- **纯 Livewire 4 表单模型与统一 `change` 事件**：`<x-ui::field>` 与全部表单控件（含 `radio-group`、`toggle`、`toggle-group`、`file-upload`、`editor` 与全部复合控件）专为 Livewire 4 表单设计，统一通过 `wire:model` / `wire:model.live` / `wire:model.live.blur`（复合控件内部经 Alpine `x-modelable` 与复合失焦聚合）双向绑定，值变更时统一向外派发 `change` 事件（使用 `x-on:change` 监听，内部子输入框已隔离不冒泡泄露）；表单提交、校验与重置完全交由 Livewire `$this->validate()`、`$errors` 与 `$this->reset()` 驱动，不渲染原生 HTTP 提交隐藏域 `<input type="hidden">`，也不使用 `old()` 回显或拦截原生表单 `submit`/`reset`。
 - **Field 作用域上下文（`FieldContext` 栈）**：`<x-ui::field name="..." required disabled>` 通过作用域栈自动向内部 `field.label`、`field.description`、`field.error` 及所有表单控件透传 `id`、`name`、`errorKey`、`errorBag`、`invalid`、`disabled`、`required` 与 `aria-describedby`（不会因外层非 Field 组件属性发生泄露），按 `error-key` → `name` → `wire:model` → `fieldName` 自动检测 Laravel `$errors` 输出 `data-invalid` 与 `aria-invalid="true"`。未指定 `id`/`name`/`errorKey` 的匿名 Field 不会生成重复 DOM ID，未渲染的描述/错误槽自动从 `aria-describedby` 中剥离。
 - **问卷步进必填校验**：`<x-ui::questionnaire>` 分步向导在切换下一步前通过轻量 `bindStepValidation()` 检查当前步骤的必填控件并聚焦缺失项。
 - **统一 `<div>` Trigger 与关闭包装布局**：所有组件 trigger 与弹层关闭/动作包装器（`dialog.close`、`drawer.close`、`sheet.close`、`popover.close`、`alert-dialog.action/cancel`、`toast.close`）统一使用 `<div>` 容器，实际内部交互元素与数量由宿主决定；纯容器型 trigger/关闭包装器默认不附加样式，且不向包装器内部的子组件穿透样式；选择器/日期时间类控件支持可选 `<x-slot:trigger>`，清除按钮为独立可键盘聚焦 `<button type="button" data-slot="select-clear">`。
@@ -153,12 +153,12 @@ Alpine.plugin(ui)
 ### 时间组件、QrCode、RichText 与 Editor
 
 - **时间组件**：`time-picker` 与 `datetime-picker` 统一使用 `with-seconds`（`withSeconds`）控制秒选择。
-- **QrCode**：`<x-ui::qr-code :value="$url" level="M" size="lg" />` 基于 `endroid/qr-code` 纯服务端输出 SVG（`fill="currentColor"`，自动适配暗黑模式）。
-- **RichText 与 Editor 内容职责**：
-  - `<x-ui::editor>` 负责富文本/Markdown 编辑，**必须显式声明** `input-type="html|markdown"` 与 `output-type="html|markdown"`（不支持 `auto`，缺失或非法值直接抛出异常），经 `wire:model` 绑定值并事件桥接上传与媒体库（`upload-event`、`media-select-event`）。
-  - `<x-ui::rich-text>` 无论传 `:value` 还是使用默认插槽，都**必须显式声明** `input-type="html|markdown"`（不支持 `auto`，缺失或非法值直接抛出异常）；`input-type="markdown"` 时渲染 GFM Markdown 与编辑器产出的混合 HTML 块，`input-type="html"` 时直出 HTML 内容或默认插槽。组件**不做 HTML 清洗**，宿主应用负责保证非受信任内容的安全。
+- **QrCode**：`<x-ui::qr-code :value="$url" level="M" size="lg" />` 基于可选依赖 `endroid/qr-code`（位于 `composer.json` `suggest`，需宿主按需安装 `composer require endroid/qr-code`）纯服务端输出 SVG（`fill="currentColor"`，自动适配暗黑模式）。
+- **RichText 与 Editor 内容职责与安全默认**：
+  - `<x-ui::editor>` 负责富文本/Markdown 编辑，**必须显式声明** `input-type="html|markdown"` 与 `output-type="html|markdown"`（不支持 `auto`，缺失或非法值直接抛出异常），默认拦截 `javascript:` / `vbscript:` / `data:text/html` 危险协议并保留相对路径与合法媒体 URL，经 `wire:model` 绑定值并事件桥接上传与媒体库（`upload-event`、`media-select-event`）。
+  - `<x-ui::rich-text>` 无论传 `:value` 还是使用默认插槽，都**必须显式声明** `input-type="html|markdown"`（不支持 `auto`，缺失或非法值直接抛出异常）；`input-type="markdown"` 默认启用安全模式（`html_input => 'strip'`、`allow_unsafe_links => false`），仅在渲染受信任的混合 Markdown（如 `<x-ui::editor>` 输出）时显式传 `allow-html`；`input-type="html"` 直出 HTML 内容或默认插槽（宿主负责净化非受信任 HTML）。
 
 ### 图标与多语言
 
-- 图标名称以包内 Lucide 清单为准（`vendor/esoboy/ui/resources/icons/catalog.php`），如 `<x-ui::icon name="circle-check" size="sm" />`。
-- 组件库仅内置 `cn` 与 `en` 两套翻译（`lang/cn/ui.php`、`lang/en/ui.php`）；宿主负责语言切换与回退。
+- 图标名称以包内分片 Lucide 清单为准（`vendor/esoboy/ui/resources/icons/names.php`，按 `core.php` + `chunks/*.php` 按需加载），如 `<x-ui::icon name="circle-check" size="sm" />`。
+- 组件库内置标准 `zh_CN` 与 `en` 两套翻译（`lang/zh_CN/ui.php`、`lang/en/ui.php`，可执行 `php artisan vendor:publish --tag=ui-lang` 发布覆写）；宿主负责语言切换与回退。

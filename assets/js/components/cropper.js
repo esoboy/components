@@ -1,5 +1,11 @@
 import { clampQuality, createCanvasExportMethods, exposeElementApi } from '../core/canvas.js'
-import { clamp, observeElementResize } from '../core/dom.js'
+import {
+    capturePointer,
+    clamp,
+    createDisabledResolver,
+    observeElementResize,
+    releasePointer,
+} from '../core/dom.js'
 import { bindStepValidation } from '../core/form.js'
 
 const PUBLIC_API_METHODS = [
@@ -64,6 +70,7 @@ function shouldSetCrossOrigin(url) {
 }
 
 export function uiCropper(config = {}) {
+    const disabledState = createDisabledResolver(config.disabled)
     let destroyed = false
     let cleanupResize = () => {}
     let validator = null
@@ -117,6 +124,7 @@ export function uiCropper(config = {}) {
         _unbindApi: null,
 
         init() {
+            disabledState.init(this.$el)
             this._pointers = new Map()
             this._unbindApi = exposeElementApi(this.$el, this, PUBLIC_API_METHODS)
             validator = bindStepValidation(this.$el, {
@@ -156,6 +164,10 @@ export function uiCropper(config = {}) {
             validator?.destroy()
             this._revokeObjectUrl()
             this._pointers?.clear()
+            this._img = null
+            this._stageRect = null
+            this._interaction = null
+            this._pinch = null
             this._unbindApi?.()
             this._unbindApi = null
         },
@@ -183,7 +195,7 @@ export function uiCropper(config = {}) {
         },
 
         _isDisabled() {
-            return this.disabled || this.$el?.hasAttribute('data-disabled')
+            return disabledState.check(this.$el)
         },
 
         _revokeObjectUrl() {
@@ -693,11 +705,7 @@ export function uiCropper(config = {}) {
             const pt = this._stagePoint(event, this._stageRect)
             this._pointers.set(event.pointerId, pt)
 
-            try {
-                stage.setPointerCapture?.(event.pointerId)
-            } catch {
-                // ignore synthetic pointer capture errors
-            }
+            capturePointer(stage, event.pointerId)
 
             // Two-finger pinch zoom
             if (this._pointers.size === 2) {
@@ -807,11 +815,7 @@ export function uiCropper(config = {}) {
 
         onStagePointerUp(event) {
             this._pointers.delete(event.pointerId)
-            try {
-                this.$refs.stage?.releasePointerCapture?.(event.pointerId)
-            } catch {
-                // ignore synthetic pointer capture errors
-            }
+            releasePointer(this.$refs.stage, event.pointerId)
 
             if (this._pointers.size < 2) {
                 this._pinch = null

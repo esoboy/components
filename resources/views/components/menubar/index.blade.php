@@ -1,4 +1,4 @@
-@blaze
+@blaze(fold: true)
 <div
     role="menubar"
     x-data="uiMenubar()"

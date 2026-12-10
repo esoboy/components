@@ -18,91 +18,80 @@
             background-color var(--transition-duration-fast) var(--ease-ui),
             border-color var(--transition-duration-fast) var(--ease-ui),
             box-shadow var(--transition-duration-fast) var(--ease-ui);
-    }
-
-    [data-slot='checkbox']:hover:not(:disabled, [data-disabled], :checked, :indeterminate) {
-        border-color: var(--border-color-emphasis);
-    }
-
-    [data-slot='checkbox']::before {
-        content: '';
-        width: 0.75rem;
-        height: 0.75rem;
-        transform: scale(0);
-        background-color: currentColor;
-        transition: transform var(--transition-duration-fast) var(--ease-ui);
-        mask-position: center;
-        mask-repeat: no-repeat;
-        mask-size: contain;
-        mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");
-    }
-
-    [data-slot='checkbox']:checked,
-    [data-slot='checkbox']:indeterminate {
-        border-color: var(--status-color, var(--color-primary));
-        background-color: var(--status-color, var(--color-primary));
-    }
-
-    [data-slot='checkbox']:checked:hover:not(:disabled, [data-disabled]),
-    [data-slot='checkbox']:indeterminate:hover:not(:disabled, [data-disabled]) {
-        border-color: var(--status-hover, var(--color-primary-hover));
-        background-color: var(--status-hover, var(--color-primary-hover));
-    }
-
-    [data-slot='checkbox']:checked::before,
-    [data-slot='checkbox']:indeterminate::before {
-        transform: scale(1);
-    }
-
-    [data-slot='checkbox']:indeterminate::before {
-        mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M5 12h14'/%3E%3C/svg%3E");
-    }
-
-    [data-slot='checkbox']:focus-visible {
-        border-color: var(--status-color, var(--color-focus));
-        box-shadow: 0 0 0 3px var(--status-ring, var(--ring-color-focus));
-    }
-
-    [data-slot='checkbox'][data-invalid],
-    [data-slot='checkbox'][aria-invalid='true'] {
-        border-color: var(--color-danger);
-        box-shadow: 0 0 0 3px var(--ring-color-invalid);
-    }
-
-    [data-slot='checkbox'][data-invalid]:checked,
-    [data-slot='checkbox'][aria-invalid='true']:checked {
-        border-color: var(--status-color, var(--color-primary));
-    }
-
-    [data-slot='checkbox']:disabled,
-    [data-slot='checkbox'][data-disabled] {
-        opacity: 0.5;
-        cursor: not-allowed;
-        pointer-events: none;
-    }
-
-    [data-slot='checkbox'][data-size='xs'] {
-        width: 0.875rem;
-        height: 0.875rem;
-    }
-    [data-slot='checkbox'][data-size='xs']::before {
-        width: 0.625rem;
-        height: 0.625rem;
-    }
-    [data-slot='checkbox'][data-size='sm'] {
-        width: 0.9375rem;
-        height: 0.9375rem;
-    }
-    [data-slot='checkbox'][data-size='sm']::before {
-        width: 0.6875rem;
-        height: 0.6875rem;
-    }
-    [data-slot='checkbox'][data-size='lg'] {
-        width: 1.25rem;
-        height: 1.25rem;
-    }
-    [data-slot='checkbox'][data-size='lg']::before {
-        width: 0.9375rem;
-        height: 0.9375rem;
+        &:hover:not(:disabled, [data-disabled], :checked, :indeterminate) {
+            border-color: var(--border-color-emphasis);
+        }
+        &::before {
+            content: '';
+            width: 0.75rem;
+            height: 0.75rem;
+            transform: scale(0);
+            background-color: currentColor;
+            transition: transform var(--transition-duration-fast) var(--ease-ui);
+            mask-position: center;
+            mask-repeat: no-repeat;
+            mask-size: contain;
+            mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");
+        }
+        &:checked,
+        &:indeterminate {
+            border-color: var(--status-color, var(--color-primary));
+            background-color: var(--status-color, var(--color-primary));
+        }
+        &:checked:hover:not(:disabled, [data-disabled]),
+        &:indeterminate:hover:not(:disabled, [data-disabled]) {
+            border-color: var(--status-hover, var(--color-primary-hover));
+            background-color: var(--status-hover, var(--color-primary-hover));
+        }
+        &:checked::before,
+        &:indeterminate::before {
+            transform: scale(1);
+        }
+        &:indeterminate::before {
+            mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M5 12h14'/%3E%3C/svg%3E");
+        }
+        &:focus-visible {
+            border-color: var(--status-color, var(--color-focus));
+            box-shadow: 0 0 0 3px var(--status-ring, var(--ring-color-focus));
+        }
+        &[data-invalid],
+        &[aria-invalid='true'] {
+            border-color: var(--color-danger);
+            box-shadow: 0 0 0 3px var(--ring-color-invalid);
+        }
+        &[data-invalid]:checked,
+        &[aria-invalid='true']:checked {
+            border-color: var(--status-color, var(--color-primary));
+        }
+        &:disabled,
+        &[data-disabled] {
+            opacity: 0.5;
+            cursor: not-allowed;
+            pointer-events: none;
+        }
+        &[data-size='xs'] {
+            width: 0.875rem;
+            height: 0.875rem;
+        }
+        &[data-size='xs']::before {
+            width: 0.625rem;
+            height: 0.625rem;
+        }
+        &[data-size='sm'] {
+            width: 0.9375rem;
+            height: 0.9375rem;
+        }
+        &[data-size='sm']::before {
+            width: 0.6875rem;
+            height: 0.6875rem;
+        }
+        &[data-size='lg'] {
+            width: 1.25rem;
+            height: 1.25rem;
+        }
+        &[data-size='lg']::before {
+            width: 0.9375rem;
+            height: 0.9375rem;
+        }
     }
 }

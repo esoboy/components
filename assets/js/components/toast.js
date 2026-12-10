@@ -1,4 +1,10 @@
-import { isSafeUrl, waitAnimations } from '../core/dom.js'
+import {
+    capturePointer,
+    isSafeUrl,
+    releasePointer,
+    unwrapPayload,
+    waitAnimations,
+} from '../core/dom.js'
 
 const VALID_STATUSES = new Set(['classic', 'info', 'success', 'warning', 'danger'])
 const VALID_VARIANTS = new Set(['default', 'soft', 'outline'])
@@ -23,21 +29,6 @@ const SWIPE_VELOCITY_THRESHOLD = 0.45
 let toastSeq = 0
 let toasterSeq = 0
 const toasters = new Map()
-
-function unwrapPayload(payload) {
-    if (Array.isArray(payload)) {
-        return payload[0] ?? {}
-    }
-    return payload && typeof payload === 'object' ? payload : {}
-}
-
-function prefersReducedMotion() {
-    return (
-        typeof window !== 'undefined' &&
-        typeof window.matchMedia === 'function' &&
-        window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    )
-}
 
 function resolveSwipeConfig(position) {
     if (position.endsWith('-left')) return { axis: 'x', sign: -1, dir: 'left' }
@@ -94,11 +85,12 @@ export function uiToaster({
     const timers = new Map()
     const paused = new Set()
     const elements = new Map()
-    const observers = new Map()
+    const observedTargets = new Map()
+    const targetToId = new WeakMap()
     const removalTokens = new Map()
     const layoutCache = new Map()
     const exitTimers = new Set()
-    const rafIds = new Set()
+    let resizeObserver = null
     let lastToasterHeight = 0
     let drag = null
     let lastPointerType = null
@@ -142,22 +134,27 @@ export function uiToaster({
                 rootEl.addEventListener('pointermove', onToasterPointerMove, { passive: true })
             }
 
-            if (typeof window !== 'undefined') {
-                if (Array.isArray(initialCommands) && initialCommands.length > 0) {
-                    const replay = () => {
-                        if (destroyed) return
-                        for (const cmd of initialCommands) {
-                            if (!cmd || typeof cmd.event !== 'string') continue
-                            window.dispatchEvent(
-                                new CustomEvent(cmd.event, { detail: cmd.detail ?? {} }),
-                            )
+            if (Array.isArray(initialCommands) && initialCommands.length > 0) {
+                const replay = () => {
+                    if (destroyed) return
+                    for (const cmd of initialCommands) {
+                        if (!cmd || typeof cmd.event !== 'string') continue
+                        const detail = cmd.detail ?? {}
+                        if (cmd.event === 'ui-toast' && shouldAccept(toasterMeta, detail)) {
+                            this.add(detail)
+                        } else if (cmd.event === 'ui-toast-dismiss' && toasters.size <= 1) {
+                            this.onDismiss(detail)
+                        } else if (cmd.event === 'ui-toast-clear' && toasters.size <= 1) {
+                            this.onClear(detail)
+                        } else if (typeof window !== 'undefined') {
+                            window.dispatchEvent(new CustomEvent(cmd.event, { detail }))
                         }
                     }
-                    if (typeof this.$nextTick === 'function') {
-                        this.$nextTick(replay)
-                    } else {
-                        queueMicrotask(replay)
-                    }
+                }
+                if (typeof this.$nextTick === 'function') {
+                    this.$nextTick(replay)
+                } else {
+                    queueMicrotask(replay)
                 }
             }
         },
@@ -385,7 +382,7 @@ export function uiToaster({
                 actionHref,
                 actionOnClick,
                 actionDismiss,
-                mounted: prefersReducedMotion(),
+                mounted: true,
                 closing: false,
                 swiping: false,
                 swipeOut: null,
@@ -408,10 +405,30 @@ export function uiToaster({
             this.items = this.items.filter((item) => !overflowIds.has(item.id))
         },
 
+        _ensureResizeObserver() {
+            if (resizeObserver || typeof ResizeObserver === 'undefined') return resizeObserver
+            resizeObserver = new ResizeObserver((entries) => {
+                if (destroyed) return
+                for (const entry of entries) {
+                    const id = targetToId.get(entry.target)
+                    if (!id) continue
+                    const el = elements.get(id)
+                    if (!el?.isConnected) continue
+                    const item = this.items.find((it) => it.id === id)
+                    if (!item || item.closing) continue
+                    this.measureToast(id)
+                }
+            })
+            return resizeObserver
+        },
+
         registerToast(id, el) {
             if (!el) return
-            const prevObserver = observers.get(id)
-            if (prevObserver) prevObserver.disconnect()
+            const prevTarget = observedTargets.get(id)
+            if (prevTarget && resizeObserver) {
+                resizeObserver.unobserve(prevTarget)
+                observedTargets.delete(id)
+            }
 
             elements.set(id, el)
 
@@ -432,42 +449,12 @@ export function uiToaster({
                 runMeasure()
             }
 
-            if (typeof ResizeObserver !== 'undefined') {
-                const contentEl = el.querySelector('[data-slot="toast-content"]')
-                const observer = new ResizeObserver(() => {
-                    if (!el.isConnected) return
-                    const item = this.items.find((entry) => entry.id === id)
-                    if (!item || item.closing) return
-                    this.measureToast(id)
-                })
-                if (contentEl) {
-                    observer.observe(contentEl)
-                } else {
-                    observer.observe(el)
-                }
-                observers.set(id, observer)
-            }
-
-            const item = this.items.find((entry) => entry.id === id)
-            if (item && !item.mounted) {
-                if (prefersReducedMotion()) {
-                    item.mounted = true
-                } else {
-                    const id1 = requestAnimationFrame(() => {
-                        rafIds.delete(id1)
-                        if (destroyed) return
-                        const id2 = requestAnimationFrame(() => {
-                            rafIds.delete(id2)
-                            if (destroyed) return
-                            const current = this.items.find((entry) => entry.id === id)
-                            if (current && !current.closing) {
-                                current.mounted = true
-                            }
-                        })
-                        rafIds.add(id2)
-                    })
-                    rafIds.add(id1)
-                }
+            const ro = this._ensureResizeObserver()
+            if (ro) {
+                const target = el.querySelector('[data-slot="toast-content"]') ?? el
+                targetToId.set(target, id)
+                observedTargets.set(id, target)
+                ro.observe(target)
             }
         },
 
@@ -761,9 +748,7 @@ export function uiToaster({
                 }
                 drag.active = true
                 item.swiping = true
-                try {
-                    drag.el.setPointerCapture?.(event.pointerId)
-                } catch {}
+                capturePointer(drag.el, event.pointerId)
             }
 
             const offset = primary >= 0 ? primary : primary * 0.18
@@ -802,14 +787,7 @@ export function uiToaster({
                 pointerId: drag.pointerId,
             }
             drag = null
-
-            try {
-                if (el?.hasPointerCapture?.(pointerId)) {
-                    el.releasePointerCapture(pointerId)
-                }
-            } catch {
-                // Ignore pointer release race
-            }
+            releasePointer(el, pointerId)
 
             if (!wasActive) {
                 if (!cancelled && event?.pointerType === 'touch' && this.activeItems().length > 1) {
@@ -943,10 +921,10 @@ export function uiToaster({
             removalTokens.delete(id)
             layoutCache.delete(id)
             if (drag?.id === id) drag = null
-            const observer = observers.get(id)
-            if (observer) {
-                observer.disconnect()
-                observers.delete(id)
+            const target = observedTargets.get(id)
+            if (target) {
+                resizeObserver?.unobserve(target)
+                observedTargets.delete(id)
             }
             delete this.heights[id]
         },
@@ -960,10 +938,6 @@ export function uiToaster({
                 clearTimeout(timerId)
             }
             exitTimers.clear()
-            for (const rafId of rafIds) {
-                cancelAnimationFrame(rafId)
-            }
-            rafIds.clear()
             if (resizeRaf !== null) {
                 cancelAnimationFrame(resizeRaf)
                 resizeRaf = null
@@ -972,10 +946,9 @@ export function uiToaster({
             elements.clear()
             removalTokens.clear()
             layoutCache.clear()
-            for (const observer of observers.values()) {
-                observer.disconnect()
-            }
-            observers.clear()
+            resizeObserver?.disconnect()
+            resizeObserver = null
+            observedTargets.clear()
             this.heights = {}
             this.items = []
             this.hovered = false

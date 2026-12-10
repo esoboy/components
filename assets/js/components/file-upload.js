@@ -1,4 +1,4 @@
-import { isDisabled } from '../core/dom.js'
+import { createDisabledResolver, readDomNumber, readDomString } from '../core/dom.js'
 import { bindStepValidation } from '../core/form.js'
 
 let fileUid = 0
@@ -42,6 +42,7 @@ function matchesAccept(file, accept) {
 }
 
 export function uiFileUpload(config = {}) {
+    const disabledState = createDisabledResolver(config.disabled)
     let dragDepth = 0
     let validator = null
     let onWindowDragReset = null
@@ -62,6 +63,7 @@ export function uiFileUpload(config = {}) {
         errorMessage: '',
 
         init() {
+            disabledState.init(this.$root)
             validator = bindStepValidation(this.$root, {
                 required: this.required,
                 isEmpty: () => !this._hasAnyFile(),
@@ -95,7 +97,28 @@ export function uiFileUpload(config = {}) {
         },
 
         _isDisabled() {
-            return this.disabled || isDisabled(this.$root)
+            return disabledState.check(this.$root)
+        },
+
+        _accept() {
+            return readDomString(this.$root, 'data-accept', this.accept) ?? ''
+        },
+
+        _maxSize() {
+            return readDomNumber(this.$root, 'data-max-size', this.maxSize)
+        },
+
+        _maxFiles() {
+            return readDomNumber(this.$root, 'data-max-files', this.maxFiles)
+        },
+
+        _withSyncingInput(dispatchChange) {
+            this._syncingInput = true
+            try {
+                this._syncNativeInput(dispatchChange)
+            } finally {
+                this._syncingInput = false
+            }
         },
 
         _hasAnyFile() {
@@ -186,8 +209,12 @@ export function uiFileUpload(config = {}) {
             const rejected = []
             const accepted = []
 
+            const accept = this._accept()
+            const maxSize = this._maxSize()
+            const maxFiles = this._maxFiles()
+
             for (const file of incoming) {
-                if (!matchesAccept(file, this.accept)) {
+                if (!matchesAccept(file, accept)) {
                     rejected.push(
                         String(this.messages.type ?? 'Unsupported file: :name').replace(
                             ':name',
@@ -196,10 +223,10 @@ export function uiFileUpload(config = {}) {
                     )
                     continue
                 }
-                if (this.maxSize && file.size > this.maxSize) {
+                if (maxSize && file.size > maxSize) {
                     rejected.push(
                         String(this.messages.size ?? 'File too large (:max): :name')
-                            .replace(':max', formatBytes(this.maxSize))
+                            .replace(':max', formatBytes(maxSize))
                             .replace(':name', file.name),
                     )
                     continue
@@ -210,12 +237,7 @@ export function uiFileUpload(config = {}) {
             if (accepted.length === 0) {
                 if (rejected.length > 0) {
                     this.errorMessage = rejected[0]
-                    this._syncingInput = true
-                    try {
-                        this._syncNativeInput(false)
-                    } finally {
-                        this._syncingInput = false
-                    }
+                    this._withSyncingInput(false)
                 }
                 return false
             }
@@ -225,11 +247,11 @@ export function uiFileUpload(config = {}) {
 
             const candidateFiles = this.multiple ? accepted : accepted.slice(0, 1)
             for (const file of candidateFiles) {
-                if (this.multiple && this.maxFiles && nextEntries.length >= this.maxFiles) {
+                if (this.multiple && maxFiles && nextEntries.length >= maxFiles) {
                     rejected.push(
                         String(this.messages.maxFiles ?? 'Max :max files').replace(
                             ':max',
-                            String(this.maxFiles),
+                            String(maxFiles),
                         ),
                     )
                     break
@@ -263,12 +285,7 @@ export function uiFileUpload(config = {}) {
             if (addedCount === 0) {
                 if (rejected.length > 0) {
                     this.errorMessage = rejected[0]
-                    this._syncingInput = true
-                    try {
-                        this._syncNativeInput(false)
-                    } finally {
-                        this._syncingInput = false
-                    }
+                    this._withSyncingInput(false)
                 }
                 return false
             }
@@ -283,12 +300,7 @@ export function uiFileUpload(config = {}) {
             }
 
             if (syncBackToInput || this.multiple || rejected.length > 0) {
-                this._syncingInput = true
-                try {
-                    this._syncNativeInput(syncBackToInput)
-                } finally {
-                    this._syncingInput = false
-                }
+                this._withSyncingInput(syncBackToInput)
             }
         },
 
@@ -305,12 +317,7 @@ export function uiFileUpload(config = {}) {
             }
             this.files = this.files.filter((_, idx) => idx !== index)
             this.errorMessage = ''
-            this._syncingInput = true
-            try {
-                this._syncNativeInput(true)
-            } finally {
-                this._syncingInput = false
-            }
+            this._withSyncingInput(true)
         },
 
         clear(dispatchChange = true) {
@@ -320,12 +327,7 @@ export function uiFileUpload(config = {}) {
             this.errorMessage = ''
             this.uploading = false
             this.progress = 0
-            this._syncingInput = true
-            try {
-                this._syncNativeInput(dispatchChange)
-            } finally {
-                this._syncingInput = false
-            }
+            this._withSyncingInput(dispatchChange)
         },
 
         onUploadStart() {

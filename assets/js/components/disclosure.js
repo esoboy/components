@@ -1,32 +1,34 @@
-import { isDisabled, resolveFocusableTarget, visibleItems } from '../core/dom.js'
+import { createDisabledResolver, isDisabled, syncTriggerAria, visibleItems } from '../core/dom.js'
 import { navigateItems } from '../core/keyboard.js'
 import { hasScalarValue, hasValue, toggleListValue } from '../core/value.js'
 
 export function uiDisclosure({ open = false, disabled = false } = {}) {
-    const syncTriggerAria = (ctx, isOpen) => {
-        const trigger = ctx.$refs?.trigger
-        if (!trigger || trigger.tagName !== 'DIV' || trigger.hasAttribute('role')) return
-        const target = resolveFocusableTarget(trigger)
-        if (target && target !== trigger && trigger.hasAttribute('data-aria-expanded-proxy')) {
-            target.setAttribute('aria-expanded', String(Boolean(isOpen)))
-        }
-    }
+    const disabledState = createDisabledResolver(disabled)
+    let destroyed = false
 
     return {
         open: Boolean(open),
         disabled: Boolean(disabled),
 
         init() {
+            disabledState.init(this.$root)
             this.$nextTick(() => {
-                syncTriggerAria(this, this.open)
-                this.$watch('open', (value) => syncTriggerAria(this, Boolean(value)))
+                if (destroyed) return
+                syncTriggerAria(this.$refs?.trigger, this.open)
+                this.$watch('open', (value) => {
+                    if (!destroyed) syncTriggerAria(this.$refs?.trigger, Boolean(value))
+                })
             })
         },
 
         toggle() {
-            if (this.disabled || isDisabled(this.$root)) return
+            if (disabledState.check(this.$root)) return
             this.open = !this.open
             this.$dispatch('change', { open: this.open })
+        },
+
+        destroy() {
+            destroyed = true
         },
     }
 }

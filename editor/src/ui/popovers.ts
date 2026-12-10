@@ -12,7 +12,7 @@ import { clearFormatting } from '../formatting'
 import { createIcon } from '../icons'
 import type { TranslateFn } from '../i18n'
 import { applyMediaSize } from '../media'
-import { MEDIA_DISPLAY_SIZES, type MediaDisplaySize } from '../schema'
+import { isSafeLinkURL, MEDIA_DISPLAY_SIZES, type MediaDisplaySize } from '../schema'
 import { createField, createToolButton, el } from './dom'
 
 const TEXT_COLOR_SWATCHES = [
@@ -367,7 +367,7 @@ export function renderLinkPopover(
     form.addEventListener('submit', (event) => {
         event.preventDefault()
         const href = hrefInput.value.trim()
-        if (!href) {
+        if (!href || !isSafeLinkURL(href)) {
             errorEl.textContent = t('invalidLink')
             errorEl.hidden = false
             return

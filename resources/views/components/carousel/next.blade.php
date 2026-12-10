@@ -4,8 +4,7 @@
     size="icon-sm"
     x-on:click="next()"
     x-bind:disabled="!canNext"
-    :aria-label="__('ui::ui.next_slide')"
-    {{ $attributes->merge(['data-carousel-next' => '']) }}
+    {{ $attributes->merge(['data-carousel-next' => '', 'aria-label' => __('ui::ui.next_slide')]) }}
 >
     <?php if (! \Esoboy\Ui\Support\UiAttributes::hasSlotContent($slot)): ?>
         <x-ui::icon name="chevron-right" size="sm" />

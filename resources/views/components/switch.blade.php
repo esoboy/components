@@ -13,7 +13,7 @@
         extra: [
             'type' => 'checkbox',
             'role' => 'switch',
-            'checked' => (bool) $checked,
+            'checked' => \Esoboy\Ui\Support\UiAttributes::resolveBool($checked),
         ],
     );
 @endphp

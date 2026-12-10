@@ -9,7 +9,6 @@
     'variant' => 'default',
 ])
 @php
-    $variantValue = \Esoboy\Ui\Support\ComponentVariant::resolve($variant, 'default', ['default', 'surface']);
     $hasCollapsed = isset($collapsed) && \Esoboy\Ui\Support\UiAttributes::hasSlotContent($collapsed);
     $isCollapsible = $hasCollapsed && \Esoboy\Ui\Support\UiAttributes::resolveBool($collapsible);
     $startOpen = ! $isCollapsible || ! \Esoboy\Ui\Support\UiAttributes::resolveBool($defaultCollapsed);
@@ -24,7 +23,7 @@
 
     $meta = \Esoboy\Ui\Support\UiAttributes::slot(
         slot: 'data-table-filters',
-        variant: $variantValue,
+        variant: $variant,
         defaultVariant: 'default',
         allowedVariants: ['default', 'surface'],
         extra: [
@@ -36,6 +35,11 @@
     );
     $expandCloakAttrs = \Esoboy\Ui\Support\UiAttributes::bag(['x-cloak' => $startOpen ? '' : null]);
     $collapseCloakAttrs = \Esoboy\Ui\Support\UiAttributes::bag(['x-cloak' => ! $startOpen ? '' : null]);
+    $clearTriggerAttrs = \Esoboy\Ui\Support\UiAttributes::bag(
+        is_string($clearAction) && trim($clearAction) !== ''
+            ? ['wire:click' => trim($clearAction)]
+            : ['x-on:click' => "\$dispatch('clear-filters')"],
+    );
     $collapsedContainerAttrs = \Esoboy\Ui\Support\UiAttributes::bag(
         $isCollapsible
             ? [
@@ -87,31 +91,17 @@
                     <?php endif; ?>
 
                     <?php if ($isClearable): ?>
-                        <?php if (is_string($clearAction) && trim($clearAction) !== ''): ?>
-                            <x-ui::button
-                                type="button"
-                                variant="ghost"
-                                size="sm"
-                                :disabled="$clearDisabled"
-                                data-filter-clear
-                                wire:click="{{ trim($clearAction) }}"
-                            >
-                                <x-ui::icon name="rotate-ccw" size="xs" />
-                                <span>{{ __('ui::ui.table_clear_filters') }}</span>
-                            </x-ui::button>
-                        <?php else: ?>
-                            <x-ui::button
-                                type="button"
-                                variant="ghost"
-                                size="sm"
-                                :disabled="$clearDisabled"
-                                data-filter-clear
-                                x-on:click="$dispatch('clear-filters')"
-                            >
-                                <x-ui::icon name="rotate-ccw" size="xs" />
-                                <span>{{ __('ui::ui.table_clear_filters') }}</span>
-                            </x-ui::button>
-                        <?php endif; ?>
+                        <x-ui::button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            :disabled="$clearDisabled"
+                            data-filter-clear
+                            {{ $clearTriggerAttrs }}
+                        >
+                            <x-ui::icon name="rotate-ccw" size="xs" />
+                            <span>{{ __('ui::ui.table_clear_filters') }}</span>
+                        </x-ui::button>
                     <?php endif; ?>
 
                     {{ $actions ?? '' }}

@@ -1,5 +1,4 @@
-import { computeTopLayerPosition } from '../core/anchor.js'
-import { focusElement, isRtl } from '../core/dom.js'
+import { clamp, focusElement, hasOpenTopLayer, isEditableTarget, isRtl } from '../core/dom.js'
 import { isComposingEvent } from '../core/search.js'
 
 function safeQueryTarget(selector) {
@@ -8,6 +7,46 @@ function safeQueryTarget(selector) {
         return document.querySelector(selector)
     } catch {
         return null
+    }
+}
+
+function positionTourCard(
+    anchor,
+    card,
+    viewport,
+    { side = 'bottom', offset = 12, padding = 16, rtl = false },
+) {
+    const startX = rtl ? anchor.right - card.width : anchor.left
+    const coords = (s) => {
+        if (s === 'top') return { x: startX, y: anchor.top - card.height - offset }
+        if (s === 'left') return { x: anchor.left - card.width - offset, y: anchor.top }
+        if (s === 'right') return { x: anchor.right + offset, y: anchor.top }
+        return { x: startX, y: anchor.bottom + offset }
+    }
+    const opposite = { top: 'bottom', bottom: 'top', left: 'right', right: 'left' }
+    let resolved = side
+    let pos = coords(resolved)
+    const overflows =
+        (resolved === 'bottom' && pos.y + card.height > viewport.height - padding) ||
+        (resolved === 'top' && pos.y < padding) ||
+        (resolved === 'right' && pos.x + card.width > viewport.width - padding) ||
+        (resolved === 'left' && pos.x < padding)
+    if (overflows && opposite[resolved]) {
+        const alt = coords(opposite[resolved])
+        const altFits =
+            alt.x >= padding &&
+            alt.x + card.width <= viewport.width - padding &&
+            alt.y >= padding &&
+            alt.y + card.height <= viewport.height - padding
+        if (altFits) pos = alt
+    }
+    return {
+        x: Math.round(
+            clamp(pos.x, padding, Math.max(padding, viewport.width - card.width - padding)),
+        ),
+        y: Math.round(
+            clamp(pos.y, padding, Math.max(padding, viewport.height - card.height - padding)),
+        ),
     }
 }
 
@@ -43,17 +82,9 @@ export function uiTour(config = {}) {
                 if (destroyed || !this.open || event.defaultPrevented || isComposingEvent(event)) {
                     return
                 }
-                const target = event.target
-                const inEditable =
-                    target?.matches?.('input, textarea, select') ||
-                    Boolean(target?.isContentEditable)
+                const inEditable = isEditableTarget(event.target)
                 if (event.key === 'Escape') {
-                    if (
-                        typeof document !== 'undefined' &&
-                        document.querySelector('dialog[open], [popover]:popover-open')
-                    ) {
-                        return
-                    }
+                    if (hasOpenTopLayer()) return
                     event.preventDefault()
                     this.skip()
                 } else if (
@@ -124,6 +155,7 @@ export function uiTour(config = {}) {
             destroyed = true
             this._unbindWindowListeners()
             returnFocusEl = null
+            this._root = null
         },
 
         _collectSteps() {
@@ -206,7 +238,7 @@ export function uiTour(config = {}) {
             })
         },
 
-        skip() {
+        _closeTour(eventName) {
             started = false
             this._unbindWindowListeners()
             this.open = false
@@ -214,18 +246,15 @@ export function uiTour(config = {}) {
             this.spotlightStyle = ''
             this.cardStyle = ''
             this._restoreFocus()
-            this.$dispatch('tour-skip', { index: this.index })
+            this.$dispatch(eventName, { index: this.index })
+        },
+
+        skip() {
+            this._closeTour('tour-skip')
         },
 
         finish() {
-            started = false
-            this._unbindWindowListeners()
-            this.open = false
-            this.hasTarget = false
-            this.spotlightStyle = ''
-            this.cardStyle = ''
-            this._restoreFocus()
-            this.$dispatch('tour-finish', { index: this.index })
+            this._closeTour('tour-finish')
         },
 
         _position({ scroll = false } = {}) {
@@ -255,16 +284,14 @@ export function uiTour(config = {}) {
             const left = Math.max(0, rect.left - pad)
             const width = rect.width + pad * 2
             const height = rect.height + pad * 2
-            const placed = computeTopLayerPosition(
+            const placed = positionTourCard(
                 rect,
                 { width: cardWidth, height: cardHeight },
                 viewport,
                 {
                     side: step.placement || 'bottom',
-                    align: 'start',
                     offset: 12,
                     padding: 16,
-                    allowFlip: true,
                     rtl: isRtl(this._root ?? document.documentElement),
                 },
             )

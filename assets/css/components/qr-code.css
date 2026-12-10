@@ -18,29 +18,27 @@
         shape-rendering: crispEdges;
     }
 
-    [data-slot='qr-code'][data-size='xs'] [data-slot='qr-code-svg'] {
-        width: 5rem;
-        height: 5rem;
-    }
-
-    [data-slot='qr-code'][data-size='sm'] [data-slot='qr-code-svg'] {
-        width: 7.5rem;
-        height: 7.5rem;
-    }
-
-    [data-slot='qr-code'][data-size='lg'] [data-slot='qr-code-svg'] {
-        width: 12.5rem;
-        height: 12.5rem;
-    }
-
-    [data-slot='qr-code'][data-size='xl'] [data-slot='qr-code-svg'] {
-        width: 15rem;
-        height: 15rem;
-    }
-
-    [data-slot='qr-code'][data-size='2xl'] [data-slot='qr-code-svg'] {
-        width: 18rem;
-        height: 18rem;
+    [data-slot='qr-code'] {
+        &[data-size='xs'] [data-slot='qr-code-svg'] {
+            width: 5rem;
+            height: 5rem;
+        }
+        &[data-size='sm'] [data-slot='qr-code-svg'] {
+            width: 7.5rem;
+            height: 7.5rem;
+        }
+        &[data-size='lg'] [data-slot='qr-code-svg'] {
+            width: 12.5rem;
+            height: 12.5rem;
+        }
+        &[data-size='xl'] [data-slot='qr-code-svg'] {
+            width: 15rem;
+            height: 15rem;
+        }
+        &[data-size='2xl'] [data-slot='qr-code-svg'] {
+            width: 18rem;
+            height: 18rem;
+        }
     }
 
     [data-slot='qr-code-caption'] {

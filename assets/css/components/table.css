@@ -26,24 +26,21 @@
         border-block-start: 1px solid var(--border-color-default);
         background-color: var(--background-color-muted-subtle);
         font-weight: 500;
-    }
-
-    [data-slot='table-footer'] > tr:last-child {
-        border-block-end: 0;
+        & > tr:last-child {
+            border-block-end: 0;
+        }
     }
 
     [data-slot='table-row'] {
         border-block-end: 1px solid var(--border-color-default);
         transition: background-color var(--transition-duration-fast) var(--ease-ui);
-    }
-
-    [data-slot='table-row']:hover {
-        background-color: var(--background-color-muted-subtle);
-    }
-
-    [data-slot='table-row'][data-state='selected'],
-    [data-slot='table-row'][data-selected] {
-        background-color: var(--background-color-muted);
+        &:hover {
+            background-color: var(--background-color-muted-subtle);
+        }
+        &[data-state='selected'],
+        &[data-selected] {
+            background-color: var(--background-color-muted);
+        }
     }
 
     [data-slot='table-head'] {

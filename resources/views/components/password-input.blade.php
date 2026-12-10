@@ -13,22 +13,17 @@
         ],
     );
     $isDisabled = ! empty($meta['data-disabled']);
-    $wrapperKeys = array_values(array_filter(
-        array_keys($attributes->getAttributes()),
-        static fn (string $key): bool => in_array($key, ['class', 'style', 'wire:key', 'x-show', 'x-cloak', 'hidden'], true)
-            || str_starts_with($key, 'x-transition'),
-    ));
-    $wrapperAttrs = $attributes->only($wrapperKeys);
-    $inputAttrs = $attributes->except([...(\Esoboy\Ui\Support\UiAttributes::INTERNAL_CONTROL_ATTRS), ...$wrapperKeys]);
+    ['wrapper' => $wrapperAttrs, 'control' => $inputAttrs] = \Esoboy\Ui\Support\UiAttributes::splitWrapper($attributes);
     $toggleAttrs = \Esoboy\Ui\Support\UiAttributes::bag(['disabled' => $isDisabled]);
 @endphp
 <div {{ $wrapperAttrs->merge([
     'data-slot' => 'password-input',
     'data-size' => $meta['data-size'],
     'data-disabled' => $isDisabled ? true : null,
+    'data-invalid' => ! empty($meta['data-invalid']) ? true : null,
     'x-data' => 'uiPassword()',
 ]) }}>
-    <input {{ $inputAttrs->merge($meta) }} />
+    <input {{ $inputAttrs->except(\Esoboy\Ui\Support\UiAttributes::INTERNAL_CONTROL_ATTRS)->merge($meta) }} />
     <button
         type="button"
         data-slot="password-input-toggle"

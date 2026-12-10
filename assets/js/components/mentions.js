@@ -1,4 +1,4 @@
-import { isDisabled, visibleItems } from '../core/dom.js'
+import { createDisabledResolver, visibleItems } from '../core/dom.js'
 import { attachStepValidation } from '../core/form.js'
 import { uiPopover } from '../core/overlay.js'
 import {
@@ -14,6 +14,7 @@ const ITEM_SELECTOR = '[data-slot="mentions-item"]'
 
 export function uiMentions(config = {}) {
     const overlay = uiPopover()
+    const disabledState = createDisabledResolver(config.disabled)
     let emitter = null
     let cleanupObserver = () => {}
     let validator = null
@@ -41,6 +42,7 @@ export function uiMentions(config = {}) {
         _mentionStart: -1,
 
         init() {
+            disabledState.init(this.$root)
             overlay.init.call(this)
             emitter = createDebouncedEmitter(
                 (term) => this.$dispatch('search', { query: term, trigger: this.trigger }),
@@ -92,7 +94,7 @@ export function uiMentions(config = {}) {
         },
 
         _isDisabled() {
-            return this.disabled || isDisabled(this.$root)
+            return disabledState.check(this.$root)
         },
 
         _items() {
@@ -125,7 +127,6 @@ export function uiMentions(config = {}) {
         _openPanel() {
             if (this._isDisabled()) return
             this.show()
-            this._sync(true)
         },
 
         close() {

@@ -35,6 +35,19 @@ final class UiAttributes
         'aria-labelledby',
     ];
 
+    /** @var list<string> Layout and lifecycle directives kept on outer wrapper containers */
+    public const array WRAPPER_ATTRS = [
+        'class',
+        'style',
+        'wire:key',
+        'wire:ignore',
+        'wire:ignore.self',
+        'x-show',
+        'x-cloak',
+        'hidden',
+        'x-transition',
+    ];
+
     public static function resolveBool(mixed $value): bool
     {
         if (is_bool($value)) {
@@ -61,6 +74,77 @@ final class UiAttributes
         }
 
         return self::resolveBool($value);
+    }
+
+    /**
+     * Constrain a string prop to an allowed closed set, falling back to `$default`.
+     *
+     * @param  list<string>  $allowed
+     */
+    public static function enum(mixed $value, array $allowed, string $default): string
+    {
+        return is_string($value) && in_array($value, $allowed, true) ? $value : $default;
+    }
+
+    /**
+     * Compose a caller's `x-on:click` / `@click` expression with a component's built-in handler.
+     */
+    public static function composeClick(
+        ComponentAttributeBag $attributes,
+        string $handler,
+        bool $guardDisabled = false,
+    ): ComponentAttributeBag {
+        $rawClick = $attributes->get('x-on:click');
+        $callerClick = is_string($rawClick) ? trim($rawClick) : '';
+        $rawShortClick = $attributes->get('@click');
+        $callerShortClick = is_string($rawShortClick) ? trim($rawShortClick) : '';
+
+        $combinedCaller = $callerClick !== '' && $callerShortClick !== ''
+            ? $callerClick.'; '.$callerShortClick
+            : ($callerClick !== '' ? $callerClick : $callerShortClick);
+
+        $expr = $combinedCaller !== '' ? $combinedCaller.'; '.$handler : $handler;
+        if ($guardDisabled) {
+            $expr = "if (!\$el.hasAttribute('data-disabled')) { {$expr}; }";
+        }
+
+        return $attributes->except(['x-on:click', '@click'])->merge([
+            'x-on:click' => $expr,
+        ]);
+    }
+
+    /**
+     * Split caller attributes between an outer layout wrapper and an inner native form control.
+     *
+     * @param  list<string>  $extraWrapperKeys
+     * @return array{wrapper: ComponentAttributeBag, control: ComponentAttributeBag}
+     */
+    public static function splitWrapper(
+        ComponentAttributeBag $attributes,
+        array $extraWrapperKeys = [],
+    ): array {
+        $wrapperKeys = $extraWrapperKeys === []
+            ? self::WRAPPER_ATTRS
+            : [...self::WRAPPER_ATTRS, ...$extraWrapperKeys];
+
+        $wrapperAttrs = [];
+        $controlAttrs = [];
+
+        foreach ($attributes->getAttributes() as $key => $value) {
+            $isWrapper = in_array($key, $wrapperKeys, true)
+                || str_starts_with($key, 'x-transition.');
+
+            if ($isWrapper) {
+                $wrapperAttrs[$key] = $value;
+            } else {
+                $controlAttrs[$key] = $value;
+            }
+        }
+
+        return [
+            'wrapper' => new ComponentAttributeBag($wrapperAttrs),
+            'control' => new ComponentAttributeBag($controlAttrs),
+        ];
     }
 
     /**
@@ -130,8 +214,8 @@ final class UiAttributes
         int $offset = 6,
         string $target = '$refs.trigger',
     ): array {
-        $resolvedSide = in_array($side, ['top', 'right', 'bottom', 'left'], true) ? $side : 'bottom';
-        $resolvedAlign = in_array($align, ['start', 'center', 'end'], true) ? $align : 'center';
+        $resolvedSide = self::enum($side, ['top', 'right', 'bottom', 'left'], 'bottom');
+        $resolvedAlign = self::enum($align, ['start', 'center', 'end'], 'center');
         $anchorRef = str_starts_with($target, '$refs.') ? substr($target, 6) : $target;
 
         $attrs = [
@@ -242,7 +326,9 @@ final class UiAttributes
         }
 
         if ($field !== null) {
-            $fieldId ??= $field->id;
+            if ($fieldId === null && ! $attributes->has('id')) {
+                $fieldId = $field->claimControlId();
+            }
             $fieldDescribedBy ??= $field->describedBy();
             $fieldName ??= $field->name;
             $fieldInvalid ??= $field->invalid;
@@ -319,24 +405,11 @@ final class UiAttributes
     }
 
     /**
-     * Resolve and cleanly split attributes for composite form controls into:
-     * - `root`: non-widget wrapper attributes (data-slot/size/status/disabled/invalid/required, no ARIA control attrs)
-     * - `control`: inner focusable trigger/input attributes (id, aria-describedby, aria-invalid, aria-required)
+     * Resolve and cleanly split attributes for composite form controls into a strongly typed
+     * `ControlAttributes` value object (`rootBag()`, `controlBag()`, and `ArrayAccess`).
      *
      * @param  list<string>  $allowedSizes
      * @param  array<string, string|bool|null>  $extra
-     * @return array{
-     *     root: array<string, string|bool>,
-     *     control: array<string, string|bool>,
-     *     id: ?string,
-     *     describedBy: ?string,
-     *     ariaLabel: ?string,
-     *     ariaLabelledBy: ?string,
-     *     disabled: bool,
-     *     invalid: bool,
-     *     required: bool,
-     *     rootExcept: list<string>,
-     * }
      */
     public static function splitControl(
         ComponentAttributeBag $attributes,
@@ -351,7 +424,7 @@ final class UiAttributes
         bool $disabled = false,
         ?FieldContext $field = null,
         array $extra = [],
-    ): array {
+    ): ControlAttributes {
         $meta = self::control(
             attributes: $attributes,
             slot: $slot,
@@ -431,17 +504,17 @@ final class UiAttributes
             $control['aria-labelledby'] = $ariaLabelledBy;
         }
 
-        return [
-            'root' => $root,
-            'control' => $control,
-            'id' => $id,
-            'describedBy' => $describedBy,
-            'ariaLabel' => $ariaLabel,
-            'ariaLabelledBy' => $ariaLabelledBy,
-            'disabled' => $isDisabled,
-            'invalid' => $isInvalid,
-            'required' => $isRequired,
-            'rootExcept' => self::COMPOSITE_ROOT_EXCEPT,
-        ];
+        return new ControlAttributes(
+            root: $root,
+            control: $control,
+            id: $id,
+            describedBy: $describedBy,
+            ariaLabel: $ariaLabel,
+            ariaLabelledBy: $ariaLabelledBy,
+            disabled: $isDisabled,
+            invalid: $isInvalid,
+            required: $isRequired,
+            rootExcept: self::COMPOSITE_ROOT_EXCEPT,
+        );
     }
 }

@@ -5,6 +5,9 @@ export function uiMediaPreview(config = {}) {
     const configuredCount = Number.isFinite(Number(config.count)) ? Number(config.count) : null
     let destroyed = false
     let boundKeydown = null
+    let stagePointerDown = false
+    let boundPanelEl = null
+    let onPanelPointerDown = null
 
     return {
         ...dialog,
@@ -13,16 +16,41 @@ export function uiMediaPreview(config = {}) {
         scale: 1,
         rotation: 0,
 
+        _bindStagePointerDown() {
+            const panel = this.$refs.panel
+            if (panel === boundPanelEl) return
+            if (boundPanelEl && onPanelPointerDown) {
+                boundPanelEl.removeEventListener('pointerdown', onPanelPointerDown)
+            }
+            boundPanelEl = panel ?? null
+            if (!boundPanelEl) return
+            onPanelPointerDown = (event) => {
+                stagePointerDown = event.target === this.$refs.stage
+            }
+            boundPanelEl.addEventListener('pointerdown', onPanelPointerDown)
+        },
+
+        _unbindStagePointerDown() {
+            if (boundPanelEl && onPanelPointerDown) {
+                boundPanelEl.removeEventListener('pointerdown', onPanelPointerDown)
+            }
+            boundPanelEl = null
+            onPanelPointerDown = null
+            stagePointerDown = false
+        },
+
         init() {
             dialog.init.call(this)
             this.$nextTick(() => {
                 if (destroyed) return
                 this.count = this._liveCount()
                 this._syncStage()
+                this._bindStagePointerDown()
                 this.$watch('open', (isOpen) => {
                     if (destroyed) return
                     if (isOpen) {
                         this._syncStage()
+                        this._bindStagePointerDown()
                         this._bindKeydown()
                     } else {
                         this._unbindKeydown()
@@ -113,9 +141,13 @@ export function uiMediaPreview(config = {}) {
 
         onBackdropClick(event) {
             if (event.target === this.$refs.stage) {
+                const startedOnStage = stagePointerDown
+                stagePointerDown = false
+                if (boundPanelEl && event.detail > 0 && !startedOnStage) return
                 this.close()
                 return
             }
+            stagePointerDown = false
             dialog.onBackdropClick.call(this, event)
         },
 
@@ -197,6 +229,7 @@ export function uiMediaPreview(config = {}) {
         destroy() {
             destroyed = true
             this._unbindKeydown()
+            this._unbindStagePointerDown()
             this._pauseActiveMedia()
             dialog.destroy.call(this)
         },

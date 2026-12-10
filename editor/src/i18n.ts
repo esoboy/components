@@ -1,5 +1,4 @@
 import english from './locales/en.json'
-import chinese from './locales/zh-CN.json'
 
 export type MessageKey = keyof typeof english
 export type LocaleMessages = Partial<Record<MessageKey, string>> & Record<string, string>
@@ -7,18 +6,45 @@ export type Replacements = Record<string, string | number>
 export type TranslateFn = (key: string, values?: Replacements) => string
 
 const DEFAULT_EN: Record<string, string> = english
-const DEFAULT_ZH: Record<string, string> = chinese
+const ZH_TAGS = new Set(['zh', 'zh-cn', 'zh-hans', 'cn'])
 
-const localeRegistry = new Map<string, Record<string, string>>([
-    ['en', DEFAULT_EN],
-    ['zh', DEFAULT_ZH],
-    ['zh-cn', DEFAULT_ZH],
-    ['zh-hans', DEFAULT_ZH],
-    ['cn', DEFAULT_ZH],
-])
+const localeRegistry = new Map<string, Record<string, string>>([['en', DEFAULT_EN]])
+let zhLoadPromise: Promise<void> | null = null
+let zhLoaded = false
 
 function normalizeLocaleTag(locale: string): string {
     return locale.trim().toLowerCase().replace(/_/g, '-')
+}
+
+function isChineseTag(tag: string): boolean {
+    if (!tag) return false
+    if (ZH_TAGS.has(tag)) return true
+    return tag.split('-', 1)[0] === 'zh'
+}
+
+export function isLocaleLoaded(locale: string): boolean {
+    const tag = normalizeLocaleTag(locale)
+    if (!tag) return true
+    if (localeRegistry.has(tag)) return true
+    if (isChineseTag(tag)) return zhLoaded
+    return true
+}
+
+export function ensureLocale(locale: string): Promise<void> {
+    const tag = normalizeLocaleTag(locale)
+    if (!isChineseTag(tag) || zhLoaded) return Promise.resolve()
+    if (!zhLoadPromise) {
+        zhLoadPromise = import('./locales/zh-CN.json').then((mod) => {
+            const messages = (mod.default ?? mod) as Record<string, string>
+            for (const key of ZH_TAGS) {
+                if (!localeRegistry.has(key)) {
+                    localeRegistry.set(key, messages)
+                }
+            }
+            zhLoaded = true
+        })
+    }
+    return zhLoadPromise
 }
 
 /**
@@ -32,7 +58,7 @@ export function registerLocale(locale: string, messages: LocaleMessages): void {
 }
 
 export function getRegisteredLocales(): string[] {
-    return [...localeRegistry.keys()]
+    return [...new Set([...localeRegistry.keys(), ...ZH_TAGS])]
 }
 
 /**

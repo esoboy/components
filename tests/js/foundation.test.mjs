@@ -6,8 +6,7 @@ import { join, resolve } from 'node:path'
 import { compile } from '@tailwindcss/node'
 import { uiCalendar } from '../../assets/js/components/calendar.js'
 import { uiTree } from '../../assets/js/components/tree.js'
-import { parseAnchorModifiers } from '../../assets/js/core/anchor.js'
-import { computeTopLayerPosition } from '../../assets/js/core/overlay.js'
+import { bindCssAnchor } from '../../assets/js/core/overlay.js'
 import { assembleProductionPackage } from '../../scripts/release.js'
 
 const root = resolve(import.meta.dirname, '../..')
@@ -91,6 +90,11 @@ test('assets/css and dist/ui.css have zero class selectors, zero @apply, zero ha
     assert.match(css, /@layer theme\b/)
     assert.match(css, /@variant dark\b/)
     assert.match(css, /@layer components\b/)
+    assert.equal(
+        (css.match(/@layer components\b/g) || []).length,
+        1,
+        'dist/ui.css must merge all component styles into a single @layer components block',
+    )
     assert.match(css, /light-dark\(/)
 
     const cssDir = resolve(root, 'assets/css')
@@ -207,23 +211,43 @@ test('assets/css and dist/ui.css have zero class selectors, zero @apply, zero ha
             /\/\*[\s\S]*?\*\//g,
             '',
         )
-        for (const block of content.matchAll(/([^{};]+)\{([^{}]*--status-[^{}]*)\}/g)) {
-            const selectorList = block[1].split(',')
-            for (const sel of selectorList) {
-                const firstSlot = sel.match(/\[data-slot='([^']+)'\]/)
-                if (!firstSlot) continue
-                const slotName = firstSlot[1]
-                // Sub-slots inherit from an isolated root slot if prefixed with `<root>-`
-                const covered =
-                    isolatedSlots.has(slotName) ||
-                    Array.from(isolatedSlots).some((rootSlot) =>
-                        slotName.startsWith(`${rootSlot}-`),
-                    )
-                assert.equal(
-                    covered,
-                    true,
-                    `${entry} slot [${slotName}] consumes --status-* without :not([data-status]) isolation in base.css`,
-                )
+        // Track selector stack across nested CSS blocks so nested --status-* rules are validated too
+        const stack = []
+        let buf = ''
+        for (let i = 0; i < content.length; i++) {
+            const ch = content[i]
+            if (ch === '{') {
+                stack.push({ selector: buf.trim(), hasStatus: false })
+                buf = ''
+            } else if (ch === '}') {
+                const frame = stack.pop()
+                if (frame && (frame.hasStatus || buf.includes('--status-'))) {
+                    const effective =
+                        [...stack, frame].find((ancestor) =>
+                            ancestor.selector.includes("[data-slot='"),
+                        )?.selector ?? frame.selector
+                    for (const sel of effective.split(',')) {
+                        const firstSlot = sel.match(/\[data-slot='([^']+)'\]/)
+                        if (!firstSlot) continue
+                        const slotName = firstSlot[1]
+                        const covered =
+                            isolatedSlots.has(slotName) ||
+                            Array.from(isolatedSlots).some((rootSlot) =>
+                                slotName.startsWith(`${rootSlot}-`),
+                            )
+                        assert.equal(
+                            covered,
+                            true,
+                            `${entry} slot [${slotName}] consumes --status-* without :not([data-status]) isolation in base.css`,
+                        )
+                    }
+                }
+                buf = ''
+            } else {
+                buf += ch
+                if (stack.length > 0 && buf.includes('--status-')) {
+                    stack[stack.length - 1].hasStatus = true
+                }
             }
         }
     }
@@ -363,7 +387,7 @@ test('dist/ui.js registers Alpine plugin idempotently with zero external depende
 
     assert.deepEqual(
         directives.map(([name]) => name),
-        ['ui-anchor'],
+        [],
     )
 
     const names = registered.map(([name]) => name)
@@ -391,6 +415,7 @@ test('dist/ui.js registers Alpine plugin idempotently with zero external depende
         'uiColorPicker',
         'uiRating',
         'uiPassword',
+        'uiRadioGroup',
         'uiSidebar',
         'uiResizable',
         'uiCarousel',
@@ -402,15 +427,66 @@ test('dist/ui.js registers Alpine plugin idempotently with zero external depende
         'uiCodeBlock',
         'uiMediaPreview',
         'uiMessageScroller',
-        'uiTour',
         'uiQuestionnaire',
-        'uiCropper',
-        'uiSignature',
-        'uiEditor',
         'uiFileUpload',
         'uiAvatarImage',
         'uiPaginationJump',
     ])
+
+    // Strategy A lazy chunks register through window.__esoboyUi both before and after ui(Alpine)
+    for (const chunk of ['cropper', 'signature', 'tour']) {
+        const chunkPath = resolve(root, `dist/chunks/${chunk}.js`)
+        assert.equal(existsSync(chunkPath), true, `dist/chunks/${chunk}.js must exist`)
+    }
+    const prevWindow = globalThis.window
+    try {
+        const lazyRegistered = []
+        const mockAlpine = {
+            data(name, factory) {
+                lazyRegistered.push([name, factory])
+            },
+        }
+        globalThis.window = { Alpine: mockAlpine }
+        const lazyMod = await import(new URL('../../assets/js/core/lazy.js', import.meta.url))
+        const dummyFactory = () => ({})
+        lazyMod.registerLazyComponent('uiMockLazyA', dummyFactory)
+        assert.deepEqual(
+            lazyRegistered.map(([n]) => n),
+            ['uiMockLazyA'],
+        )
+
+        // Pre-Alpine queueing flushed when ui(Alpine) initializes
+        const queuedRegistered = []
+        const laterAlpine = {
+            data(name, factory) {
+                queuedRegistered.push([name, factory])
+            },
+        }
+        globalThis.window = {}
+        lazyMod.registerLazyComponent('uiMockLazyB', dummyFactory)
+        lazyMod.flushLazyComponents(laterAlpine)
+        assert.deepEqual(
+            queuedRegistered.map(([n]) => n),
+            ['uiMockLazyB'],
+        )
+    } finally {
+        if (prevWindow === undefined) delete globalThis.window
+        else globalThis.window = prevWindow
+    }
+
+    // Enforce bundle size budgets
+    assert.ok(
+        statSync(resolve(root, 'dist/ui.css')).size < 220 * 1024,
+        'dist/ui.css must remain under 220 KB',
+    )
+    assert.ok(
+        statSync(resolve(root, 'dist/ui.js')).size < 140 * 1024,
+        'dist/ui.js must remain under 140 KB',
+    )
+    assert.ok(
+        statSync(resolve(root, 'dist/editor.css')).size < 30 * 1024,
+        'dist/editor.css must remain under 30 KB',
+    )
 
     // Composite controls must unify on the `change` event (zero `ui-change`)
     const jsDir = resolve(root, 'assets/js')
@@ -501,10 +577,45 @@ test('root package.json and independent editor/package.json respect architecture
         readFileSync(resolve(root, 'editor/src/locales/zh-CN.json'), 'utf8'),
     )
     assert.deepEqual(Object.keys(editorZh), Object.keys(editorEn))
+    assert.equal(existsSync(resolve(root, 'lang/zh_CN/ui.php')), true)
+    assert.equal(existsSync(resolve(root, 'lang/en/ui.php')), true)
+    assert.equal(
+        existsSync(resolve(root, 'lang/cn')),
+        false,
+        'non-standard lang/cn directory must not exist',
+    )
     assert.equal(existsSync(resolve(root, 'lang/en/editor.json')), false)
-    assert.equal(existsSync(resolve(root, 'lang/cn/editor.json')), false)
+    assert.equal(existsSync(resolve(root, 'lang/zh_CN/editor.json')), false)
     assert.equal(existsSync(resolve(root, 'lang/en/editor.php')), false)
-    assert.equal(existsSync(resolve(root, 'lang/cn/editor.php')), false)
+    assert.equal(existsSync(resolve(root, 'lang/zh_CN/editor.php')), false)
+
+    // Verify dist/manifest.json & ESM editor lazy chunks
+    const manifest = JSON.parse(readFileSync(resolve(root, 'dist/manifest.json'), 'utf8'))
+    assert.equal(manifest.version, 1)
+    assert.equal('ui.css' in manifest.assets, false)
+    assert.equal('ui.js' in manifest.assets, false)
+    for (const file of [
+        'editor.js',
+        'editor.css',
+        'chunks/cropper.js',
+        'chunks/signature.js',
+        'chunks/tour.js',
+    ]) {
+        assert.match(
+            manifest.assets[file]?.hash ?? '',
+            /^[0-9a-f]{32}$/,
+            `dist/manifest.json must record xxh128 hash for ${file}`,
+        )
+    }
+    const editorChunks = readdirSync(resolve(root, 'dist/editor')).filter((f) => f.endsWith('.js'))
+    assert.ok(
+        editorChunks.some((f) => f.startsWith('markdown-lazy-')),
+        'dist/editor must split markdown-lazy into an on-demand ESM chunk',
+    )
+    assert.ok(
+        editorChunks.some((f) => f.startsWith('zh-CN-')),
+        'dist/editor must split zh-CN locale into an on-demand ESM chunk',
+    )
 })
 
 test('all component Blade templates have zero default class attributes, zero .ui-* names, and zero internal @livewire', () => {
@@ -524,11 +635,12 @@ test('all component Blade templates have zero default class attributes, zero .ui
     const partials = existsSync(partialsDir) ? walk(partialsDir) : []
     assert.ok(templates.length > 0, 'Expected component Blade templates to exist')
 
-    const catalogRaw = readFileSync(resolve(root, 'resources/icons/catalog.php'), 'utf8')
-    const catalogIcons = new Set(
-        Array.from(catalogRaw.matchAll(/'([a-z0-9-]+)'\s*=>/g), (m) => m[1]),
-    )
-    assert.ok(catalogIcons.size > 1000, 'Expected Lucide icon catalog to contain icons')
+    const namesRaw = readFileSync(resolve(root, 'resources/icons/names.php'), 'utf8')
+    const catalogIcons = new Set(Array.from(namesRaw.matchAll(/'([a-z0-9-]+)'/g), (m) => m[1]))
+    assert.ok(catalogIcons.size > 1000, 'Expected sharded Lucide icon catalog to contain icons')
+    assert.equal(existsSync(resolve(root, 'resources/icons/core.php')), true)
+    assert.equal(existsSync(resolve(root, 'resources/icons/chunks')), true)
+    assert.equal(existsSync(resolve(root, 'resources/icons/catalog.php')), false)
 
     const overlayCloseWrappers = new Set([
         'dialog/close.blade.php',
@@ -629,15 +741,31 @@ test('production package assembler bundles only Laravel runtime assets and exclu
         assert.deepEqual(resourceEntries, ['boost', 'icons', 'views'])
 
         const distEntries = readdirSync(join(outDir, 'dist')).sort()
-        assert.deepEqual(distEntries, ['editor.css', 'editor.js', 'ui.css', 'ui.js'])
+        assert.deepEqual(distEntries, [
+            'chunks',
+            'editor',
+            'editor.css',
+            'editor.js',
+            'manifest.json',
+            'ui.css',
+            'ui.js',
+        ])
 
         const prodManifest = JSON.parse(readFileSync(join(outDir, 'composer.json'), 'utf8'))
         assert.equal(prodManifest.name, 'esoboy/ui')
         assert.equal(prodManifest['require-dev'], undefined)
         assert.equal(prodManifest['autoload-dev'], undefined)
         assert.equal(prodManifest.scripts, undefined)
+        assert.equal(prodManifest.require['endroid/qr-code'], undefined)
+        assert.equal(typeof prodManifest.suggest?.['endroid/qr-code'], 'string')
         assert.equal(existsSync(join(outDir, 'assets')), false)
-        assert.equal(existsSync(join(outDir, 'resources/icons/catalog.php')), true)
+        assert.equal(existsSync(join(outDir, 'lang/zh_CN/ui.php')), true)
+        assert.equal(existsSync(join(outDir, 'lang/en/ui.php')), true)
+        assert.equal(existsSync(join(outDir, 'lang/cn')), false)
+        assert.equal(existsSync(join(outDir, 'resources/icons/names.php')), true)
+        assert.equal(existsSync(join(outDir, 'resources/icons/core.php')), true)
+        assert.equal(existsSync(join(outDir, 'resources/icons/chunks')), true)
+        assert.equal(existsSync(join(outDir, 'resources/icons/catalog.php')), false)
         assert.equal(existsSync(join(outDir, 'resources/boost/guidelines/core.blade.php')), true)
         assert.equal(
             existsSync(join(outDir, 'resources/boost/skills/esoboy-ui-development/SKILL.md')),
@@ -656,11 +784,9 @@ test('production package assembler bundles only Laravel runtime assets and exclu
         rmSync(tempBase, { recursive: true, force: true })
     }
 
-    // Verify all icon names in Boost component reference exist in Lucide catalog
-    const catalogRaw = readFileSync(resolve(root, 'resources/icons/catalog.php'), 'utf8')
-    const catalogIcons = new Set(
-        Array.from(catalogRaw.matchAll(/'([a-z0-9-]+)'\s*=>/g), (m) => m[1]),
-    )
+    // Verify all icon names in Boost component reference exist in sharded Lucide catalog
+    const namesRaw = readFileSync(resolve(root, 'resources/icons/names.php'), 'utf8')
+    const catalogIcons = new Set(Array.from(namesRaw.matchAll(/'([a-z0-9-]+)'/g), (m) => m[1]))
     const boostRef = readFileSync(
         resolve(root, 'resources/boost/skills/esoboy-ui-development/references/components.md'),
         'utf8',
@@ -748,7 +874,7 @@ test('pure-container trigger and close wrappers stay unstyled and never target n
     )
 })
 
-test('popover Blade templates avoid x-anchor and computeTopLayerPosition handles placements, flip, shift, and RTL', () => {
+test('popover Blade templates use native CSS Anchor Positioning with zero x-anchor or JS anchor runtime', () => {
     const viewsDir = resolve(root, 'resources/views/components')
     const walk = (dir) => {
         const files = []
@@ -762,105 +888,38 @@ test('popover Blade templates avoid x-anchor and computeTopLayerPosition handles
     for (const file of walk(viewsDir)) {
         const content = readFileSync(file, 'utf8')
         assert.equal(
-            content.includes('x-anchor'),
+            content.includes('x-anchor') || content.includes('x-ui-anchor'),
             false,
-            `${file} must use uiPopover Top-Layer data-side/data-align/data-offset instead of x-anchor`,
+            `${file} must use native CSS Anchor Positioning via data-side/data-align/data-offset instead of x-anchor`,
         )
     }
 
-    const viewport = { width: 1280, height: 800 }
-    const trigger = { left: 284, top: 469, right: 524, bottom: 505, width: 240, height: 36 }
-    const panel = { width: 240, height: 180 }
-
-    assert.deepEqual(
-        computeTopLayerPosition(trigger, panel, viewport, {
-            side: 'bottom',
-            align: 'start',
-            offset: 6,
-        }),
-        { x: 284, y: 511, side: 'bottom' },
+    assert.equal(
+        existsSync(resolve(root, 'assets/js/core/anchor.js')),
+        false,
+        'legacy assets/js/core/anchor.js must be removed in favor of native CSS Anchor Positioning',
     )
 
-    assert.deepEqual(
-        computeTopLayerPosition(trigger, { width: 120, height: 40 }, viewport, {
-            side: 'top',
-            align: 'center',
-            offset: 6,
-        }),
-        { x: 344, y: 423, side: 'top' },
-    )
-    assert.deepEqual(
-        computeTopLayerPosition(trigger, { width: 120, height: 40 }, viewport, {
-            side: 'bottom',
-            align: 'end',
-            offset: 8,
-        }),
-        { x: 404, y: 513, side: 'bottom' },
-    )
+    const baseCss = readFileSync(resolve(root, 'assets/css/base.css'), 'utf8')
+    assert.match(baseCss, /--anchor-width:\s*anchor-size\(width\)/)
+    assert.match(baseCss, /position-try-fallbacks:\s*flip-block,\s*flip-inline/)
+    assert.match(baseCss, /position-area:\s*self-block-end/)
 
-    const lowTrigger = { left: 100, top: 720, right: 300, bottom: 756, width: 200, height: 36 }
-    assert.deepEqual(
-        computeTopLayerPosition(lowTrigger, { width: 200, height: 220 }, viewport, {
-            side: 'bottom',
-            align: 'start',
-            offset: 6,
-        }),
-        { x: 100, y: 494, side: 'top' },
-    )
-
-    const rightTrigger = { left: 1120, top: 200, right: 1260, bottom: 236, width: 140, height: 36 }
-    assert.deepEqual(
-        computeTopLayerPosition(rightTrigger, { width: 180, height: 120 }, viewport, {
-            side: 'right',
-            align: 'start',
-            offset: 4,
-        }),
-        { x: 936, y: 200, side: 'left' },
-    )
-
-    assert.deepEqual(
-        computeTopLayerPosition(rightTrigger, { width: 240, height: 100 }, viewport, {
-            side: 'bottom',
-            align: 'start',
-            offset: 6,
-        }),
-        { x: 1032, y: 242, side: 'bottom' },
-    )
-
-    assert.deepEqual(
-        computeTopLayerPosition(trigger, { width: 120, height: 40 }, viewport, {
-            side: 'bottom',
-            align: 'start',
-            offset: 6,
-            rtl: true,
-        }),
-        { x: 404, y: 511, side: 'bottom' },
-    )
-
-    assert.deepEqual(
-        computeTopLayerPosition(lowTrigger, { width: 200, height: 220 }, viewport, {
-            side: 'bottom',
-            align: 'start',
-            offset: 6,
-            allowFlip: false,
-        }),
-        { x: 100, y: 572, side: 'bottom' },
-    )
-
-    assert.deepEqual(parseAnchorModifiers(['bottom-start', 'offset', '10', 'fixed']), {
-        side: 'bottom',
-        align: 'start',
-        offset: 10,
-        allowFlip: true,
-        unstyled: false,
-    })
-    assert.deepEqual(parseAnchorModifiers(['top-end', 'noflip', 'no-style']), {
-        side: 'top',
-        align: 'end',
-        offset: 6,
-        allowFlip: false,
-        unstyled: true,
-    })
+    const anchorEl = { isConnected: true, style: { anchorName: '' } }
+    const panelProps = new Map()
+    const panelEl = {
+        isConnected: true,
+        dataset: { offset: '8' },
+        style: {
+            positionAnchor: '',
+            getPropertyValue: (k) => panelProps.get(k) ?? '',
+            setProperty: (k, v) => panelProps.set(k, v),
+        },
+    }
+    bindCssAnchor(anchorEl, panelEl)
+    assert.match(anchorEl.style.anchorName, /^--ui-anchor-\d+$/)
+    assert.equal(panelEl.style.positionAnchor, anchorEl.style.anchorName)
+    assert.equal(panelProps.get('--ui-anchor-offset'), '8px')
 
     for (const rel of [
         'tooltip/index.blade.php',

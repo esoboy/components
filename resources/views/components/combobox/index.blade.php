@@ -11,40 +11,34 @@
     'emptyText' => null,
 ])
 @php
+    $isMultiple = \Esoboy\Ui\Support\UiAttributes::resolveBool($multiple);
+    $isRemote = \Esoboy\Ui\Support\UiAttributes::resolveBool($remote);
+    $isClearable = \Esoboy\Ui\Support\UiAttributes::resolveBool($clearable);
     $split = \Esoboy\Ui\Support\UiAttributes::splitControl(attributes: $attributes, slot: 'combobox', size: $size);
-    $fieldId = $split['id'];
-    $describedBy = $split['describedBy'];
-    $isDisabled = $split['disabled'];
-    $isInvalid = $split['invalid'];
-    $isRequired = $split['required'];
     $config = \Illuminate\Support\Js::from([
         'value' => $value,
-        'multiple' => (bool) $multiple,
-        'remote' => (bool) $remote,
+        'multiple' => $isMultiple,
+        'remote' => $isRemote,
         'debounce' => (int) $debounce,
         'searchable' => true,
-        'disabled' => $isDisabled,
-        'required' => $isRequired,
+        'disabled' => $split->disabled,
+        'required' => $split->required,
         'displayValue' => $displayValue ?? '',
     ]);
     $placeholderText = $placeholder ?? __('ui::ui.search');
-    $controlDisabledAttrs = \Esoboy\Ui\Support\UiAttributes::bag(['data-disabled' => $isDisabled]);
-    $buttonDisabledAttrs = \Esoboy\Ui\Support\UiAttributes::bag(['disabled' => $isDisabled]);
-    $searchInputAttrs = \Esoboy\Ui\Support\UiAttributes::bag([
-        'id' => $fieldId ?: null,
-        'disabled' => $isDisabled,
-        'aria-required' => $isRequired ? 'true' : null,
-        'aria-invalid' => $isInvalid ? 'true' : null,
-        'aria-describedby' => $describedBy ?: null,
-        'aria-label' => $split['ariaLabel'] ?: null,
-        'aria-labelledby' => $split['ariaLabelledBy'] ?: null,
+    $controlDisabledAttrs = \Esoboy\Ui\Support\UiAttributes::bag(['data-disabled' => $split->disabled]);
+    $buttonDisabledAttrs = \Esoboy\Ui\Support\UiAttributes::bag(['disabled' => $split->disabled]);
+    $searchInputAttrs = $split->controlBag([
+        'disabled' => $split->disabled,
+        'aria-disabled' => null,
+        'data-disabled' => null,
     ]);
 @endphp
 <div
     x-data="uiSelect({{ $config }})"
     x-id="['ui-combobox-list']"
     x-modelable="value"
-    {{ $attributes->except($split['rootExcept'])->merge($split['root']) }}
+    {{ $split->rootBag($attributes) }}
 >
     <div
         x-ref="trigger"
@@ -57,7 +51,7 @@
             <x-ui::icon name="search" size="sm" />
         </span>
         <div x-ref="chips" data-slot="combobox-chips">
-            <?php if ($multiple): ?>
+            <?php if ($isMultiple): ?>
                 <template x-for="val in visibleSelectedValues()" :key="String(val)">
                     <span data-slot="combobox-chip">
                         <span x-text="labelFor(val)"></span>
@@ -92,7 +86,7 @@
                 x-bind:aria-expanded="String(open)"
                 x-bind:aria-controls="$id('ui-combobox-list')"
                 x-bind:data-has-value="!multiple && selectedValues().length > 0 && !query ? '' : null"
-                x-bind:placeholder="selectedValues().length === 0 ? {{ \Illuminate\Support\Js::from($placeholderText) }} : (multiple ? '' : summary({{ \Illuminate\Support\Js::from($placeholderText) }}))"
+                x-bind:placeholder="comboboxPlaceholder({{ \Illuminate\Support\Js::from($placeholderText) }})"
                 x-on:input="if (!open) openPanel()"
                 x-on:change.stop
                 x-on:keydown="onSearchKeydown($event)"
@@ -110,7 +104,7 @@
                 x-on:click.stop="clearQuery()"
                 aria-label="{{ __('ui::ui.clear') }}"
             ><x-ui::icon name="x" size="xs" /></button>
-            <?php if ($clearable): ?>
+            <?php if ($isClearable): ?>
                 <button
                     type="button"
                     data-slot="select-clear"
@@ -141,7 +135,7 @@
             x-ref="list"
             x-bind:id="$id('ui-combobox-list')"
             role="listbox"
-            aria-multiselectable="{{ $multiple ? 'true' : 'false' }}"
+            aria-multiselectable="{{ $isMultiple ? 'true' : 'false' }}"
             data-slot="combobox-list"
             x-on:pointermove="onListPointerMove($event)"
         >

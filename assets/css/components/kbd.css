@@ -17,12 +17,11 @@
         line-height: 1;
         user-select: none;
         pointer-events: none;
-    }
-
-    [data-slot='kbd'] svg {
-        width: calc(var(--spacing) * 3);
-        height: calc(var(--spacing) * 3);
-        flex-shrink: 0;
+        & svg {
+            width: calc(var(--spacing) * 3);
+            height: calc(var(--spacing) * 3);
+            flex-shrink: 0;
+        }
     }
 
     [data-slot='tooltip-content'] [data-slot='kbd'] {

@@ -12,7 +12,7 @@
         status: $status,
         extra: [
             'type' => 'checkbox',
-            'checked' => (bool) $checked,
+            'checked' => \Esoboy\Ui\Support\UiAttributes::resolveBool($checked),
         ],
     );
 @endphp

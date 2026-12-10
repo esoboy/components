@@ -1,4 +1,4 @@
-@blaze(fold: true)
+@blaze(fold: true, unsafe: ['attributes'])
 @props([
     'rows' => 5,
     'columns' => 4,
@@ -8,9 +8,16 @@
     $rowCount = max(1, (int) $rows);
     $colCount = max(1, (int) $columns);
     $hasSelect = \Esoboy\Ui\Support\UiAttributes::resolveBool($selectable);
+    $baseKey = $attributes->get('wire:key');
+    $rowBaseAttrs = $attributes->except(['id', 'wire:key'])->merge(['data-slot' => 'data-table-row', 'data-skeleton' => true]);
 @endphp
 <?php for ($r = 0; $r < $rowCount; $r++): ?>
-    <tr {{ $attributes->merge(['data-slot' => 'data-table-row', 'data-skeleton' => true]) }} aria-hidden="true">
+    <?php
+        $rowAttrs = is_string($baseKey) && $baseKey !== ''
+            ? $rowBaseAttrs->merge(['wire:key' => $baseKey.'-'.$r])
+            : $rowBaseAttrs;
+    ?>
+    <tr {{ $rowAttrs }} aria-hidden="true">
         <?php if ($hasSelect): ?>
             <td data-slot="data-table-cell" data-column-select>
                 <x-ui::skeleton data-table-skeleton="box" />

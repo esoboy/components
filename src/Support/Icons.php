@@ -6,20 +6,43 @@ namespace Esoboy\Ui\Support;
 
 final class Icons
 {
-    /** @var array<string, string>|null */
-    private static ?array $catalog = null;
+    /** @var array<string, string>|null Built-in icons used internally by Esoboy UI templates */
+    private static ?array $core = null;
 
-    /** @var list<string>|null */
+    /** @var array<string, array<string, string>> Loaded per-prefix icon shards */
+    private static array $shards = [];
+
+    /** @var list<string>|null Lightweight icon name index (without SVG payloads) */
     private static ?array $names = null;
+
+    /** @var array<string, true>|null O(1) existence lookup set */
+    private static ?array $nameSet = null;
 
     public static function svg(string $name): ?string
     {
-        return self::catalog()[$name] ?? null;
+        if ($name === '') {
+            return null;
+        }
+
+        $core = self::core();
+        if (isset($core[$name])) {
+            return $core[$name];
+        }
+
+        return self::shard($name)[$name] ?? null;
     }
 
     public static function exists(string $name): bool
     {
-        return isset(self::catalog()[$name]);
+        if ($name === '') {
+            return false;
+        }
+
+        if (isset(self::core()[$name])) {
+            return true;
+        }
+
+        return isset(self::nameSet()[$name]);
     }
 
     /**
@@ -27,11 +50,33 @@ final class Icons
      */
     public static function names(): array
     {
-        return self::$names ??= array_keys(self::catalog());
+        if (self::$names !== null) {
+            return self::$names;
+        }
+
+        $namesPath = self::iconsDir().'/names.php';
+        if (is_file($namesPath)) {
+            /** @var list<string> $names */
+            $names = require $namesPath;
+
+            return self::$names = $names;
+        }
+
+        // Legacy fallback if catalog.php exists without shards
+        $legacyPath = self::iconsDir().'/catalog.php';
+        if (is_file($legacyPath)) {
+            /** @var array<string, string> $catalog */
+            $catalog = require $legacyPath;
+
+            return self::$names = array_keys($catalog);
+        }
+
+        return self::$names = [];
     }
 
     /**
-     * Search Lucide icons with ranked relevance (exact > prefix > contains).
+     * Search Lucide icons with ranked relevance (exact > prefix > contains)
+     * using only the lightweight name index (zero SVG payload loaded).
      *
      * @return list<string>
      */
@@ -39,25 +84,17 @@ final class Icons
     {
         $limit = max(1, $limit);
         $needle = strtolower(trim($query));
-        $catalog = self::catalog();
+        $names = self::names();
 
         if ($needle === '') {
-            $result = [];
-            foreach ($catalog as $name => $_) {
-                $result[] = $name;
-                if (count($result) >= $limit) {
-                    break;
-                }
-            }
-
-            return $result;
+            return array_slice($names, 0, $limit);
         }
 
         $exact = [];
         $prefix = [];
         $contains = [];
 
-        foreach ($catalog as $name => $_) {
+        foreach ($names as $name) {
             if ($name === $needle) {
                 $exact[] = $name;
             } elseif (str_starts_with($name, $needle)) {
@@ -73,20 +110,69 @@ final class Icons
     /**
      * @return array<string, string>
      */
-    private static function catalog(): array
+    private static function core(): array
     {
-        if (self::$catalog !== null) {
-            return self::$catalog;
+        if (self::$core !== null) {
+            return self::$core;
         }
 
-        $path = dirname(__DIR__, 2).'/resources/icons/catalog.php';
+        $path = self::iconsDir().'/core.php';
         if (! is_file($path)) {
-            return self::$catalog = [];
+            return self::$core = [];
         }
 
         /** @var array<string, string> $icons */
         $icons = require $path;
 
-        return self::$catalog = $icons;
+        return self::$core = $icons;
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private static function shard(string $name): array
+    {
+        $first = strtolower($name[0]);
+        $key = ctype_alnum($first) ? $first : '_';
+
+        if (isset(self::$shards[$key])) {
+            return self::$shards[$key];
+        }
+
+        $path = self::iconsDir().'/chunks/'.$key.'.php';
+        if (is_file($path)) {
+            /** @var array<string, string> $icons */
+            $icons = require $path;
+
+            return self::$shards[$key] = $icons;
+        }
+
+        // Legacy fallback if shards have not been generated yet
+        $legacyPath = self::iconsDir().'/catalog.php';
+        if (is_file($legacyPath)) {
+            /** @var array<string, string> $catalog */
+            $catalog = require $legacyPath;
+
+            return self::$shards[$key] = $catalog;
+        }
+
+        return self::$shards[$key] = [];
+    }
+
+    /**
+     * @return array<string, true>
+     */
+    private static function nameSet(): array
+    {
+        if (self::$nameSet !== null) {
+            return self::$nameSet;
+        }
+
+        return self::$nameSet = array_fill_keys(self::names(), true);
+    }
+
+    private static function iconsDir(): string
+    {
+        return dirname(__DIR__, 2).'/resources/icons';
     }
 }

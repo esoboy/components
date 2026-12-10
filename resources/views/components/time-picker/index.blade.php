@@ -10,7 +10,7 @@
     'placeholder' => null,
 ])
 @php
-    $enableSeconds = (bool) $withSeconds;
+    $enableSeconds = \Esoboy\Ui\Support\UiAttributes::resolveBool($withSeconds);
     $hStep = max(1, min(12, (int) $hourStep));
     $mStep = max(1, min(30, (int) $minuteStep));
     $sStep = max(1, min(30, (int) $secondStep));
@@ -41,7 +41,7 @@
         'haspopup' => 'dialog',
         'toggleExpr' => 'togglePanel()',
         'leadingIcon' => 'clock',
-        'clearable' => (bool) $clearable,
+        'clearable' => \Esoboy\Ui\Support\UiAttributes::resolveBool($clearable),
         'clearShowExpr' => 'Boolean(value)',
         'placeholderExpr' => '!value',
         'valueTextExpr' => "value || {$placeholderJs}",

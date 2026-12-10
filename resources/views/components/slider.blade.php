@@ -9,40 +9,45 @@
     'range' => false,
 ])
 @php
-    $isRange = (bool) $range || is_array($value);
-    $split = \Esoboy\Ui\Support\UiAttributes::splitControl(attributes: $attributes, slot: 'slider', size: $size, status: $status);
-    $fieldId = $split['id'];
-    $describedBy = $split['describedBy'];
-    $isDisabled = $split['disabled'];
-    $isInvalid = $split['invalid'];
-    $isRequired = $split['required'];
+    $isRange = \Esoboy\Ui\Support\UiAttributes::resolveBool($range) || is_array($value);
+    $split = \Esoboy\Ui\Support\UiAttributes::splitControl(
+        attributes: $attributes,
+        slot: 'slider',
+        size: $size,
+        status: $status,
+        extra: [
+            'data-min' => (string) (float) $min,
+            'data-max' => (string) (float) $max,
+            'data-step' => (string) (float) $step,
+        ],
+    );
     $config = \Illuminate\Support\Js::from([
         'value' => $value,
         'min' => (float) $min,
         'max' => (float) $max,
         'step' => (float) $step,
         'range' => $isRange,
-        'disabled' => $isDisabled,
-        'required' => $isRequired,
+        'disabled' => $split->disabled,
+        'required' => $split->required,
     ]);
     $sharedThumbAttrs = [
-        'disabled' => $isDisabled,
-        'aria-invalid' => $isInvalid ? 'true' : null,
-        'aria-describedby' => $describedBy ?: null,
+        'disabled' => $split->disabled,
+        'aria-invalid' => $split->invalid ? 'true' : null,
+        'aria-describedby' => $split->describedBy,
     ];
     $firstThumbAttrs = \Esoboy\Ui\Support\UiAttributes::bag([
-        'id' => $fieldId ?: null,
+        'id' => $split->id,
         ...$sharedThumbAttrs,
-        ...($split['ariaLabelledBy'] && ! $isRange
-            ? ['aria-labelledby' => $split['ariaLabelledBy']]
-            : ['aria-label' => ! $isRange && $split['ariaLabel'] ? $split['ariaLabel'] : __('ui::ui.slider_value', ['number' => 1])]),
+        ...($split->ariaLabelledBy && ! $isRange
+            ? ['aria-labelledby' => $split->ariaLabelledBy]
+            : ['aria-label' => ! $isRange && $split->ariaLabel ? $split->ariaLabel : __('ui::ui.slider_value', ['number' => 1])]),
     ]);
     $secondThumbAttrs = \Esoboy\Ui\Support\UiAttributes::bag($sharedThumbAttrs);
 @endphp
 <div
     x-data="uiSlider({{ $config }})"
     x-modelable="value"
-    {{ $attributes->except($split['rootExcept'])->merge($split['root']) }}
+    {{ $split->rootBag($attributes) }}
 >
     <div
         x-ref="track"

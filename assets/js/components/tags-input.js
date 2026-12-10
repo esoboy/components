@@ -1,4 +1,4 @@
-import { isDisabled } from '../core/dom.js'
+import { createDisabledResolver } from '../core/dom.js'
 import { attachStepValidation } from '../core/form.js'
 import { isComposingEvent } from '../core/search.js'
 
@@ -10,6 +10,7 @@ export function uiTagsInput({
     required = false,
 } = {}) {
     const initial = Array.isArray(value) ? [...value] : []
+    const disabledState = createDisabledResolver(disabled)
     let validator = null
 
     return {
@@ -21,6 +22,7 @@ export function uiTagsInput({
         required: Boolean(required),
 
         init() {
+            disabledState.init(this.$root)
             validator = attachStepValidation(this, {
                 required: this.required,
                 isEmpty: () => !Array.isArray(this.value) || this.value.length === 0,
@@ -29,7 +31,7 @@ export function uiTagsInput({
         },
 
         add(raw = this.draft) {
-            if (this.disabled || isDisabled(this.$root)) return
+            if (disabledState.check(this.$root)) return
             const tag = String(raw ?? '').trim()
             if (!tag) return
             const list = Array.isArray(this.value) ? [...this.value] : []
@@ -45,7 +47,7 @@ export function uiTagsInput({
         },
 
         remove(index) {
-            if (this.disabled || isDisabled(this.$root)) return
+            if (disabledState.check(this.$root)) return
             const list = Array.isArray(this.value) ? [...this.value] : []
             if (index < 0 || index >= list.length) return
             list.splice(index, 1)

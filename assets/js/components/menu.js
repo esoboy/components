@@ -1,4 +1,11 @@
-import { clamp, focusElement, isDisabled, isRtl, visibleItems } from '../core/dom.js'
+import {
+    clamp,
+    focusElement,
+    isDisabled,
+    isEditableTarget,
+    isRtl,
+    visibleItems,
+} from '../core/dom.js'
 import { createTypeahead, navigateItems } from '../core/keyboard.js'
 import { uiPopover } from '../core/overlay.js'
 
@@ -66,14 +73,24 @@ export function uiMenu({ open = false } = {}) {
             })
         },
 
+        onMenubarTriggerEnter(event) {
+            if (
+                event.pointerType !== 'touch' &&
+                !this.open &&
+                this.$el
+                    ?.closest?.('[data-slot="menubar"]')
+                    ?.querySelector('[data-slot="menubar-content"]:popover-open')
+            ) {
+                this.openMenu('first')
+            }
+        },
+
         onTriggerKeydown(event) {
             if (isDisabled(event.currentTarget)) return
             const target = event.target
             if (
                 target !== event.currentTarget &&
-                (isDisabled(target) ||
-                    target?.matches?.('input, textarea, select') ||
-                    target?.isContentEditable)
+                (isDisabled(target) || isEditableTarget(target))
             ) {
                 return
             }

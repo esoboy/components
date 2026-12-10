@@ -6,7 +6,6 @@ namespace Esoboy\Ui\Support;
 
 use Illuminate\Contracts\Support\Htmlable;
 use Illuminate\Support\HtmlString;
-use InvalidArgumentException;
 use League\CommonMark\Environment\Environment;
 use League\CommonMark\Extension\Autolink\AutolinkExtension;
 use League\CommonMark\Extension\CommonMark\CommonMarkCoreExtension;
@@ -24,33 +23,16 @@ final class RichText
     /** @var list<string> */
     public const array OUTPUT_TYPES = ['html', 'markdown'];
 
-    private static ?MarkdownConverter $markdownConverter = null;
+    private static ?MarkdownConverter $safeMarkdownConverter = null;
+
+    private static ?MarkdownConverter $rawHtmlMarkdownConverter = null;
 
     /**
      * @return 'html'|'markdown'
      */
     public static function resolveFormat(mixed $format, string $attribute = 'input-type'): string
     {
-        if ($format === null || $format === '') {
-            throw new InvalidArgumentException(sprintf(
-                'Missing required %s. Expected one of: %s.',
-                $attribute,
-                implode(', ', self::INPUT_TYPES),
-            ));
-        }
-
-        if (! is_string($format) || ! in_array($format, self::INPUT_TYPES, true)) {
-            $formatted = is_scalar($format) ? (string) $format : get_debug_type($format);
-
-            throw new InvalidArgumentException(sprintf(
-                'Invalid %s [%s]. Expected one of: %s.',
-                $attribute,
-                $formatted,
-                implode(', ', self::INPUT_TYPES),
-            ));
-        }
-
-        return $format === 'html' ? 'html' : 'markdown';
+        return ContentFormat::resolve($format, $attribute)->value;
     }
 
     /**
@@ -58,7 +40,7 @@ final class RichText
      */
     public static function resolveInputType(mixed $inputType): string
     {
-        return self::resolveFormat($inputType, 'input-type');
+        return ContentFormat::resolve($inputType, 'input-type')->value;
     }
 
     /**
@@ -66,16 +48,20 @@ final class RichText
      */
     public static function resolveOutputType(mixed $outputType): string
     {
-        return self::resolveFormat($outputType, 'output-type');
+        return ContentFormat::resolve($outputType, 'output-type')->value;
     }
 
     /**
-     * Convert Markdown or pass through HTML content without performing HTML sanitization.
-     * Host applications remain responsible for sanitizing untrusted content.
+     * Convert Markdown safely by default (`html_input => 'strip'`, `allow_unsafe_links => false`),
+     * or allow trusted embedded HTML when `$allowHtml` is explicitly opted into.
+     * Explicit `html` input-type passes HTML through untouched (host-owned sanitization).
      */
-    public static function toHtml(string|Stringable|Htmlable|null $content, string $inputType): string
-    {
-        $resolved = self::resolveInputType($inputType);
+    public static function toHtml(
+        string|Stringable|Htmlable|null $content,
+        string $inputType,
+        bool $allowHtml = false,
+    ): string {
+        $resolved = ContentFormat::resolve($inputType, 'input-type');
 
         if ($content === null) {
             return '';
@@ -87,26 +73,30 @@ final class RichText
             return '';
         }
 
-        if ($resolved === 'html') {
+        if ($resolved === ContentFormat::Html) {
             return $raw;
         }
 
-        return trim((string) self::markdownConverter()->convert($raw));
+        return trim((string) self::markdownConverter($allowHtml)->convert($raw));
     }
 
     /**
      * Render Markdown or HTML content into an HtmlString for Blade output.
      */
-    public static function render(string|Stringable|Htmlable|null $content, string $inputType): HtmlString
-    {
-        return new HtmlString(self::toHtml($content, $inputType));
+    public static function render(
+        string|Stringable|Htmlable|null $content,
+        string $inputType,
+        bool $allowHtml = false,
+    ): HtmlString {
+        return new HtmlString(self::toHtml($content, $inputType, $allowHtml));
     }
 
     /**
      * Render an explicit Markdown default slot after stripping Livewire morph markers,
      * reversing Blade HTML entity encoding, and normalizing template indentation.
+     * Safe by default (`$allowHtml = false`) so interpolated `{{ $userContent }}` cannot execute XSS.
      */
-    public static function renderSlot(mixed $slot): HtmlString
+    public static function renderSlot(mixed $slot, bool $allowHtml = false): HtmlString
     {
         if ($slot === null) {
             return new HtmlString('');
@@ -122,18 +112,31 @@ final class RichText
             'UTF-8',
         );
 
-        return self::render(self::dedent($decoded), 'markdown');
+        return self::render(self::dedent($decoded), ContentFormat::Markdown->value, $allowHtml);
     }
 
-    private static function markdownConverter(): MarkdownConverter
+    private static function markdownConverter(bool $allowHtml): MarkdownConverter
     {
-        if (self::$markdownConverter instanceof MarkdownConverter) {
-            return self::$markdownConverter;
+        if ($allowHtml) {
+            if (self::$rawHtmlMarkdownConverter instanceof MarkdownConverter) {
+                return self::$rawHtmlMarkdownConverter;
+            }
+
+            return self::$rawHtmlMarkdownConverter = self::createMarkdownConverter('allow');
         }
 
+        if (self::$safeMarkdownConverter instanceof MarkdownConverter) {
+            return self::$safeMarkdownConverter;
+        }
+
+        return self::$safeMarkdownConverter = self::createMarkdownConverter('strip');
+    }
+
+    private static function createMarkdownConverter(string $htmlInput): MarkdownConverter
+    {
         $environment = new Environment([
-            'html_input' => 'allow',
-            'allow_unsafe_links' => true,
+            'html_input' => $htmlInput,
+            'allow_unsafe_links' => false,
         ]);
         $environment->addExtension(new CommonMarkCoreExtension);
         $environment->addExtension(new AutolinkExtension);
@@ -141,7 +144,7 @@ final class RichText
         $environment->addExtension(new TableExtension);
         $environment->addExtension(new TaskListExtension);
 
-        return self::$markdownConverter = new MarkdownConverter($environment);
+        return new MarkdownConverter($environment);
     }
 
     private static function dedent(string $text): string

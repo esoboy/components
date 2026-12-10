@@ -23,7 +23,7 @@
         $meta['aria-required'] = 'true';
     }
     $config = \Illuminate\Support\Js::from([
-        'pressed' => (bool) $pressed,
+        'pressed' => \Esoboy\Ui\Support\UiAttributes::resolveBool($pressed),
         'disabled' => $isDisabled,
         'required' => $isRequired,
     ]);

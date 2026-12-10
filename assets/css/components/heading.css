@@ -5,33 +5,32 @@
         letter-spacing: -0.02em;
         line-height: 1.25;
         color: var(--text-color-default);
-    }
-
-    [data-slot='heading'][data-size='xs'] {
-        font-size: var(--text-xs);
-    }
-    [data-slot='heading'][data-size='sm'] {
-        font-size: var(--text-sm);
-    }
-    [data-slot='heading'][data-size='md'] {
-        font-size: var(--text-base);
-    }
-    [data-slot='heading'][data-size='lg'] {
-        font-size: var(--text-lg);
-    }
-    [data-slot='heading'][data-size='xl'] {
-        font-size: var(--text-xl);
-    }
-    [data-slot='heading'][data-size='2xl'] {
-        font-size: var(--text-2xl);
-    }
-    [data-slot='heading'][data-size='3xl'] {
-        font-size: var(--text-3xl);
-        font-weight: 700;
-    }
-    [data-slot='heading'][data-size='4xl'] {
-        font-size: var(--text-4xl);
-        font-weight: 700;
-        letter-spacing: -0.025em;
+        &[data-size='xs'] {
+            font-size: var(--text-xs);
+        }
+        &[data-size='sm'] {
+            font-size: var(--text-sm);
+        }
+        &[data-size='md'] {
+            font-size: var(--text-base);
+        }
+        &[data-size='lg'] {
+            font-size: var(--text-lg);
+        }
+        &[data-size='xl'] {
+            font-size: var(--text-xl);
+        }
+        &[data-size='2xl'] {
+            font-size: var(--text-2xl);
+        }
+        &[data-size='3xl'] {
+            font-size: var(--text-3xl);
+            font-weight: 700;
+        }
+        &[data-size='4xl'] {
+            font-size: var(--text-4xl);
+            font-weight: 700;
+            letter-spacing: -0.025em;
+        }
     }
 }

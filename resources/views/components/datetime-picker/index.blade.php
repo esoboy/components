@@ -13,11 +13,19 @@
     'placeholder' => null,
 ])
 @php
-    $enableSeconds = (bool) $withSeconds;
+    $enableSeconds = \Esoboy\Ui\Support\UiAttributes::resolveBool($withSeconds);
     $hStep = max(1, min(12, (int) $hourStep));
     $mStep = max(1, min(30, (int) $minuteStep));
     $sStep = max(1, min(30, (int) $secondStep));
-    $split = \Esoboy\Ui\Support\UiAttributes::splitControl(attributes: $attributes, slot: 'datetime-picker', size: $size);
+    $split = \Esoboy\Ui\Support\UiAttributes::splitControl(
+        attributes: $attributes,
+        slot: 'datetime-picker',
+        size: $size,
+        extra: [
+            'data-min' => is_string($min) && $min !== '' ? $min : null,
+            'data-max' => is_string($max) && $max !== '' ? $max : null,
+        ],
+    );
     $config = \Illuminate\Support\Js::from([
         'value' => $value,
         'mode' => 'single',
@@ -27,8 +35,8 @@
         'withTime' => true,
         'withSeconds' => $enableSeconds,
         'popover' => true,
-        'disabled' => $split['disabled'],
-        'required' => $split['required'],
+        'disabled' => $split->disabled,
+        'required' => $split->required,
     ]);
     $placeholderText = $placeholder ?? __('ui::ui.select_datetime');
     $placeholderJs = \Illuminate\Support\Js::from($placeholderText);
@@ -36,21 +44,21 @@
 <div
     x-data="uiCalendar({{ $config }})"
     x-modelable="value"
-    {{ $attributes->except($split['rootExcept'])->merge($split['root']) }}
+    {{ $split->rootBag($attributes) }}
 >
     @include('ui::partials.picker-trigger', [
         'trigger' => $trigger ?? null,
-        'fieldId' => $split['id'],
-        'describedBy' => $split['describedBy'],
-        'ariaLabel' => $split['ariaLabel'],
-        'ariaLabelledBy' => $split['ariaLabelledBy'],
-        'isDisabled' => $split['disabled'],
-        'isRequired' => $split['required'],
-        'isInvalid' => $split['invalid'],
+        'fieldId' => $split->id,
+        'describedBy' => $split->describedBy,
+        'ariaLabel' => $split->ariaLabel,
+        'ariaLabelledBy' => $split->ariaLabelledBy,
+        'isDisabled' => $split->disabled,
+        'isRequired' => $split->required,
+        'isInvalid' => $split->invalid,
         'haspopup' => 'dialog',
         'toggleExpr' => 'toggle()',
         'leadingIcon' => 'calendar-clock',
-        'clearable' => (bool) $clearable,
+        'clearable' => \Esoboy\Ui\Support\UiAttributes::resolveBool($clearable),
         'clearShowExpr' => 'selectedList().length > 0',
         'placeholderExpr' => 'selectedList().length === 0',
         'valueTextExpr' => "displayText({$placeholderJs})",
@@ -71,7 +79,7 @@
         data-slot="picker-content"
     >
         <div data-slot="picker-body">
-            @include('ui::partials.calendar-grid', ['weekStartsOn' => (int) $weekStartsOn, 'isDisabled' => $split['disabled']])
+            @include('ui::partials.calendar-grid', ['weekStartsOn' => (int) $weekStartsOn, 'isDisabled' => $split->disabled])
             @include('ui::partials.time-columns', [
                 'hStep' => $hStep,
                 'mStep' => $mStep,

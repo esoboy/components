@@ -11,8 +11,8 @@ use Livewire\Livewire;
 it('keeps editor locales self-contained inside editor/src/locales and out of component library lang/', function (): void {
     $root = dirname(__DIR__, 2);
 
-    expect(is_file($root.'/lang/cn/editor.json'))->toBeFalse()
-        ->and(is_file($root.'/lang/cn/editor.php'))->toBeFalse()
+    expect(is_file($root.'/lang/zh_CN/editor.json'))->toBeFalse()
+        ->and(is_file($root.'/lang/zh_CN/editor.php'))->toBeFalse()
         ->and(is_file($root.'/lang/en/editor.json'))->toBeFalse()
         ->and(is_file($root.'/lang/en/editor.php'))->toBeFalse()
         ->and(is_file($root.'/src/Support/EditorTranslations.php'))->toBeFalse();
@@ -38,7 +38,7 @@ it('keeps editor locales self-contained inside editor/src/locales and out of com
 });
 
 it('renders thin x-ui::editor Blade wrapper without class attributes, lets editor decide its own language by default, and forwards explicit attributes', function (): void {
-    app()->setLocale('cn');
+    app()->setLocale('zh_CN');
 
     $defaultHtml = Blade::render('<x-ui::editor id="auto-lang-editor" name="summary" input-type="html" output-type="html" />');
 
@@ -157,7 +157,7 @@ it('injects editor.css and editor.js into head exactly once even when multiple x
     expect(substr_count($html, $cssUrl))->toBe(1)
         ->and(substr_count($html, $jsUrl))->toBe(1)
         ->and($html)->toContain('<link rel="stylesheet" href="'.$cssUrl.'" data-navigate-once />')
-        ->and($html)->toContain('<script src="'.$jsUrl.'" defer data-navigate-once></script>')
+        ->and($html)->toContain('<script type="module" src="'.$jsUrl.'" data-navigate-once></script>')
         ->and(substr_count($html, '<esoboy-editor'))->toBe(3);
 
     Livewire::flushState();

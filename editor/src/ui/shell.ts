@@ -28,6 +28,8 @@ import {
     renderTableAxisPopover,
     renderTablePickerPopover,
 } from './popovers'
+import { OutlineController } from './outline'
+import { StickyToolbarController } from './sticky-header'
 
 const TYPEFACES = [
     'Arial',
@@ -51,13 +53,6 @@ function combineDOMRects(rect1: DOMRect, rect2: DOMRect): DOMRect {
     const width = Math.max(rect1.right, rect2.right) - left
     const height = bottom - top
     return new DOMRect(left, top, width, height)
-}
-
-interface OutlineItem {
-    level: number
-    textContent: string
-    pos: number
-    isActive: boolean
 }
 
 let fullscreenOverflowLockCount = 0
@@ -141,7 +136,6 @@ export class EditorUIShell {
     private zoomSelect: HTMLSelectElement
     private row2El: HTMLDivElement | null = null
 
-    private outlineItems: OutlineItem[] = []
     private showOutline = false
     private sourceMode = false
     private fullscreen = false
@@ -161,13 +155,9 @@ export class EditorUIShell {
     private hasFullscreenScrollLock = false
     private lastFooterDoc: PMNode | null = null
     private cachedCharCount = 0
-    private lastOutlineDoc: PMNode | null = null
-    private lastOutlineActivePos = -1
     private rootResizeObserver: ResizeObserver | null = null
-    private toolbarStickyCleanup: (() => void) | null = null
-    private toolbarStickyRafId = 0
-    private toolbarStickyTarget: HTMLElement | Window | null = null
-    private toolbarStickyBlocked = false
+    private outlineController: OutlineController
+    private stickyToolbar: StickyToolbarController
     private onDocKeyDownBound: (event: KeyboardEvent) => void
 
     // Cached toolbar controls for fast incremental updates
@@ -309,6 +299,13 @@ export class EditorUIShell {
         this.footerEl = el('footer', { class: 'editor-footer' }, footerLeft, this.zoomSelect)
 
         this.root.append(this.toolbarSlot, this.workspaceEl, this.footerEl)
+        this.outlineController = new OutlineController(this.outlineEl, () => this.callbacks.getMessage)
+        this.stickyToolbar = new StickyToolbarController(
+            this.root,
+            this.toolbarSlot,
+            this.footerEl,
+            () => this.isScrollConstrained(),
+        )
 
         // Isolate internal form/input events from surrounding application forms.
         this.root.addEventListener('submit', (event) => event.stopPropagation())
@@ -457,53 +454,7 @@ export class EditorUIShell {
 
     private refreshOutline(force = false): void {
         const visible = !this.sourceMode && !this.callbacks.isBasicPreset() && this.showOutline
-        this.outlineEl.hidden = !visible
-        if (!visible || !this.editor) return
-
-        const doc = this.editor.state.doc
-        const selectionFrom = this.editor.state.selection.from
-        const docChanged = doc !== this.lastOutlineDoc
-
-        if (docChanged) {
-            const items: OutlineItem[] = []
-            doc.descendants((node, pos) => {
-                if (node.type.name === 'heading') {
-                    items.push({
-                        level: Number(node.attrs.level ?? 1),
-                        textContent: node.textContent.trim(),
-                        pos,
-                        isActive: false,
-                    })
-                    return false
-                }
-                return undefined
-            })
-            this.outlineItems = items
-        }
-
-        let activePos = -1
-        for (const item of this.outlineItems) {
-            if (item.pos <= selectionFrom) {
-                activePos = item.pos
-            } else {
-                break
-            }
-        }
-        if (activePos === -1 && this.outlineItems.length > 0) {
-            activePos = this.outlineItems[0].pos
-        }
-
-        if (!force && !docChanged && activePos === this.lastOutlineActivePos) {
-            return
-        }
-
-        this.lastOutlineDoc = doc
-        this.lastOutlineActivePos = activePos
-        for (const item of this.outlineItems) {
-            item.isActive = item.pos === activePos
-        }
-
-        this.renderOutlineItems()
+        this.outlineController.refresh(this.editor, visible, force)
     }
 
     onDocumentReplaced(): void {
@@ -715,264 +666,12 @@ export class EditorUIShell {
         }
     }
 
-    private findPositionedObstruction(
-        startEl: HTMLElement,
-        shellRect: DOMRect,
-        containerTop: number,
-        maxScanY: number,
-    ): number {
-        let cur: HTMLElement | null = startEl
-        while (
-            cur &&
-            cur !== document.body &&
-            cur !== document.documentElement &&
-            !cur.contains(this.root)
-        ) {
-            const style = getComputedStyle(cur)
-            if (style.position === 'fixed' || style.position === 'sticky') {
-                const rect = cur.getBoundingClientRect()
-                const overlapW =
-                    Math.min(rect.right, shellRect.right) - Math.max(rect.left, shellRect.left)
-                if (
-                    overlapW >= Math.min(shellRect.width * 0.35, 160) &&
-                    rect.height > 0 &&
-                    rect.height < window.innerHeight * 0.45 &&
-                    rect.bottom > containerTop &&
-                    rect.bottom <= maxScanY
-                ) {
-                    return rect.bottom
-                }
-            }
-            cur = cur.parentElement
-        }
-        return 0
-    }
-
-    private detectTopObstructionOffset(containerTop: number): number {
-        if (
-            typeof document === 'undefined' ||
-            typeof document.elementsFromPoint !== 'function' ||
-            typeof window === 'undefined'
-        ) {
-            return 0
-        }
-        const shellRect = this.root.getBoundingClientRect()
-        if (shellRect.width <= 0 || shellRect.bottom <= containerTop || shellRect.top >= window.innerHeight) {
-            return 0
-        }
-
-        const minX = Math.max(1, shellRect.left + 8)
-        const maxX = Math.min(window.innerWidth - 1, shellRect.right - 8)
-        if (maxX <= minX) return 0
-        const sampleXs = [
-            minX + (maxX - minX) * 0.25,
-            minX + (maxX - minX) * 0.5,
-            minX + (maxX - minX) * 0.75,
-        ]
-
-        const maxScanY = Math.min(window.innerHeight * 0.45, containerTop + 260)
-        let offsetBottom = containerTop
-
-        for (let layer = 0; layer < 4; layer += 1) {
-            const probeY = offsetBottom + 4
-            if (probeY >= maxScanY) break
-            let nextBottom = offsetBottom
-            for (const x of sampleXs) {
-                const stack = document.elementsFromPoint(x, probeY)
-                for (const el of stack) {
-                    if (
-                        !(el instanceof HTMLElement) ||
-                        el === document.documentElement ||
-                        el === document.body ||
-                        this.root.contains(el) ||
-                        el.contains(this.root)
-                    ) {
-                        continue
-                    }
-                    const bottom = this.findPositionedObstruction(el, shellRect, containerTop, maxScanY)
-                    if (bottom > nextBottom) {
-                        nextBottom = bottom
-                    }
-                }
-            }
-            if (nextBottom <= offsetBottom + 1) break
-            offsetBottom = nextBottom
-        }
-
-        return Math.max(0, Math.round(offsetBottom - containerTop))
-    }
-
-    private findToolbarStickyBlocker(): { blocked: boolean; scrollTarget: HTMLElement | Window } {
-        let blocked = false
-        let scrollTarget: HTMLElement | Window = window
-        let node: HTMLElement | null = this.root.parentElement
-
-        while (node && node !== document.body && node !== document.documentElement) {
-            const style = getComputedStyle(node)
-            const ox = style.overflowX
-            const oy = style.overflowY
-            const createsScrollBox =
-                ox === 'hidden' ||
-                ox === 'auto' ||
-                ox === 'scroll' ||
-                oy === 'hidden' ||
-                oy === 'auto' ||
-                oy === 'scroll'
-
-            if (createsScrollBox) {
-                const canScrollY =
-                    (oy === 'auto' || oy === 'scroll') && node.scrollHeight > node.clientHeight + 1
-                if (canScrollY) {
-                    scrollTarget = node
-                    break
-                }
-                blocked = true
-            }
-            node = node.parentElement
-        }
-
-        if (!blocked && document.body && document.documentElement) {
-            const docStyle = getComputedStyle(document.documentElement)
-            const bodyStyle = getComputedStyle(document.body)
-            if (
-                (docStyle.overflowX !== 'visible' || docStyle.overflowY !== 'visible') &&
-                (bodyStyle.overflowX === 'hidden' || bodyStyle.overflowY === 'hidden')
-            ) {
-                blocked = true
-            }
-        }
-
-        return { blocked, scrollTarget }
-    }
-
     private syncToolbarStickyFallback(): void {
-        if (
-            typeof window === 'undefined' ||
-            typeof getComputedStyle !== 'function' ||
-            !this.root.isConnected ||
-            this.isScrollConstrained()
-        ) {
-            this.stopToolbarStickyFallback()
-            return
-        }
-
-        const { blocked, scrollTarget } = this.findToolbarStickyBlocker()
-        this.toolbarStickyBlocked = blocked
-
-        if (this.toolbarStickyCleanup && this.toolbarStickyTarget === scrollTarget) {
-            this.scheduleToolbarStickyUpdate()
-            return
-        }
-
-        this.stopToolbarStickyFallback()
-        this.toolbarStickyBlocked = blocked
-        this.toolbarStickyTarget = scrollTarget
-        if (blocked) {
-            this.root.setAttribute('data-toolbar-fallback', 'true')
-        }
-
-        const onScrollOrResize = () => this.scheduleToolbarStickyUpdate()
-        scrollTarget.addEventListener('scroll', onScrollOrResize, { passive: true })
-        if (scrollTarget !== window) {
-            window.addEventListener('scroll', onScrollOrResize, { passive: true })
-        }
-        window.addEventListener('resize', onScrollOrResize, { passive: true })
-
-        this.toolbarStickyCleanup = () => {
-            scrollTarget.removeEventListener('scroll', onScrollOrResize)
-            if (scrollTarget !== window) {
-                window.removeEventListener('scroll', onScrollOrResize)
-            }
-            window.removeEventListener('resize', onScrollOrResize)
-        }
-        this.updateToolbarStickyOffset()
-    }
-
-    private scheduleToolbarStickyUpdate(): void {
-        if (this.toolbarStickyRafId) return
-        this.toolbarStickyRafId = requestAnimationFrame(() => {
-            this.toolbarStickyRafId = 0
-            this.updateToolbarStickyOffset()
-        })
-    }
-
-    private updateToolbarStickyOffset(): void {
-        if (!this.root.isConnected || this.isScrollConstrained() || !this.toolbarStickyTarget) {
-            this.root.style.removeProperty('--editor-sticky-top')
-            this.toolbarSlot.style.transform = ''
-            return
-        }
-
-        // Batch all DOM reads before any style writes to avoid forced synchronous reflow.
-        const containerTop =
-            this.toolbarStickyTarget instanceof Window
-                ? 0
-                : Math.max(0, this.toolbarStickyTarget.getBoundingClientRect().top)
-        const shellStyle = getComputedStyle(this.root)
-        const explicitTopRaw = shellStyle.getPropertyValue('--editor-toolbar-top').trim()
-
-        let explicitTopPx: number | null = null
-        if (explicitTopRaw) {
-            const parsed = Number.parseFloat(explicitTopRaw)
-            if (Number.isFinite(parsed)) {
-                if (explicitTopRaw.endsWith('rem')) {
-                    const rootFs =
-                        Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
-                    explicitTopPx = parsed * rootFs
-                } else {
-                    explicitTopPx = parsed
-                }
-            }
-        }
-
-        const detectedTop =
-            explicitTopPx === null ? this.detectTopObstructionOffset(containerTop) : 0
-        const toolbarTopOffset = explicitTopPx ?? detectedTop
-
-        let fallbackTransform = ''
-        if (this.toolbarStickyBlocked) {
-            const borderTop = Number.parseFloat(shellStyle.borderTopWidth) || 0
-            const borderBottom = Number.parseFloat(shellStyle.borderBottomWidth) || 0
-            const shellRect = this.root.getBoundingClientRect()
-            const toolbarHeight = this.toolbarSlot.offsetHeight
-            const footerHeight = this.footerEl.offsetHeight
-            const desired = containerTop + toolbarTopOffset - (shellRect.top + borderTop)
-            const maxOffset = Math.max(
-                0,
-                shellRect.height - borderTop - borderBottom - toolbarHeight - footerHeight,
-            )
-            const clamped = Math.min(Math.max(0, desired), maxOffset)
-            fallbackTransform = clamped > 0.5 ? `translate3d(0, ${clamped}px, 0)` : ''
-        }
-
-        // Commit style writes in one pass.
-        if (detectedTop > 0) {
-            this.root.style.setProperty('--editor-sticky-top', `${detectedTop}px`)
-        } else {
-            this.root.style.removeProperty('--editor-sticky-top')
-        }
-
-        if (!this.toolbarStickyBlocked) {
-            this.root.removeAttribute('data-toolbar-fallback')
-            this.toolbarSlot.style.transform = ''
-            return
-        }
-
-        this.toolbarSlot.style.transform = fallbackTransform
+        this.stickyToolbar.sync()
     }
 
     private stopToolbarStickyFallback(): void {
-        this.toolbarStickyCleanup?.()
-        this.toolbarStickyCleanup = null
-        this.toolbarStickyTarget = null
-        this.toolbarStickyBlocked = false
-        if (this.toolbarStickyRafId) {
-            cancelAnimationFrame(this.toolbarStickyRafId)
-            this.toolbarStickyRafId = 0
-        }
-        this.root.removeAttribute('data-toolbar-fallback')
-        this.root.style.removeProperty('--editor-sticky-top')
-        this.toolbarSlot.style.transform = ''
+        this.stickyToolbar.stop()
     }
 
     isScrollConstrained(): boolean {
@@ -1899,40 +1598,6 @@ export class EditorUIShell {
 
     private renderOutline(): void {
         this.refreshOutline(true)
-    }
-
-    private renderOutlineItems(): void {
-        const t = this.callbacks.getMessage
-        this.outlineEl.setAttribute('aria-label', t('documentOutline'))
-        const heading = el('strong', {}, createIcon('outline', 15), t('documentOutline'))
-        if (!this.outlineItems.length) {
-            this.outlineEl.replaceChildren(heading, el('p', {}, t('emptyOutline')))
-            return
-        }
-
-        const buttons = this.outlineItems.map((item) => {
-            const btn = el(
-                'button',
-                { type: 'button', 'data-active': String(item.isActive) },
-                item.textContent || t('untitled'),
-            )
-            btn.style.paddingInlineStart = `${Math.min(item.level, 6) * 8}px`
-            btn.addEventListener('click', () => {
-                if (!this.editor) return
-                const targetPos = Math.min(item.pos + 1, this.editor.state.doc.content.size)
-                this.editor.commands.setTextSelection(targetPos)
-                const dom = this.editor.view.nodeDOM(item.pos)
-                if (dom instanceof HTMLElement) {
-                    dom.scrollIntoView({ block: 'nearest' })
-                }
-                if (this.editor.isEditable) {
-                    this.editor.commands.focus()
-                }
-            })
-            return btn
-        })
-
-        this.outlineEl.replaceChildren(heading, ...buttons)
     }
 
     syncState(): void {

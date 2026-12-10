@@ -7,8 +7,8 @@
     'size' => null,
 ])
 @php
-    $isActive = (bool) $active;
-    $isDisabled = (bool) $disabled;
+    $isActive = \Esoboy\Ui\Support\UiAttributes::resolveBool($active);
+    $isDisabled = \Esoboy\Ui\Support\UiAttributes::resolveBool($disabled);
     $tag = $href !== null ? 'a' : 'button';
     $attrs = [
         'data-slot' => 'pagination-link',
@@ -21,7 +21,7 @@
         $attrs['href'] = $isDisabled ? null : $href;
         $attrs['aria-disabled'] = $isDisabled ? 'true' : null;
         $attrs['tabindex'] = $isDisabled ? '-1' : null;
-        if ((bool) $navigate && ! $isDisabled) {
+        if (\Esoboy\Ui\Support\UiAttributes::resolveBool($navigate) && ! $isDisabled) {
             $attrs['wire:navigate'] = true;
         }
     } else {
