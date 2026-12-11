@@ -144,28 +144,20 @@ test('Real Laravel 13 + Livewire 4 E2E: wire:model.live, wire:model.live.blur, M
             () => document.getElementById('lw-country-out')?.textContent?.trim() === 'jp',
         )
 
-        // 4. Dynamic @assets lazy chunk loading for <x-ui::tour> (chunks/tour.js served by UiAssets)
+        // 4. Dynamic @assets lazy chunk loading for <x-ui::signature> (chunks/signature.js served by UiAssets)
         assert.equal(
-            await page.evaluate(() => Boolean(window.__esoboyUi?.pending?.has('uiTour'))),
+            await page.evaluate(() => Boolean(window.__esoboyUi?.pending?.has('uiSignature'))),
             false,
         )
-        const tourChunkPromise = page.waitForResponse(
-            (res) => res.url().includes('/chunks/tour.js') && res.status() === 200,
+        const sigChunkPromise = page.waitForResponse(
+            (res) => res.url().includes('/chunks/signature.js') && res.status() === 200,
         )
-        await page.locator('#lw-reveal-tour').click()
-        await tourChunkPromise
+        await page.locator('#lw-reveal-signature').click()
+        await sigChunkPromise
         await page.waitForFunction(
             () =>
-                Boolean(window.__esoboyUi?.pending?.has('uiTour')) &&
-                document
-                    .querySelector('#lw-tour [data-slot="tour-title"]')
-                    ?.textContent?.includes('Welcome Step'),
-        )
-
-        // Close tour before opening dialog
-        await page.keyboard.press('Escape')
-        await page.waitForFunction(
-            () => !document.querySelector('#lw-tour [data-slot="tour-card"]')?.offsetParent,
+                Boolean(window.__esoboyUi?.pending?.has('uiSignature')) &&
+                Boolean(document.querySelector('#lw-signature [data-slot="signature-canvas"]')),
         )
 
         // 5. wire:navigate round-trip releases native CSS modal scroll lock cleanly

@@ -109,7 +109,6 @@ export async function createBrowserHarness() {
             const lazyChunkTags = [
                 ['uiCropper', '/chunks/cropper.js'],
                 ['uiSignature', '/chunks/signature.js'],
-                ['uiTour', '/chunks/tour.js'],
             ]
                 .filter(([name]) => body.includes(name))
                 .map(([, src]) => `\n    <script type="module" src="${src}"></script>`)

@@ -29,6 +29,7 @@ import { uiTagsInput } from './components/tags-input.js'
 import { uiTimePicker } from './components/time-picker.js'
 import { uiToaster } from './components/toast.js'
 import { uiToggle, uiToggleGroup } from './components/toggle.js'
+import { uiTour } from './components/tour.js'
 import { uiTransfer } from './components/transfer.js'
 import { uiTree } from './components/tree.js'
 
@@ -105,6 +106,7 @@ export function ui(Alpine) {
     Alpine.data('uiFileUpload', uiFileUpload)
     Alpine.data('uiAvatarImage', uiAvatarImage)
     Alpine.data('uiPaginationJump', uiPaginationJump)
+    Alpine.data('uiTour', uiTour)
 
     flushLazyComponents(Alpine)
 }

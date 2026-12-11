@@ -52,10 +52,8 @@
         line-height: 1.375;
     }
 
-    [data-slot='alert']:has(> [data-slot='icon']) > [data-slot='alert-title'],
-    [data-slot='alert']:has(> svg) > [data-slot='alert-title'],
-    [data-slot='alert']:has(> [data-slot='icon']) > [data-slot='alert-description'],
-    [data-slot='alert']:has(> svg) > [data-slot='alert-description'] {
+    [data-slot='alert']:has(> :is([data-slot='icon'], svg))
+        > :is([data-slot='alert-title'], [data-slot='alert-description']) {
         grid-column-start: 2;
     }
 
@@ -65,9 +63,9 @@
         text-wrap: pretty;
     }
 
-    [data-slot='alert'][data-variant='soft'][data-status]:not([data-status='classic'])
-        > [data-slot='alert-description'],
-    [data-slot='alert'][data-variant='outline'][data-status]:not([data-status='classic'])
+    [data-slot='alert']:is([data-variant='soft'], [data-variant='outline'])[data-status]:not(
+            [data-status='classic']
+        )
         > [data-slot='alert-description'] {
         color: color-mix(in oklab, var(--status-text) 88%, transparent);
     }

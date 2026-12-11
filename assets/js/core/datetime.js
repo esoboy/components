@@ -1,4 +1,5 @@
 import { focusElement } from './dom.js'
+import { navigateItems } from './keyboard.js'
 
 export function pad(n) {
     return String(n).padStart(2, '0')
@@ -86,27 +87,11 @@ export function handleTimeColumnKeydown(ctx, event, units) {
     if (!option || !col || !unit) return false
 
     const options = Array.from(col.querySelectorAll('[data-slot="time-option"]:not(:disabled)'))
-    const idx = options.indexOf(option)
-    if (idx === -1) return false
+    if (!options.includes(option)) return false
 
-    if (
-        event.key === 'ArrowDown' ||
-        event.key === 'ArrowUp' ||
-        event.key === 'Home' ||
-        event.key === 'End'
-    ) {
-        event.preventDefault()
-        let nextIdx = idx
-        if (event.key === 'ArrowDown') nextIdx = (idx + 1) % options.length
-        else if (event.key === 'ArrowUp') nextIdx = (idx - 1 + options.length) % options.length
-        else if (event.key === 'Home') nextIdx = 0
-        else if (event.key === 'End') nextIdx = options.length - 1
-
-        const nextOpt = options[nextIdx]
-        if (nextOpt) {
-            focusElement(nextOpt)
-            scrollTimeColumn(resolveTimeColumnList(ctx, unit), nextOpt, false)
-        }
+    const nextOpt = navigateItems(event, options, { orientation: 'vertical', loop: true })
+    if (nextOpt) {
+        scrollTimeColumn(resolveTimeColumnList(ctx, unit), nextOpt, false)
         return true
     }
 

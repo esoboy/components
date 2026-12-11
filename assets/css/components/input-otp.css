@@ -19,18 +19,9 @@
         position: relative;
         width: calc(var(--spacing) * 8);
         height: calc(var(--spacing) * 8);
-        border: 1px solid var(--border-color-strong);
-        background-color: var(--background-color-field);
-        color: var(--text-color-default);
-        font-size: var(--text-sm);
         font-weight: 500;
         font-variant-numeric: tabular-nums;
         text-align: center;
-        outline: none;
-        transition:
-            border-color var(--transition-duration-fast) var(--ease-ui),
-            box-shadow var(--transition-duration-fast) var(--ease-ui),
-            background-color var(--transition-duration-fast) var(--ease-ui);
     }
 
     [data-slot='input-otp'] {

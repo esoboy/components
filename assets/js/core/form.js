@@ -8,7 +8,7 @@ import { focusElement, isDisabled } from './dom.js'
  * @param {Element|null|undefined} element
  * @returns {() => void}
  */
-export function bindCompositeBlur(element) {
+function bindCompositeBlur(element) {
     if (!element || typeof element.addEventListener !== 'function') return () => {}
 
     const onFocusOut = (event) => {

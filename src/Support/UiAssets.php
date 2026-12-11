@@ -9,22 +9,16 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 /**
  * Unified on-demand package asset registry & HTTP controller for lazy `@assets` bundles
- * (`editor.css`, `editor.js`, editor ESM chunks, and lazy component chunks like `chunks/cropper.js`).
+ * (`editor.css`, `editor.js`, and lazy canvas component chunks like `chunks/cropper.js`).
  *
- * Uses build-time `dist/manifest.json` hashes for O(1) zero-I/O URL generation and immutable HTTP caching,
- * falling back seamlessly to `public/vendor/esoboy/ui/` when published and verified up-to-date.
+ * Uses build-time `dist/manifest.json` SHA-256 hashes for immutable HTTP caching,
+ * serving published copies from `public/vendor/esoboy/ui/` when verified up-to-date.
  */
 final class UiAssets
 {
     public const string DIRECTORY = __DIR__.'/../../dist';
 
     public const string PUBLIC_DIRECTORY = 'vendor/esoboy/ui';
-
-    /** @var array<string, string> Built-in fallback MIME map before manifest generation */
-    private const array FALLBACK_TYPES = [
-        'editor.css' => 'text/css; charset=utf-8',
-        'editor.js' => 'text/javascript; charset=utf-8',
-    ];
 
     /** @var array<string, array{hash: string, mime: string}>|null */
     private static ?array $manifest = null;
@@ -69,7 +63,7 @@ final class UiAssets
             return asset($relativePath).'?v='.$version;
         }
 
-        return route('esoboy.ui.editor-asset', ['file' => $normalized, 'version' => $version]);
+        return route('esoboy.ui.asset', ['file' => $normalized, 'version' => $version]);
     }
 
     /**
@@ -107,9 +101,7 @@ final class UiAssets
         abort_unless($normalized !== null && $entry !== null, 404);
 
         $expectedVersion = self::version($normalized);
-        $isValidVersion = $version === $expectedVersion
-            || ($version === self::bundleVersion() && self::isDependentChunk($normalized));
-        abort_unless($isValidVersion, 404);
+        abort_unless($version === $expectedVersion, 404);
 
         $response = response()->file(self::DIRECTORY.'/'.$normalized, [
             'Content-Type' => $entry['mime'],
@@ -168,24 +160,7 @@ final class UiAssets
             }
         }
 
-        $fallback = [];
-        foreach (self::FALLBACK_TYPES as $name => $mime) {
-            $fallback[$name] = ['hash' => '', 'mime' => $mime];
-        }
-
-        return self::$manifest = $fallback;
-    }
-
-    private static function bundleVersion(): string
-    {
-        $entries = self::entries();
-
-        return isset($entries['editor.js']) ? self::version('editor.js') : '';
-    }
-
-    private static function isDependentChunk(string $file): bool
-    {
-        return str_starts_with($file, 'editor/') || str_starts_with($file, 'chunks/');
+        return self::$manifest = [];
     }
 
     private static function normalizeFile(string $file): ?string
@@ -224,9 +199,9 @@ final class UiAssets
         $cacheKey = $path.'@'.(is_int($mtime) ? (string) $mtime : '0').':'.(is_int($size) ? (string) $size : '0');
 
         if (! isset(self::$runtimeHashes[$cacheKey])) {
-            $hash = hash_file('xxh128', $path);
+            $hash = hash_file('sha256', $path);
             abort_unless(is_string($hash), 404);
-            self::$runtimeHashes[$cacheKey] = $hash;
+            self::$runtimeHashes[$cacheKey] = substr($hash, 0, 32);
         }
 
         return self::$runtimeHashes[$cacheKey];

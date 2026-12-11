@@ -1,5 +1,4 @@
-import { isEditableTarget, observeElementResize } from '../core/dom.js'
-import { observeListMutations } from '../core/search.js'
+import { isEditableTarget, observeElementResize, observeListMutations } from '../core/dom.js'
 
 export function uiCarousel(config = {}) {
     let destroyed = false

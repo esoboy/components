@@ -62,15 +62,6 @@ final class Icons
             return self::$names = $names;
         }
 
-        // Legacy fallback if catalog.php exists without shards
-        $legacyPath = self::iconsDir().'/catalog.php';
-        if (is_file($legacyPath)) {
-            /** @var array<string, string> $catalog */
-            $catalog = require $legacyPath;
-
-            return self::$names = array_keys($catalog);
-        }
-
         return self::$names = [];
     }
 
@@ -145,15 +136,6 @@ final class Icons
             $icons = require $path;
 
             return self::$shards[$key] = $icons;
-        }
-
-        // Legacy fallback if shards have not been generated yet
-        $legacyPath = self::iconsDir().'/catalog.php';
-        if (is_file($legacyPath)) {
-            /** @var array<string, string> $catalog */
-            $catalog = require $legacyPath;
-
-            return self::$shards[$key] = $catalog;
         }
 
         return self::$shards[$key] = [];

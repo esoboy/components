@@ -45,7 +45,6 @@
     },
     "devDependencies": {
         "esbuild": "^0.28.2",
-        "lucide-static": "1.62.0",
         "typescript": "^5.9.3"
     }
 }

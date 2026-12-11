@@ -9,27 +9,13 @@
         min-width: 12rem;
         max-width: calc(100vw - 1rem);
         max-height: 14rem;
-        overflow-y: auto;
-        overscroll-behavior: contain;
-        scrollbar-width: thin;
-        padding: 0.25rem;
     }
 
     [data-slot='mentions-item'] {
-        display: flex;
-        align-items: center;
         gap: 0.5rem;
-        width: 100%;
         padding: 0.25rem 0.5rem;
-        border: 0;
-        border-radius: var(--radius-md);
-        background: transparent;
-        color: var(--text-color-default);
-        font-size: var(--text-sm);
         line-height: 1.4;
-        text-align: start;
-        cursor: default;
-        outline: none;
+
         &[data-hidden] {
             display: none;
         }
@@ -40,17 +26,5 @@
     [data-slot='mentions-item'][data-active] {
         background-color: var(--background-color-muted);
         color: var(--text-color-default);
-    }
-
-    [data-slot='mentions-item'][data-disabled] {
-        opacity: 0.5;
-        pointer-events: none;
-    }
-
-    [data-slot='mentions-empty'] {
-        padding: 0.75rem 0.5rem;
-        text-align: center;
-        font-size: var(--text-sm);
-        color: var(--text-color-muted);
     }
 }

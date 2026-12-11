@@ -1,5 +1,4 @@
-import { getScrollEdges, observeElementResize } from '../core/dom.js'
-import { observeListMutations } from '../core/search.js'
+import { getScrollEdges, observeElementResize, observeListMutations } from '../core/dom.js'
 
 export function uiScrollArea() {
     let destroyed = false

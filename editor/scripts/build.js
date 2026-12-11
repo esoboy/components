@@ -64,12 +64,23 @@ const EDITOR_ICON_FILES = {
     edit: 'pencil-line',
     replace: 'replace',
     scaling: 'scaling',
-    trash: 'trash-2',
+    trash: 'trash',
     rows: 'rows-3',
     columns: 'columns-3',
     mergeCells: 'table-cells-merge',
     splitCell: 'table-cells-split',
     drag: 'grip-vertical',
+}
+
+function svgElement([tag, attributes]) {
+    const parts = Object.entries(attributes).map(([name, value]) => {
+        const escaped = String(value)
+            .replaceAll('&', '&amp;')
+            .replaceAll('"', '&quot;')
+            .replaceAll('<', '&lt;')
+        return `${name}="${escaped}"`
+    })
+    return `<${[tag, ...parts].join(' ')}/>`
 }
 
 const compactIconsPlugin = {
@@ -80,17 +91,17 @@ const compactIconsPlugin = {
             namespace: 'esoboy-editor-icons',
         }))
         buildApi.onLoad({ filter: /.*/, namespace: 'esoboy-editor-icons' }, () => {
+            const rootNodes = resolve('../node_modules/lucide-static/icon-nodes.json')
+            const localNodes = resolve('node_modules/lucide-static/icon-nodes.json')
+            const nodesPath = existsSync(rootNodes) ? rootNodes : localNodes
+            const nodes = JSON.parse(readFileSync(nodesPath, 'utf8'))
             const map = {}
             for (const [key, lucideName] of Object.entries(EDITOR_ICON_FILES)) {
-                const svgPath = resolve(`node_modules/lucide-static/icons/${lucideName}.svg`)
-                const raw = readFileSync(svgPath, 'utf8')
-                    .replace(/<!--[\s\S]*?-->/g, '')
-                    .replace(/^\s*<svg[^>]*>/i, '')
-                    .replace(/<\/svg>\s*$/i, '')
-                    .replace(/>\s+</g, '><')
-                    .replace(/\s{2,}/g, ' ')
-                    .trim()
-                map[key] = raw
+                const elements = nodes[lucideName]
+                if (!elements) {
+                    throw new Error(`Unknown Lucide icon "${lucideName}" for editor key "${key}"`)
+                }
+                map[key] = elements.map(svgElement).join('')
             }
             return {
                 contents: `export default ${JSON.stringify(map)};`,
@@ -240,8 +251,7 @@ const result = await build({
     bundle: true,
     minify: true,
     format: 'esm',
-    splitting: true,
-    chunkNames: 'editor/[name]-[hash]',
+    splitting: false,
     target: 'es2022',
     charset: 'utf8',
     write: false,

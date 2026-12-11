@@ -6,7 +6,6 @@
     if (! empty($enableSeconds)) {
         $columns[] = ['unit' => 'second', 'max' => 60, 'step' => $sStep ?? 1, 'ref' => 'secondList', 'label' => __('ui::ui.second')];
     }
-    $method = $pickMethod ?? 'pick';
     $checkHasValue = (bool) ($requireHasValue ?? false);
 @endphp
 <template x-if="panelMounted">

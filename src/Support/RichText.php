@@ -17,23 +17,9 @@ use Stringable;
 
 final class RichText
 {
-    /** @var list<string> */
-    public const array INPUT_TYPES = ['html', 'markdown'];
-
-    /** @var list<string> */
-    public const array OUTPUT_TYPES = ['html', 'markdown'];
-
     private static ?MarkdownConverter $safeMarkdownConverter = null;
 
     private static ?MarkdownConverter $rawHtmlMarkdownConverter = null;
-
-    /**
-     * @return 'html'|'markdown'
-     */
-    public static function resolveFormat(mixed $format, string $attribute = 'input-type'): string
-    {
-        return ContentFormat::resolve($format, $attribute)->value;
-    }
 
     /**
      * @return 'html'|'markdown'

@@ -8,17 +8,22 @@ export function uiDrawer({ open = false, side = 'bottom', dismissible = true } =
     let activePointerId = null
     let captureTarget = null
 
-    const isHorizontal = () => side === 'left' || side === 'right'
+    const resolveSide = (panel) => panel?.dataset?.side || side
+    const isHorizontal = (panel) => {
+        const s = resolveSide(panel)
+        return s === 'left' || s === 'right'
+    }
 
     const resolveSign = (panel) => {
-        if (!isHorizontal()) {
-            return side === 'top' ? -1 : 1
+        const s = resolveSide(panel)
+        if (s !== 'left' && s !== 'right') {
+            return s === 'top' ? -1 : 1
         }
-        const baseSign = side === 'left' ? -1 : 1
+        const baseSign = s === 'left' ? -1 : 1
         return isRtl(panel) ? -baseSign : baseSign
     }
 
-    const resetDrag = (panel) => {
+    const releaseDragState = () => {
         if (captureTarget && activePointerId !== null) {
             releasePointer(captureTarget, activePointerId)
         }
@@ -26,6 +31,10 @@ export function uiDrawer({ open = false, side = 'bottom', dismissible = true } =
         activePointerId = null
         startPos = null
         currentDelta = 0
+    }
+
+    const resetDrag = (panel) => {
+        releaseDragState()
         if (panel) panel.style.transform = ''
     }
 
@@ -45,10 +54,17 @@ export function uiDrawer({ open = false, side = 'bottom', dismissible = true } =
             base.onCancel.call(this, event)
         },
 
+        onNativeClose() {
+            this.dragging = false
+            resetDrag(this.$refs.panel)
+            base.onNativeClose.call(this)
+        },
+
         onPointerDown(event) {
             if (!this.dismissible || event.button > 0) return
+            const panel = this.$refs.panel
             this.dragging = true
-            startPos = isHorizontal() ? event.clientX : event.clientY
+            startPos = isHorizontal(panel) ? event.clientX : event.clientY
             currentDelta = 0
             activePointerId = event.pointerId ?? null
             captureTarget = event.currentTarget
@@ -67,12 +83,13 @@ export function uiDrawer({ open = false, side = 'bottom', dismissible = true } =
                 return
             }
             const panel = this.$refs.panel
+            const horizontal = isHorizontal(panel)
             const sign = resolveSign(panel)
-            const pos = isHorizontal() ? event.clientX : event.clientY
+            const pos = horizontal ? event.clientX : event.clientY
             const delta = (pos - startPos) * sign
             currentDelta = Math.max(0, delta)
             if (panel) {
-                const axis = isHorizontal() ? 'X' : 'Y'
+                const axis = horizontal ? 'X' : 'Y'
                 panel.style.transform = `translate${axis}(${sign * currentDelta}px)`
             }
         },
@@ -88,13 +105,22 @@ export function uiDrawer({ open = false, side = 'bottom', dismissible = true } =
             }
             const panel = this.$refs.panel
             const delta = currentDelta
-            this.dragging = false
-            resetDrag(panel)
             const threshold = panel
-                ? (isHorizontal() ? panel.offsetWidth : panel.offsetHeight) * 0.25
+                ? (isHorizontal(panel) ? panel.offsetWidth : panel.offsetHeight) * 0.25
                 : 80
+            this.dragging = false
             if (delta >= Math.max(60, threshold)) {
-                this.hide()
+                releaseDragState()
+                if (panel) {
+                    // Apply data-closed before clearing inline transform so CSS transitions
+                    // smoothly from the dragged offset directly to the off-screen exit state.
+                    panel.removeAttribute('data-open')
+                    panel.setAttribute('data-closed', '')
+                    panel.style.transform = ''
+                }
+                base.hide.call(this)
+            } else {
+                resetDrag(panel)
             }
         },
 

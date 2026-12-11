@@ -15,6 +15,13 @@
         font-size: var(--text-sm);
     }
 
+    [data-slot='hover-card-content'] {
+        width: 16rem;
+        max-width: calc(100vw - 1rem);
+        padding: 0.625rem;
+        font-size: var(--text-sm);
+    }
+
     [data-slot='popover-header'] {
         display: flex;
         flex-direction: column;

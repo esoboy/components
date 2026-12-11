@@ -18,8 +18,8 @@
     $config = \Illuminate\Support\Js::from([
         'value' => (string) ($value ?? ''),
         'withSeconds' => $enableSeconds,
-        'disabled' => $split['disabled'],
-        'required' => $split['required'],
+        'disabled' => $split->disabled,
+        'required' => $split->required,
     ]);
     $placeholderText = $placeholder ?? __('ui::ui.select_time');
     $placeholderJs = \Illuminate\Support\Js::from($placeholderText);
@@ -27,17 +27,11 @@
 <div
     x-data="uiTimePicker({{ $config }})"
     x-modelable="value"
-    {{ $attributes->except($split['rootExcept'])->merge($split['root']) }}
+    {{ $split->rootBag($attributes) }}
 >
     @include('ui::partials.picker-trigger', [
         'trigger' => $trigger ?? null,
-        'fieldId' => $split['id'],
-        'describedBy' => $split['describedBy'],
-        'ariaLabel' => $split['ariaLabel'],
-        'ariaLabelledBy' => $split['ariaLabelledBy'],
-        'isDisabled' => $split['disabled'],
-        'isRequired' => $split['required'],
-        'isInvalid' => $split['invalid'],
+        'split' => $split,
         'haspopup' => 'dialog',
         'toggleExpr' => 'togglePanel()',
         'leadingIcon' => 'clock',
@@ -86,7 +80,6 @@
                 'mStep' => $mStep,
                 'sStep' => $sStep,
                 'enableSeconds' => $enableSeconds,
-                'pickMethod' => 'pick',
                 'requireHasValue' => true,
             ])
         </div>

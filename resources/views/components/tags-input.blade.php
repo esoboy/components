@@ -8,34 +8,29 @@
 ])
 @php
     $split = \Esoboy\Ui\Support\UiAttributes::splitControl(attributes: $attributes, slot: 'tags-input', size: $size);
-    $fieldId = $split['id'];
-    $describedBy = $split['describedBy'];
-    $isDisabled = $split['disabled'];
-    $isInvalid = $split['invalid'];
-    $isRequired = $split['required'];
     $config = \Illuminate\Support\Js::from([
         'value' => is_array($value) ? array_values($value) : [],
         'max' => $max,
         'allowDuplicates' => \Esoboy\Ui\Support\UiAttributes::resolveBool($allowDuplicates),
-        'disabled' => $isDisabled,
-        'required' => $isRequired,
+        'disabled' => $split->disabled,
+        'required' => $split->required,
     ]);
-    $removeAttrs = \Esoboy\Ui\Support\UiAttributes::bag(['disabled' => $isDisabled]);
+    $removeAttrs = \Esoboy\Ui\Support\UiAttributes::bag(['disabled' => $split->disabled]);
     $draftAttrs = \Esoboy\Ui\Support\UiAttributes::bag([
-        'id' => $fieldId ?: null,
-        'disabled' => $isDisabled,
-        'aria-required' => $isRequired ? 'true' : null,
-        'aria-invalid' => $isInvalid ? 'true' : null,
-        'aria-describedby' => $describedBy ?: null,
-        'aria-label' => $split['ariaLabel'] ?: null,
-        'aria-labelledby' => $split['ariaLabelledBy'] ?: null,
+        'id' => $split->id,
+        'disabled' => $split->disabled,
+        'aria-required' => $split->required ? 'true' : null,
+        'aria-invalid' => $split->invalid ? 'true' : null,
+        'aria-describedby' => $split->describedBy,
+        'aria-label' => $split->ariaLabel,
+        'aria-labelledby' => $split->ariaLabelledBy,
     ]);
 @endphp
 <div
     x-data="uiTagsInput({{ $config }})"
     x-modelable="value"
     x-on:click="if (!disabled) $refs.draft?.focus()"
-    {{ $attributes->except($split['rootExcept'])->merge($split['root']) }}
+    {{ $split->rootBag($attributes) }}
 >
     <template x-for="(tag, idx) in (Array.isArray(value) ? value : [])" :key="tag + '-' + idx">
         <span data-slot="tags-input-tag">

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use Esoboy\Ui\Support\EditorAssets;
+use Esoboy\Ui\Support\UiAssets;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Route;
 use Livewire\Component;
@@ -147,8 +147,8 @@ it('injects editor.css and editor.js into head exactly once even when multiple x
         </html>
     BLADE)));
 
-    $cssUrl = EditorAssets::url('editor.css');
-    $jsUrl = EditorAssets::url('editor.js');
+    $cssUrl = UiAssets::url('editor.css');
+    $jsUrl = UiAssets::url('editor.js');
 
     $withEditors = $this->get('/_test/multi-editor-blade')->assertOk()->getContent();
     expect($withEditors)->toBeString();
@@ -204,8 +204,8 @@ it('loads editor.css and editor.js only once across Livewire 4 initial, conditio
         }
     };
 
-    $cssUrl = EditorAssets::url('editor.css');
-    $jsUrl = EditorAssets::url('editor.js');
+    $cssUrl = UiAssets::url('editor.css');
+    $jsUrl = UiAssets::url('editor.js');
 
     $test = Livewire::test($component::class);
     expect($test->snapshot['memo']['assets'] ?? [])->toBeEmpty();
@@ -256,8 +256,8 @@ it('injects editor.css and editor.js into head exactly once on a full-page Livew
         </html>
     BLADE)));
 
-    $cssUrl = EditorAssets::url('editor.css');
-    $jsUrl = EditorAssets::url('editor.js');
+    $cssUrl = UiAssets::url('editor.css');
+    $jsUrl = UiAssets::url('editor.js');
 
     $html = (string) $this->get('/_test/multi-editor-livewire')->assertOk()->getContent();
 

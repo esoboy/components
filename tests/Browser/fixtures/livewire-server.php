@@ -90,19 +90,16 @@ final class E2ePlaygroundComponent extends Component
 
     public bool $locked = true;
 
-    public bool $showTour = false;
-
-    public bool $tourOpen = false;
+    public bool $showSignature = false;
 
     public function unlock(): void
     {
         $this->locked = false;
     }
 
-    public function revealTour(): void
+    public function revealSignature(): void
     {
-        $this->showTour = true;
-        $this->tourOpen = true;
+        $this->showSignature = true;
     }
 
     public function render(): string
@@ -155,11 +152,9 @@ final class E2ePlaygroundComponent extends Component
                 </div>
 
                 <div>
-                    <button id="lw-reveal-tour" type="button" wire:click="revealTour">Reveal Tour</button>
-                    @if ($showTour)
-                        <x-ui::tour id="lw-tour" wire:model.live="tourOpen">
-                            <x-ui::tour.step target="#lw-role-out" title="Welcome Step" description="Loaded lazily via UiAssets." />
-                        </x-ui::tour>
+                    <button id="lw-reveal-signature" type="button" wire:click="revealSignature">Reveal Signature</button>
+                    @if ($showSignature)
+                        <x-ui::signature id="lw-signature" />
                     @endif
                 </div>
 

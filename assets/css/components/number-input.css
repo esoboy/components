@@ -2,33 +2,8 @@
     [data-slot='number-input'] {
         display: flex;
         align-items: stretch;
-        width: 100%;
         height: calc(var(--spacing) * 8);
-        border-radius: var(--radius-lg);
-        border: 1px solid var(--border-color-strong);
-        background-color: var(--background-color-field);
-        font-size: var(--text-sm);
         overflow: hidden;
-        transition:
-            border-color var(--transition-duration-fast) var(--ease-ui),
-            box-shadow var(--transition-duration-fast) var(--ease-ui),
-            background-color var(--transition-duration-fast) var(--ease-ui);
-        &:hover:not([data-disabled], :focus-within, [data-invalid], [aria-invalid='true']) {
-            border-color: var(--border-color-emphasis);
-        }
-        &:focus-within {
-            border-color: var(--color-focus);
-            box-shadow: 0 0 0 3px var(--ring-color-focus);
-        }
-        &:is([data-invalid], [aria-invalid='true']) {
-            border-color: var(--color-danger);
-            box-shadow: 0 0 0 3px var(--ring-color-invalid);
-        }
-        &[data-disabled] {
-            background-color: var(--background-color-muted-subtle);
-            opacity: 0.5;
-            pointer-events: none;
-        }
         &[data-size='xs'] {
             height: calc(var(--spacing) * 6);
             border-radius: var(--radius-md);

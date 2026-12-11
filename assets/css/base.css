@@ -233,6 +233,64 @@
         &[data-closed][data-side='bottom'] {
             transform: translateY(100%);
         }
+        &[data-size='xs'] {
+            --overlay-width: var(--container-xs);
+            --overlay-height: 16rem;
+        }
+        &[data-size='sm'] {
+            --overlay-width: var(--container-sm);
+            --overlay-height: 22rem;
+        }
+        &[data-size='md'] {
+            --overlay-width: var(--container-md);
+            --overlay-height: 28rem;
+        }
+        &[data-size='lg'] {
+            --overlay-width: var(--container-xl);
+            --overlay-height: 36rem;
+        }
+        &[data-size='xl'] {
+            --overlay-width: var(--container-3xl);
+            --overlay-height: 44rem;
+        }
+        &[data-size='2xl'] {
+            --overlay-width: var(--container-5xl);
+            --overlay-height: 54rem;
+        }
+        &[data-size='full'] {
+            --overlay-width: 100%;
+            --overlay-height: 100dvh;
+        }
+        &:is([data-side='left'], [data-side='right'])[data-size] {
+            width: min(100%, var(--overlay-width, var(--container-sm)));
+        }
+        &:is([data-side='top'], [data-side='bottom'])[data-size] {
+            height: var(--overlay-height, fit-content);
+        }
+        &:is([data-side='top'], [data-side='bottom'])[data-size='full'] {
+            height: 100dvh;
+            max-height: 100dvh;
+        }
+    }
+
+    :where(
+        [data-slot='dialog-content'],
+        [data-slot='sheet-content'],
+        [data-slot='drawer-content']
+    ) {
+        &:has(> [data-dismiss])
+            > :where(
+                [data-slot='dialog-header'],
+                [data-slot='sheet-header'],
+                [data-slot='drawer-header']
+            ) {
+            padding-inline-end: 2rem;
+        }
+        & > [data-dismiss] {
+            position: absolute;
+            inset-block-start: 0.75rem;
+            inset-inline-end: 0.75rem;
+        }
     }
 
     @starting-style {
@@ -358,8 +416,20 @@
         --status-ring: initial;
     }
 
-    /* Orthogonal semantic status channel (--status-* mirrors Tier 1 token names 1:1) */
+    /* Orthogonal semantic status channel (interactive states derived dynamically from --status-color) */
     [data-status] {
+        --status-hover: light-dark(
+            color-mix(in oklab, var(--status-color) 86%, var(--status-on)),
+            color-mix(in oklab, var(--status-color) 88%, var(--status-on))
+        );
+        --status-active: light-dark(
+            color-mix(in oklab, var(--status-color) 84%, var(--text-color-default)),
+            color-mix(in oklab, var(--status-color) 80%, var(--background-color-canvas))
+        );
+        --status-soft-hover: light-dark(
+            color-mix(in oklab, var(--status-color) 16%, transparent),
+            color-mix(in oklab, var(--status-color) 26%, transparent)
+        );
         --status-ring: light-dark(
             color-mix(in oklab, var(--status-color) 24%, transparent),
             color-mix(in oklab, var(--status-color) 36%, transparent)
@@ -369,10 +439,7 @@
     [data-status='classic'] {
         --status-color: var(--color-classic);
         --status-on: var(--color-on-classic);
-        --status-hover: var(--color-classic-hover);
-        --status-active: var(--color-classic-active);
         --status-soft: var(--background-color-classic-soft);
-        --status-soft-hover: var(--background-color-classic-soft-hover);
         --status-border: var(--border-color-classic-soft);
         --status-text: var(--text-color-classic);
     }
@@ -380,10 +447,7 @@
     [data-status='info'] {
         --status-color: var(--color-info);
         --status-on: var(--color-on-info);
-        --status-hover: var(--color-info-hover);
-        --status-active: var(--color-info-active);
         --status-soft: var(--background-color-info-soft);
-        --status-soft-hover: var(--background-color-info-soft-hover);
         --status-border: var(--border-color-info-soft);
         --status-text: var(--text-color-info);
     }
@@ -391,10 +455,7 @@
     [data-status='success'] {
         --status-color: var(--color-success);
         --status-on: var(--color-on-success);
-        --status-hover: var(--color-success-hover);
-        --status-active: var(--color-success-active);
         --status-soft: var(--background-color-success-soft);
-        --status-soft-hover: var(--background-color-success-soft-hover);
         --status-border: var(--border-color-success-soft);
         --status-text: var(--text-color-success);
     }
@@ -402,10 +463,7 @@
     [data-status='warning'] {
         --status-color: var(--color-warning);
         --status-on: var(--color-on-warning);
-        --status-hover: var(--color-warning-hover);
-        --status-active: var(--color-warning-active);
         --status-soft: var(--background-color-warning-soft);
-        --status-soft-hover: var(--background-color-warning-soft-hover);
         --status-border: var(--border-color-warning-soft);
         --status-text: var(--text-color-warning);
     }
@@ -413,30 +471,47 @@
     [data-status='danger'] {
         --status-color: var(--color-danger);
         --status-on: var(--color-on-danger);
-        --status-hover: var(--color-danger-hover);
-        --status-active: var(--color-danger-active);
         --status-soft: var(--background-color-danger-soft);
-        --status-soft-hover: var(--background-color-danger-soft-hover);
         --status-border: var(--border-color-danger-soft);
         --status-text: var(--text-color-danger);
     }
 
-    /* Contract 2: Unified Form Field Surface (Input, Textarea, NativeSelect) */
-    :where([data-slot='input'], [data-slot='textarea'], [data-slot='native-select']) {
-        width: 100%;
-        min-width: 0;
-        border-radius: var(--radius-lg);
+    /* Contract 2: Unified Form Field Surface (Input, Textarea, NativeSelect, InputGroup, NumberInput, TagsInput, InputOtp) */
+    :where(
+        [data-slot='input'],
+        [data-slot='textarea'],
+        [data-slot='native-select'],
+        [data-slot='input-group'],
+        [data-slot='number-input'],
+        [data-slot='tags-input'],
+        [data-slot='input-otp-slot']
+    ) {
         border: 1px solid var(--border-color-strong);
         background-color: var(--background-color-field);
         color: var(--text-color-default);
         font-size: var(--text-sm);
-        line-height: var(--text-sm--line-height);
         outline: none;
         transition:
             border-color var(--transition-duration-fast) var(--ease-ui),
             box-shadow var(--transition-duration-fast) var(--ease-ui),
             background-color var(--transition-duration-fast) var(--ease-ui);
+    }
 
+    :where(
+        [data-slot='input'],
+        [data-slot='textarea'],
+        [data-slot='native-select'],
+        [data-slot='input-group'],
+        [data-slot='number-input'],
+        [data-slot='tags-input']
+    ) {
+        width: 100%;
+        min-width: 0;
+        border-radius: var(--radius-lg);
+        line-height: var(--text-sm--line-height);
+    }
+
+    :where([data-slot='input'], [data-slot='textarea'], [data-slot='native-select']) {
         &::placeholder {
             color: var(--text-color-muted);
         }
@@ -463,6 +538,25 @@
 
         &:is(:disabled, [data-disabled]) {
             cursor: not-allowed;
+            pointer-events: none;
+        }
+    }
+
+    :where([data-slot='number-input'], [data-slot='tags-input']) {
+        &:hover:not([data-disabled], :focus-within, [data-invalid], [aria-invalid='true']) {
+            border-color: var(--border-color-emphasis);
+        }
+        &:focus-within {
+            border-color: var(--color-focus);
+            box-shadow: 0 0 0 3px var(--ring-color-focus);
+        }
+        &:is([data-invalid], [aria-invalid='true']) {
+            border-color: var(--color-danger);
+            box-shadow: 0 0 0 3px var(--ring-color-invalid);
+        }
+        &[data-disabled] {
+            background-color: var(--background-color-muted-subtle);
+            opacity: 0.5;
             pointer-events: none;
         }
     }
@@ -509,56 +603,88 @@
             height: calc(var(--spacing) * 4);
         }
 
-        &:focus-visible {
-            border-color: var(--status-color, var(--color-focus));
-            box-shadow: 0 0 0 3px var(--status-ring, var(--ring-color-focus));
-        }
-
         &:is(:disabled, [aria-disabled='true'], [data-disabled]) {
             opacity: 0.5;
             pointer-events: none;
         }
     }
 
-    :where([data-slot='button'], [data-slot='toggle'], [data-slot='pagination-link']) {
-        &[data-size='icon-xs'] {
-            width: calc(var(--spacing) * 6);
-            min-width: calc(var(--spacing) * 6);
-            height: calc(var(--spacing) * 6);
-            padding: 0;
-            border-radius: var(--radius-md);
-            & svg {
-                width: calc(var(--spacing) * 3);
-                height: calc(var(--spacing) * 3);
-            }
+    :is(
+        [data-slot='button'],
+        [data-slot='toggle'],
+        [data-slot='toggle-group-item'],
+        [data-slot='pagination-link'],
+        [data-slot='pagination-previous'],
+        [data-slot='pagination-next']
+    ):focus-visible {
+        border-color: var(--status-color, var(--color-focus));
+        box-shadow: 0 0 0 3px var(--status-ring, var(--ring-color-focus));
+    }
+
+    :where(
+        [data-slot='button'],
+        [data-slot='toggle'],
+        [data-slot='pagination-link']
+    )[data-size='icon-xs'],
+    [data-slot='toggle-group'][data-size='icon-xs'] [data-slot='toggle-group-item'] {
+        width: calc(var(--spacing) * 6);
+        min-width: calc(var(--spacing) * 6);
+        height: calc(var(--spacing) * 6);
+        padding: 0;
+        border-radius: var(--radius-md);
+        & svg {
+            width: calc(var(--spacing) * 3);
+            height: calc(var(--spacing) * 3);
         }
-        &[data-size='icon-sm'] {
-            width: calc(var(--spacing) * 7);
-            min-width: calc(var(--spacing) * 7);
-            height: calc(var(--spacing) * 7);
-            padding: 0;
-            border-radius: var(--radius-md);
-            & svg {
-                width: calc(var(--spacing) * 3.5);
-                height: calc(var(--spacing) * 3.5);
-            }
+    }
+    :where(
+        [data-slot='button'],
+        [data-slot='toggle'],
+        [data-slot='pagination-link']
+    )[data-size='icon-sm'],
+    [data-slot='toggle-group'][data-size='icon-sm'] [data-slot='toggle-group-item'] {
+        width: calc(var(--spacing) * 7);
+        min-width: calc(var(--spacing) * 7);
+        height: calc(var(--spacing) * 7);
+        padding: 0;
+        border-radius: var(--radius-md);
+        & svg {
+            width: calc(var(--spacing) * 3.5);
+            height: calc(var(--spacing) * 3.5);
         }
-        &[data-size='icon'] {
-            width: calc(var(--spacing) * 8);
-            min-width: calc(var(--spacing) * 8);
-            height: calc(var(--spacing) * 8);
-            padding: 0;
-        }
-        &[data-size='icon-lg'] {
-            width: calc(var(--spacing) * 9);
-            min-width: calc(var(--spacing) * 9);
-            height: calc(var(--spacing) * 9);
-            padding: 0;
-        }
+    }
+    :where(
+        [data-slot='button'],
+        [data-slot='toggle'],
+        [data-slot='pagination-link']
+    )[data-size='icon'],
+    [data-slot='toggle-group'][data-size='icon'] [data-slot='toggle-group-item'] {
+        width: calc(var(--spacing) * 8);
+        min-width: calc(var(--spacing) * 8);
+        height: calc(var(--spacing) * 8);
+        padding: 0;
+    }
+    :where(
+        [data-slot='button'],
+        [data-slot='toggle'],
+        [data-slot='pagination-link']
+    )[data-size='icon-lg'],
+    [data-slot='toggle-group'][data-size='icon-lg'] [data-slot='toggle-group-item'] {
+        width: calc(var(--spacing) * 9);
+        min-width: calc(var(--spacing) * 9);
+        height: calc(var(--spacing) * 9);
+        padding: 0;
     }
 
     /* Contract 4: Unified Popup List / Option / Separator Primitive */
-    :where([data-slot='select-list'], [data-slot='combobox-list'], [data-slot='command-list']) {
+    :where(
+        [data-slot='select-list'],
+        [data-slot='combobox-list'],
+        [data-slot='command-list'],
+        [data-slot='cascader-results'],
+        [data-slot='cascader-column'],
+        [data-slot='mentions-content']
+    ) {
         overflow-y: auto;
         overscroll-behavior: contain;
         scrollbar-width: thin;
@@ -569,6 +695,9 @@
         [data-slot='select-option'],
         [data-slot='combobox-option'],
         [data-slot='command-item'],
+        [data-slot='cascader-result'],
+        [data-slot='cascader-option'],
+        [data-slot='mentions-item'],
         [data-slot='menu-item'],
         [data-slot='menu-checkbox-item'],
         [data-slot='menu-radio-item'],
@@ -805,10 +934,81 @@
         }
     }
 
-    /* Shared list empty state (Search, Command, Select) */
+    /* Contract 6: Unified Selection Control Base (Checkbox & Radio) */
+    :where([data-slot='checkbox'], [data-slot='radio-group-item']) {
+        position: relative;
+        appearance: none;
+        display: inline-grid;
+        place-content: center;
+        flex-shrink: 0;
+        width: 1rem;
+        height: 1rem;
+        margin: 0;
+        border: 1px solid var(--border-color-strong);
+        background-color: var(--background-color-field);
+        color: var(--status-on, var(--color-on-primary));
+        cursor: pointer;
+        outline: none;
+        transition:
+            background-color var(--transition-duration-fast) var(--ease-ui),
+            border-color var(--transition-duration-fast) var(--ease-ui),
+            box-shadow var(--transition-duration-fast) var(--ease-ui);
+
+        &:hover:not(:disabled, [data-disabled], :checked, :indeterminate) {
+            border-color: var(--border-color-emphasis);
+        }
+        &::before {
+            content: '';
+            transform: scale(0);
+            background-color: currentColor;
+            transition: transform var(--transition-duration-fast) var(--ease-ui);
+        }
+        &:is(:checked, :indeterminate) {
+            border-color: var(--status-color, var(--color-primary));
+            background-color: var(--status-color, var(--color-primary));
+        }
+        &:is(:checked, :indeterminate):hover:not(:disabled, [data-disabled]) {
+            border-color: var(--status-hover, var(--color-primary-hover));
+            background-color: var(--status-hover, var(--color-primary-hover));
+        }
+        &:is(:checked, :indeterminate)::before {
+            transform: scale(1);
+        }
+        &:focus-visible {
+            border-color: var(--status-color, var(--color-focus));
+            box-shadow: 0 0 0 3px var(--status-ring, var(--ring-color-focus));
+        }
+        &:is([data-invalid], [aria-invalid='true']) {
+            border-color: var(--color-danger);
+            box-shadow: 0 0 0 3px var(--ring-color-invalid);
+        }
+        &:is([data-invalid], [aria-invalid='true']):checked {
+            border-color: var(--status-color, var(--color-primary));
+        }
+        &:is(:disabled, [data-disabled]) {
+            opacity: 0.5;
+            cursor: not-allowed;
+            pointer-events: none;
+        }
+        &[data-size='xs'] {
+            width: 0.875rem;
+            height: 0.875rem;
+        }
+        &[data-size='sm'] {
+            width: 0.9375rem;
+            height: 0.9375rem;
+        }
+        &[data-size='lg'] {
+            width: 1.25rem;
+            height: 1.25rem;
+        }
+    }
+
+    /* Shared list empty state (Search, Command, Select, Mentions) */
     [data-slot='search-empty'],
     [data-slot='command-empty'],
-    [data-slot='select-empty'] {
+    [data-slot='select-empty'],
+    [data-slot='mentions-empty'] {
         padding: 1.25rem 0.75rem;
         text-align: center;
         font-size: var(--text-xs);

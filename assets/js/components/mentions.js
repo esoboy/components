@@ -1,13 +1,11 @@
-import { createDisabledResolver, visibleItems } from '../core/dom.js'
+import { createDisabledResolver, observeListMutations, visibleItems } from '../core/dom.js'
 import { attachStepValidation } from '../core/form.js'
 import { uiPopover } from '../core/overlay.js'
 import {
     createDebouncedEmitter,
     createHighlightMethods,
+    filterDomItems,
     isComposingEvent,
-    matchesSearch,
-    normalizeQuery,
-    observeListMutations,
 } from '../core/search.js'
 
 const ITEM_SELECTOR = '[data-slot="mentions-item"]'
@@ -108,19 +106,9 @@ export function uiMentions(config = {}) {
         },
 
         _filterItems() {
-            const needle = normalizeQuery(this.query)
-            let count = 0
-            for (const el of this._items()) {
-                const hay = [
-                    el.dataset.label ?? '',
-                    el.dataset.value ?? '',
-                    el.textContent ?? '',
-                ].join(' ')
-                const match = this.remote || !needle || matchesSearch(hay, this.query)
-                el.toggleAttribute('data-hidden', !match)
-                if (match) count += 1
-            }
-            this.visibleCount = count
+            this.visibleCount = filterDomItems(this.$refs.panel, ITEM_SELECTOR, this.query, {
+                remote: this.remote,
+            })
             this.syncHighlight()
         },
 

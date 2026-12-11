@@ -154,24 +154,22 @@ test('assets/css and dist/ui.css have zero class selectors, zero @apply, zero ha
         }
     }
 
-    // Verify all 6 semantic palettes expose the unified 4+4 A+B hybrid token set in theme.css
+    // Verify all 6 semantic palettes expose the canonical 5 public tokens in theme.css
+    // (hover/active/soft-hover/ring status channels are derived dynamically on [data-status] in base.css)
     const themeCss = readFileSync(resolve(root, 'assets/css/theme.css'), 'utf8')
     const palettes = ['primary', 'classic', 'info', 'success', 'warning', 'danger']
     for (const palette of palettes) {
         for (const token of [
             `--color-${palette}:`,
             `--color-on-${palette}:`,
-            `--color-${palette}-hover:`,
-            `--color-${palette}-active:`,
             `--background-color-${palette}-soft:`,
-            `--background-color-${palette}-soft-hover:`,
             `--border-color-${palette}-soft:`,
             `--text-color-${palette}:`,
         ]) {
             assert.equal(
                 themeCss.includes(token),
                 true,
-                `assets/css/theme.css must define unified palette token ${token}`,
+                `assets/css/theme.css must define canonical palette token ${token}`,
             )
         }
     }
@@ -296,7 +294,6 @@ test('dist/ui.css compiles cleanly with Tailwind CSS v4 across .dark and [data-t
         'border-focus',
         'bg-primary',
         'bg-primary-hover',
-        'bg-primary-active',
         'bg-primary-soft',
         'bg-primary-soft-hover',
         'border-primary-soft',
@@ -305,7 +302,7 @@ test('dist/ui.css compiles cleanly with Tailwind CSS v4 across .dark and [data-t
         'bg-info-soft',
         'text-success',
         'border-warning-soft',
-        'bg-danger-hover',
+        'bg-danger',
         'shadow-surface',
         'shadow-floating',
         'duration-fast',
@@ -346,7 +343,7 @@ test('dist/ui.css compiles cleanly with Tailwind CSS v4 across .dark and [data-t
     assert.match(output, /\.bg-info-soft\b/)
     assert.match(output, /\.text-success\b/)
     assert.match(output, /\.border-warning-soft\b/)
-    assert.match(output, /\.bg-danger-hover\b/)
+    assert.match(output, /\.bg-danger\b/)
     assert.match(output, /\.shadow-surface\b/)
     assert.match(output, /\.shadow-floating\b/)
     assert.match(output, /\.duration-fast\b/)
@@ -431,13 +428,15 @@ test('dist/ui.js registers Alpine plugin idempotently with zero external depende
         'uiFileUpload',
         'uiAvatarImage',
         'uiPaginationJump',
+        'uiTour',
     ])
 
-    // Strategy A lazy chunks register through window.__esoboyUi both before and after ui(Alpine)
-    for (const chunk of ['cropper', 'signature', 'tour']) {
+    // Lazy canvas chunks register through window.__esoboyUi both before and after ui(Alpine)
+    for (const chunk of ['cropper', 'signature']) {
         const chunkPath = resolve(root, `dist/chunks/${chunk}.js`)
         assert.equal(existsSync(chunkPath), true, `dist/chunks/${chunk}.js must exist`)
     }
+    assert.equal(existsSync(resolve(root, 'dist/chunks/tour.js')), false)
     const prevWindow = globalThis.window
     try {
         const lazyRegistered = []
@@ -589,32 +588,23 @@ test('root package.json and independent editor/package.json respect architecture
     assert.equal(existsSync(resolve(root, 'lang/en/editor.php')), false)
     assert.equal(existsSync(resolve(root, 'lang/zh_CN/editor.php')), false)
 
-    // Verify dist/manifest.json & ESM editor lazy chunks
+    // Verify dist/manifest.json & single-file standalone editor bundle (no ESM split waterfall)
     const manifest = JSON.parse(readFileSync(resolve(root, 'dist/manifest.json'), 'utf8'))
     assert.equal(manifest.version, 1)
     assert.equal('ui.css' in manifest.assets, false)
     assert.equal('ui.js' in manifest.assets, false)
-    for (const file of [
-        'editor.js',
-        'editor.css',
-        'chunks/cropper.js',
-        'chunks/signature.js',
-        'chunks/tour.js',
-    ]) {
+    assert.equal('chunks/tour.js' in manifest.assets, false)
+    for (const file of ['editor.js', 'editor.css', 'chunks/cropper.js', 'chunks/signature.js']) {
         assert.match(
             manifest.assets[file]?.hash ?? '',
             /^[0-9a-f]{32}$/,
-            `dist/manifest.json must record xxh128 hash for ${file}`,
+            `dist/manifest.json must record sha256 hash prefix for ${file}`,
         )
     }
-    const editorChunks = readdirSync(resolve(root, 'dist/editor')).filter((f) => f.endsWith('.js'))
-    assert.ok(
-        editorChunks.some((f) => f.startsWith('markdown-lazy-')),
-        'dist/editor must split markdown-lazy into an on-demand ESM chunk',
-    )
-    assert.ok(
-        editorChunks.some((f) => f.startsWith('zh-CN-')),
-        'dist/editor must split zh-CN locale into an on-demand ESM chunk',
+    assert.equal(
+        existsSync(resolve(root, 'dist/editor')),
+        false,
+        'dist/editor split chunk directory must not exist when editor is bundled as a single ESM file',
     )
 })
 
@@ -743,7 +733,6 @@ test('production package assembler bundles only Laravel runtime assets and exclu
         const distEntries = readdirSync(join(outDir, 'dist')).sort()
         assert.deepEqual(distEntries, [
             'chunks',
-            'editor',
             'editor.css',
             'editor.js',
             'manifest.json',

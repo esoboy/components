@@ -106,11 +106,6 @@
         font-variant-numeric: tabular-nums;
     }
 
-    [data-slot='steps'][data-size='xs'] [data-slot='steps-indicator'],
-    [data-slot='steps'][data-size='sm'] [data-slot='steps-indicator'] {
-        font-size: var(--text-xs);
-    }
-
     [data-slot='steps-item'] {
         &[data-state='complete'] [data-slot='steps-indicator'] {
             border-color: var(--color-primary);

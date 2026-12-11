@@ -105,37 +105,29 @@ it('preserves dynamic props on button-group separator, calendar aria-label, wire
         ->toContain('aria-orientation="vertical"');
 });
 
-it('serves Strategy A lazy chunks and editor ESM chunks via UiAssets with immutable cache and rejects traversal or core bundles', function (): void {
+it('serves lazy canvas chunks and editor assets via UiAssets with immutable cache and rejects traversal or core bundles', function (): void {
     app()->usePublicPath(Storage::fake('opt-serve-public')->path(''));
     UiAssets::flushCache();
 
-    foreach (['chunks/cropper.js', 'chunks/signature.js', 'chunks/tour.js'] as $chunk) {
-        $url = UiAssets::url($chunk);
+    foreach (['chunks/cropper.js', 'chunks/signature.js', 'editor.js', 'editor.css'] as $asset) {
+        $url = UiAssets::url($asset);
+        $expectedMime = str_ends_with($asset, '.css') ? 'text/css; charset=utf-8' : 'text/javascript; charset=utf-8';
         $response = $this->get($url)
             ->assertOk()
-            ->assertHeader('Content-Type', 'text/javascript; charset=utf-8');
+            ->assertHeader('Content-Type', $expectedMime);
 
         expect($response->isImmutable())->toBeTrue();
 
         $this->get($url, ['If-None-Match' => (string) $response->getEtag()])->assertStatus(304);
     }
 
-    // Editor ESM sub-chunks resolve relative to editor.js's versioned URL
     $editorVersion = UiAssets::version('editor.js');
-    $editorChunks = glob(UiAssets::DIRECTORY.'/editor/*.js') ?: [];
-    expect($editorChunks)->not->toBeEmpty();
 
-    foreach ($editorChunks as $chunkPath) {
-        $relative = 'editor/'.basename($chunkPath);
-        $this->get(route('esoboy.ui.editor-asset', ['version' => $editorVersion, 'file' => $relative]))
-            ->assertOk()
-            ->assertHeader('Content-Type', 'text/javascript; charset=utf-8');
-    }
-
-    // Core bundles and path traversal must never be served
-    $this->get(route('esoboy.ui.editor-asset', ['version' => $editorVersion, 'file' => 'ui.js']))->assertNotFound();
-    $this->get(route('esoboy.ui.editor-asset', ['version' => $editorVersion, 'file' => 'ui.css']))->assertNotFound();
-    $this->get(route('esoboy.ui.editor-asset', ['version' => $editorVersion, 'file' => '../composer.json']))->assertNotFound();
+    // Core bundles, stale versions, and path traversal must never be served
+    $this->get(route('esoboy.ui.asset', ['version' => $editorVersion, 'file' => 'ui.js']))->assertNotFound();
+    $this->get(route('esoboy.ui.asset', ['version' => $editorVersion, 'file' => 'ui.css']))->assertNotFound();
+    $this->get(route('esoboy.ui.asset', ['version' => $editorVersion, 'file' => 'chunks/cropper.js']))->assertNotFound();
+    $this->get(route('esoboy.ui.asset', ['version' => $editorVersion, 'file' => '../composer.json']))->assertNotFound();
 });
 
 it('registers ui-lang and ui-assets publish groups cleanly with zh_CN and lazy chunks', function (): void {
@@ -145,7 +137,7 @@ it('registers ui-lang and ui-assets publish groups cleanly with zh_CN and lazy c
     expect($assetPaths)->not->toBeEmpty()
         ->and(array_values($assetPaths))->toContain(public_path('vendor/esoboy/ui/chunks/cropper.js'))
         ->and(array_values($assetPaths))->toContain(public_path('vendor/esoboy/ui/chunks/signature.js'))
-        ->and(array_values($assetPaths))->toContain(public_path('vendor/esoboy/ui/chunks/tour.js'))
+        ->and(array_values($assetPaths))->not->toContain(public_path('vendor/esoboy/ui/chunks/tour.js'))
         ->and(array_values($assetPaths))->not->toContain(public_path('vendor/esoboy/ui/ui.js'))
         ->and(array_values($assetPaths))->not->toContain(public_path('vendor/esoboy/ui/ui.css'))
         ->and($langPaths)->toHaveKey(dirname(__DIR__, 2).'/lang');
@@ -185,11 +177,10 @@ it('flushes stale FieldContext stack frames on Livewire::flushState for Octane s
     expect(FieldContext::current())->toBeNull();
 });
 
-it('registers lazy module chunk assets for cropper, signature, and tour components on demand', function (): void {
+it('registers lazy module chunk assets for cropper and signature components on demand', function (): void {
     foreach ([
         ['cropper', '<x-ui::cropper src="/demo.jpg" />', 'chunks/cropper.js'],
         ['signature', '<x-ui::signature />', 'chunks/signature.js'],
-        ['tour', '<x-ui::tour><x-ui::tour.step target="#a" title="Step 1" /></x-ui::tour>', 'chunks/tour.js'],
     ] as [$label, $template, $chunk]) {
         $component = new class extends Component
         {

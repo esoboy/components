@@ -19,8 +19,8 @@
         'remote' => \Esoboy\Ui\Support\UiAttributes::resolveBool($remote),
         'debounce' => (int) $debounce,
         'searchable' => \Esoboy\Ui\Support\UiAttributes::resolveBool($searchable),
-        'disabled' => $split['disabled'],
-        'required' => $split['required'],
+        'disabled' => $split->disabled,
+        'required' => $split->required,
         'displayValue' => $displayValue ?? '',
     ]);
     $placeholderText = $placeholder ?? __('ui::ui.select');
@@ -31,19 +31,13 @@
     x-data="uiSelect({{ $config }})"
     x-id="['ui-select-list']"
     x-modelable="value"
-    {{ $attributes->except($split['rootExcept'])->merge($split['root']) }}
+    {{ $split->rootBag($attributes) }}
 >
     @include('ui::partials.picker-trigger', [
         'triggerSlot' => 'select-trigger',
         'valueSlot' => 'select-value',
         'trigger' => $trigger ?? null,
-        'fieldId' => $split['id'],
-        'describedBy' => $split['describedBy'],
-        'ariaLabel' => $split['ariaLabel'],
-        'ariaLabelledBy' => $split['ariaLabelledBy'],
-        'isDisabled' => $split['disabled'],
-        'isRequired' => $split['required'],
-        'isInvalid' => $split['invalid'],
+        'split' => $split,
         'haspopup' => 'listbox',
         'toggleExpr' => 'togglePanel()',
         'actionsWrapper' => true,

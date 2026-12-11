@@ -57,7 +57,17 @@
                 background-color: var(--status-hover, var(--color-primary-hover));
             }
             &:active:not(:disabled, [aria-disabled='true'], [data-disabled]) {
-                background-color: var(--status-active, var(--color-primary-active));
+                background-color: var(
+                    --status-active,
+                    light-dark(
+                        color-mix(in oklab, var(--color-primary) 84%, var(--text-color-default)),
+                        color-mix(
+                            in oklab,
+                            var(--color-primary) 80%,
+                            var(--background-color-canvas)
+                        )
+                    )
+                );
             }
         }
 
@@ -75,8 +85,11 @@
 
         &[data-variant='outline'] {
             background-color: var(--background-color-field);
-            border-color: var(--status-border, var(--border-color-strong));
             color: var(--status-text, var(--text-color-default));
+
+            &:not(:focus-visible, [data-invalid], [aria-invalid='true']) {
+                border-color: var(--status-border, var(--border-color-strong));
+            }
 
             &:is(:hover, [aria-expanded='true']) {
                 background-color: var(--status-soft, var(--background-color-muted));
@@ -109,11 +122,6 @@
             &:hover {
                 text-decoration: underline;
             }
-        }
-
-        &:focus-visible {
-            border-color: var(--status-color, var(--color-focus));
-            box-shadow: 0 0 0 3px var(--status-ring, var(--ring-color-focus));
         }
 
         &:is([data-invalid], [aria-invalid='true']) {

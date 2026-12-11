@@ -3,8 +3,6 @@ import { Editor } from '@tiptap/core'
 import { NodeSelection } from '@tiptap/pm/state'
 import {
     createSerializer,
-    isMarkdownLoaded,
-    loadMarkdownModule,
     resolveContentFormat,
     setEditorContent,
     type InputFormat,
@@ -14,8 +12,6 @@ import { buildExtensions } from './extensions'
 import { clearFormatting } from './formatting'
 import {
     createTranslator,
-    ensureLocale,
-    isLocaleLoaded,
     registerLocale,
     resolveEditorLocale,
     type LocaleMessages,
@@ -87,7 +83,6 @@ export class EsoboyEditorElement extends HTMLElement implements EditorMediaHost 
     private formDisabled = false
     private pendingUploadCount = 0
     private rafId = 0
-    private mountToken = 0
     private resolvedLocale = ''
     private docLangObserver: MutationObserver | null = null
     private onFocusOutBound: (event: FocusEvent) => void
@@ -113,7 +108,7 @@ export class EsoboyEditorElement extends HTMLElement implements EditorMediaHost 
         if (this.editor) return
 
         const attrInputType = this.getInputType()
-        const attrOutputType = this.getOutputType()
+        this.getOutputType()
 
         // Support property assignment before custom element upgrade.
         if (Object.prototype.hasOwnProperty.call(this, 'value')) {
@@ -129,24 +124,7 @@ export class EsoboyEditorElement extends HTMLElement implements EditorMediaHost 
         this._sourceType = sourceType
         this.preservedSourceType = null
 
-        const locale = resolveEditorLocale(this)
-        const needsLocale = !isLocaleLoaded(locale)
-        const needsMarkdown =
-            (sourceType === 'markdown' || attrOutputType === 'markdown') && !isMarkdownLoaded()
-
-        if (!needsLocale && !needsMarkdown) {
-            this.mountEditor(sourceType)
-            return
-        }
-
-        const token = ++this.mountToken
-        void Promise.all([
-            needsLocale ? ensureLocale(locale) : Promise.resolve(),
-            needsMarkdown ? loadMarkdownModule() : Promise.resolve(),
-        ]).then(() => {
-            if (!this.isConnected || this.editor || token !== this.mountToken) return
-            this.mountEditor(sourceType)
-        })
+        this.mountEditor(sourceType)
     }
 
     private mountEditor(sourceType: InputFormat): void {
@@ -353,7 +331,6 @@ export class EsoboyEditorElement extends HTMLElement implements EditorMediaHost 
     }
 
     disconnectedCallback(): void {
-        this.mountToken += 1
         queueMicrotask(() => {
             if (this.isConnected || (!this.editor && !this.shell)) return
             this.removeEventListener('focusout', this.onFocusOutBound)
@@ -382,13 +359,6 @@ export class EsoboyEditorElement extends HTMLElement implements EditorMediaHost 
         if (previous === value || !this.editor) return
 
         if (name === 'lang') {
-            const nextLocale = resolveEditorLocale(this)
-            if (!isLocaleLoaded(nextLocale)) {
-                void ensureLocale(nextLocale).then(() => {
-                    if (this.isConnected && this.editor) this.applyLanguageChange()
-                })
-                return
-            }
             this.applyLanguageChange()
             return
         }
@@ -421,46 +391,26 @@ export class EsoboyEditorElement extends HTMLElement implements EditorMediaHost 
         if (name === 'output-type') {
             const nextType = this.getOutputType()
             const prevType: OutputFormat = previous === 'markdown' ? 'markdown' : 'html'
-            const applyOutputTypeChange = () => {
-                if (!this.editor) return
-                const before = this.serializeFn(prevType)
-                this.syncFormValue()
-                this.shell?.syncState()
-                const after = this.serializeFn(nextType)
-                if (before !== after) {
-                    if (!this.hasAttribute('value')) {
-                        this.emit('input', after)
-                        this.emit('change', after)
-                    }
-                    this.emit('value-changed', after)
+            const before = this.serializeFn(prevType)
+            this.syncFormValue()
+            this.shell?.syncState()
+            const after = this.serializeFn(nextType)
+            if (before !== after) {
+                if (!this.hasAttribute('value')) {
+                    this.emit('input', after)
+                    this.emit('change', after)
                 }
+                this.emit('value-changed', after)
             }
-            if (nextType === 'markdown' && !isMarkdownLoaded()) {
-                void loadMarkdownModule().then(() => {
-                    if (this.isConnected && this.editor) applyOutputTypeChange()
-                })
-                return
-            }
-            applyOutputTypeChange()
             return
         }
 
         if (name === 'input-type') {
             const nextInputType = this.getInputType()
             if (this.hasAttribute('value')) {
-                const applyInput = () => {
-                    if (!this.editor) return
-                    this.replace(this.getAttribute('value') ?? '', nextInputType, {
-                        addToHistory: false,
-                    })
-                }
-                if (nextInputType === 'markdown' && !isMarkdownLoaded()) {
-                    void loadMarkdownModule().then(() => {
-                        if (this.isConnected && this.editor) applyInput()
-                    })
-                    return
-                }
-                applyInput()
+                this.replace(this.getAttribute('value') ?? '', nextInputType, {
+                    addToHistory: false,
+                })
             }
             return
         }
@@ -522,12 +472,6 @@ export class EsoboyEditorElement extends HTMLElement implements EditorMediaHost 
             if (!this.editor || this.hasAttribute('lang')) return
             const nextLocale = resolveEditorLocale(this)
             if (nextLocale !== this.resolvedLocale) {
-                if (!isLocaleLoaded(nextLocale)) {
-                    void ensureLocale(nextLocale).then(() => {
-                        if (this.isConnected && this.editor) this.applyLanguageChange()
-                    })
-                    return
-                }
                 this.applyLanguageChange()
             }
         })

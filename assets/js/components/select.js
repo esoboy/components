@@ -1,10 +1,29 @@
-import { focusElement, isDisabled, observeElementResize, visibleItems } from '../core/dom.js'
+import {
+    focusElement,
+    isDisabled,
+    observeElementResize,
+    observeListMutations,
+    visibleItems,
+} from '../core/dom.js'
+import { attachStepValidation } from '../core/form.js'
+import { createTypeahead, navigateItems } from '../core/keyboard.js'
 import { isPickerTriggerKey, uiPopover } from '../core/overlay.js'
-import { isComposingEvent } from '../core/search.js'
-import { uiSelection } from '../core/selection.js'
+import {
+    clearSearchQuery,
+    createDebouncedEmitter,
+    createHighlightMethods,
+    filterDomItems,
+    isComposingEvent,
+    normalizeQuery,
+    setHighlightedItem,
+    syncGroupsAndSeparators,
+} from '../core/search.js'
+import { hasScalarValue, hasValue, toggleListValue } from '../core/value.js'
 
 const OPTION_SELECTOR =
     '[data-slot="select-option"], [data-slot="combobox-option"], [data-slot="icon-select-option"]'
+const GROUP_SELECTOR = '[data-slot="select-group"]'
+const SEPARATOR_SELECTOR = '[data-slot="select-separator"]'
 const MIN_CHIP_PROBE_WIDTH = 24
 const MIN_TRUNCATED_CHIP_WIDTH = 48
 const OVERFLOW_SUMMARY_LIMIT = 20
@@ -20,44 +39,264 @@ export function uiSelect({
 } = {}) {
     let destroyed = false
     let cleanupChipsResize = null
+    let cleanupObserver = null
+    let observedListEl = null
+    let validator = null
+    let emitter = null
     let lastChipsWidth = -1
     let fontsHooked = false
     const popover = uiPopover()
-    const selection = uiSelection({
-        value,
-        multiple,
-        remote,
-        debounce,
-        required,
-        optionSelector: OPTION_SELECTOR,
-        displayValue,
-        onOptionsMutated() {
-            this.syncIconPreview()
-            this.updateVisibleChips()
-        },
+    const typeahead = createTypeahead()
+    const highlight = createHighlightMethods({
+        getContainer: (ctx) => ctx.$refs.list ?? ctx.$root,
+        getItems: (_ctx, container) => visibleItems(container, OPTION_SELECTOR),
+        itemSelector: OPTION_SELECTOR,
     })
 
     return {
         ...popover,
-        ...selection,
+        ...highlight,
+        value: multiple ? (Array.isArray(value) ? [...value] : []) : value,
+        multiple: Boolean(multiple),
+        remote: Boolean(remote),
         searchable: Boolean(searchable),
+        required: Boolean(required),
+        query: '',
+        visibleCount: 0,
+        activeIndex: -1,
+        labels: {},
+        displayValue: displayValue ?? '',
+        _silentQueryReset: false,
         hasIconPreview: false,
         visibleChipCount: null,
 
         init() {
             popover.init.call(this)
-            selection.init.call(this)
+            emitter = createDebouncedEmitter(
+                (term) => this.$dispatch('search', { query: term }),
+                debounce,
+            )
+
             this.$nextTick(() => {
                 if (destroyed) return
-                this.syncIconPreview()
-                this.updateVisibleChips()
-                this._syncChipsObserver()
+                const isClosedPopover = this.open === false
+                if (!isClosedPopover || (this.selectedValues().length > 0 && !this.displayValue)) {
+                    this.syncLabels()
+                }
+                if (!isClosedPopover) {
+                    this.filterOptions()
+                }
+                validator = attachStepValidation(this, {
+                    required: this.required,
+                    isEmpty: () => this.selectedValues().length === 0,
+                    focusTarget: () => this.$refs.search ?? this.$refs.trigger,
+                })
+                const stopObserver = () => {
+                    cleanupObserver?.()
+                    cleanupObserver = null
+                    observedListEl = null
+                }
+                const startObserver = () => {
+                    if (destroyed) return
+                    const listEl = this.$refs.list ?? this.$root
+                    if (!listEl) return
+                    if (cleanupObserver && observedListEl === listEl) return
+                    stopObserver()
+                    observedListEl = listEl
+                    cleanupObserver = observeListMutations(listEl, () => {
+                        if (destroyed) return
+                        this.syncLabels()
+                        this.filterOptions()
+                        this.syncIconPreview()
+                        this.updateVisibleChips()
+                    })
+                }
+                if (this.open) startObserver()
+                this.$watch('open', (isOpen) => {
+                    if (destroyed) return
+                    if (isOpen) {
+                        this.syncLabels()
+                        this.filterOptions()
+                        this.syncIconPreview()
+                        this.updateVisibleChips()
+                        startObserver()
+                    } else {
+                        stopObserver()
+                    }
+                })
+                this.$watch('query', (term) => {
+                    if (!destroyed) this.onQueryChange(term)
+                })
                 this.$watch('value', () => {
+                    if (destroyed) return
+                    this.displayValue = ''
+                    this.syncLabels()
                     this.syncIconPreview()
                     this._syncChipsObserver()
                     this.$nextTick(() => this.updateVisibleChips())
                 })
+                this.syncIconPreview()
+                this.updateVisibleChips()
+                this._syncChipsObserver()
             })
+        },
+
+        isSelected(candidate) {
+            const key = String(candidate)
+            if (this.multiple) {
+                return hasValue(this.value, key)
+            }
+            return hasScalarValue(this.value) && String(this.value) === key
+        },
+
+        select(candidate, label = null) {
+            if (isDisabled(this.$root)) return
+            const key = String(candidate)
+            if (label !== null) this.labels[key] = label
+            this.displayValue = ''
+
+            if (this.multiple) {
+                this.value = toggleListValue(this.value, candidate)
+            } else {
+                this.value = candidate
+            }
+
+            this.$dispatch('change', { value: this.value })
+        },
+
+        clear() {
+            if (isDisabled(this.$root)) return
+            this.displayValue = ''
+            this.value = this.multiple ? [] : null
+            this.resetQuerySilently()
+            this.$dispatch('change', { value: this.value })
+        },
+
+        clearQuery() {
+            clearSearchQuery(this)
+        },
+
+        resetQuerySilently() {
+            emitter?.cancel()
+            if (this.query === '') return
+            this._silentQueryReset = true
+            this.query = ''
+            if (!this.remote) {
+                this.filterOptions()
+            }
+            this.$nextTick(() => {
+                this._silentQueryReset = false
+            })
+        },
+
+        selectedValues() {
+            if (this.multiple) return Array.isArray(this.value) ? this.value : []
+            return hasScalarValue(this.value) ? [this.value] : []
+        },
+
+        labelFor(candidate) {
+            const key = String(candidate)
+            return this.labels[key] ?? key
+        },
+
+        summary(placeholder = '', separator = ', ') {
+            if (this.displayValue) return this.displayValue
+            const items = this.selectedValues()
+            if (!items.length) return placeholder
+            return items.map((item) => this.labelFor(item)).join(separator)
+        },
+
+        syncLabels() {
+            const container = this.$refs.list ?? this.$root
+            if (!container) return
+            for (const option of container.querySelectorAll(OPTION_SELECTOR)) {
+                const val = option.dataset.value
+                if (val === undefined) continue
+                const text = (option.dataset.label || option.textContent || '').trim()
+                if (text) this.labels[val] = text
+            }
+        },
+
+        onQueryChange(term) {
+            if (this._silentQueryReset) {
+                this._silentQueryReset = false
+                if (!this.remote) this.filterOptions()
+                return
+            }
+
+            if (this.remote) {
+                emitter?.schedule(term)
+                return
+            }
+
+            this.filterOptions()
+            emitter?.flush(term)
+        },
+
+        filterOptions() {
+            const container = this.$refs.list ?? this.$root
+            if (!container) return
+            const needle = normalizeQuery(this.query)
+            this.visibleCount = filterDomItems(container, OPTION_SELECTOR, this.query, {
+                remote: this.remote,
+            })
+
+            syncGroupsAndSeparators(container, {
+                itemSelector: OPTION_SELECTOR,
+                groupSelector: GROUP_SELECTOR,
+                separatorSelector: SEPARATOR_SELECTOR,
+            })
+
+            this.syncHighlight({ preferSelected: !needle })
+        },
+
+        activateHighlighted() {
+            const container = this.$refs.list ?? this.$root
+            if (!container) return false
+            const items = visibleItems(container, OPTION_SELECTOR)
+            const target = items[this.activeIndex] ?? items[0]
+            if (!target) return false
+            target.click()
+            return true
+        },
+
+        onListKeydown(event) {
+            if (isComposingEvent(event)) return
+
+            const inSearch =
+                this.$refs.search &&
+                (event.target === this.$refs.search || document.activeElement === this.$refs.search)
+
+            if (inSearch) {
+                if (event.key === 'ArrowDown') {
+                    event.preventDefault()
+                    this.moveHighlight(1)
+                    return
+                }
+                if (event.key === 'ArrowUp') {
+                    event.preventDefault()
+                    this.moveHighlight(-1)
+                    return
+                }
+                if (event.key === 'Enter') {
+                    event.preventDefault()
+                    this.activateHighlighted()
+                    return
+                }
+                return
+            }
+
+            const container = this.$refs.list ?? this.$root
+            const items = visibleItems(container, OPTION_SELECTOR)
+            const moved = navigateItems(event, items)
+            if (moved) {
+                const idx = items.indexOf(moved)
+                if (idx >= 0) {
+                    this.activeIndex = setHighlightedItem(container, items, idx, this.$refs.search)
+                }
+                return
+            }
+            typeahead.match(event, items)
         },
 
         comboboxPlaceholder(placeholder) {
@@ -413,7 +652,12 @@ export function uiSelect({
             destroyed = true
             cleanupChipsResize?.()
             cleanupChipsResize = null
-            selection.destroy.call(this)
+            emitter?.cancel()
+            cleanupObserver?.()
+            cleanupObserver = null
+            observedListEl = null
+            typeahead.reset()
+            validator?.destroy()
             popover.destroy.call(this)
         },
     }

@@ -46,9 +46,9 @@ it('renders Group 2A modal dialogs, alert dialogs, sheets, and drawers with wire
             </x-ui::sheet.content>
         </x-ui::sheet>
 
-        <x-ui::drawer side="bottom">
+        <x-ui::drawer>
             <x-ui::drawer.trigger><x-ui::button>Drawer</x-ui::button></x-ui::drawer.trigger>
-            <x-ui::drawer.content>
+            <x-ui::drawer.content side="bottom" size="md" show-close-button>
                 <x-ui::drawer.header><x-ui::drawer.title>Filters</x-ui::drawer.title></x-ui::drawer.header>
                 <x-ui::drawer.body>Drawer body</x-ui::drawer.body>
                 <x-ui::drawer.footer><x-ui::drawer.close><x-ui::button>Done</x-ui::button></x-ui::drawer.close></x-ui::drawer.footer>
@@ -72,10 +72,29 @@ it('renders Group 2A modal dialogs, alert dialogs, sheets, and drawers with wire
         ->toContain('<div data-slot="sheet-close"')
         ->toContain('data-side="left"')
         ->toContain('data-size="xl"')
+        ->toContain('data-slot="drawer-content"')
+        ->toContain('data-side="bottom"')
+        ->toContain('data-size="md"')
         ->toContain('data-slot="drawer-handle"')
         ->toContain('data-slot="drawer-body"')
         ->toContain('<div data-slot="drawer-close"')
         ->not->toContain('class=');
+
+    $topDrawer = Blade::render(<<<'BLADE'
+        <x-ui::drawer>
+            <x-ui::drawer.content side="top"><p>Top body</p></x-ui::drawer.content>
+        </x-ui::drawer>
+    BLADE);
+    expect(strpos($topDrawer, 'Top body'))->toBeLessThan(strpos($topDrawer, 'data-slot="drawer-handle"'));
+
+    $rightDrawer = Blade::render(<<<'BLADE'
+        <x-ui::drawer>
+            <x-ui::drawer.content side="right"><p>Right body</p></x-ui::drawer.content>
+        </x-ui::drawer>
+    BLADE);
+    expect($rightDrawer)
+        ->toContain('data-side="right"')
+        ->toContain('data-slot="drawer-handle"');
 
     $centered = Blade::render(<<<'BLADE'
         <x-ui::alert-dialog align="center">

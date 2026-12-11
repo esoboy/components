@@ -2,44 +2,24 @@
   "version": 1,
   "assets": {
     "editor.css": {
-      "hash": "5605c504d23686fbebb4784ee909df21",
+      "hash": "fb799b0027e7e5698e82bbd94c66dc82",
       "mime": "text/css; charset=utf-8",
       "bytes": 27067
     },
     "editor.js": {
-      "hash": "9411008fe86f7d0461543a73809c6a85",
+      "hash": "f246271d3012dc7faed7e45891859951",
       "mime": "text/javascript; charset=utf-8",
-      "bytes": 339403
-    },
-    "editor/chunk-CGK66NEU.js": {
-      "hash": "328b80565b900ea5c8644aad2d8bff9e",
-      "mime": "text/javascript; charset=utf-8",
-      "bytes": 320164
-    },
-    "editor/markdown-lazy-RZX73QPZ.js": {
-      "hash": "c975341e26b95c8e9eeced19ef3b3a4d",
-      "mime": "text/javascript; charset=utf-8",
-      "bytes": 63437
-    },
-    "editor/zh-CN-RX6EVHEJ.js": {
-      "hash": "e808bc982d582e98af9c0da3151aec10",
-      "mime": "text/javascript; charset=utf-8",
-      "bytes": 11151
+      "bytes": 726402
     },
     "chunks/cropper.js": {
-      "hash": "83e5561d462bd0a8c7b0ba830ede5b40",
+      "hash": "49282aff4bdbb14f964883b7fdfc3762",
       "mime": "text/javascript; charset=utf-8",
       "bytes": 22402
     },
     "chunks/signature.js": {
-      "hash": "8deb3c1435337569b27778f9ffe231be",
+      "hash": "acb900e788a090dea29f93ddd3d240f8",
       "mime": "text/javascript; charset=utf-8",
       "bytes": 15991
-    },
-    "chunks/tour.js": {
-      "hash": "edcb4dfd95804aaf0ed6680815177b95",
-      "mime": "text/javascript; charset=utf-8",
-      "bytes": 5385
     }
   }
 }

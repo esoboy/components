@@ -116,16 +116,15 @@
 
     [data-slot='pagination-link'] {
         &[data-active] {
-            border-color: var(--border-color-strong);
             background-color: var(--background-color-field);
+
+            &:not(:focus-visible) {
+                border-color: var(--border-color-strong);
+            }
 
             &:hover {
                 background-color: var(--background-color-muted);
             }
-        }
-        &:focus-visible {
-            border-color: var(--color-focus);
-            box-shadow: 0 0 0 3px var(--ring-color-focus);
         }
         &[data-size='xs'] {
             min-width: calc(var(--spacing) * 6);

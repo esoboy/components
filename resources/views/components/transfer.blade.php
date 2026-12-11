@@ -12,7 +12,13 @@
 ])
 @php
     $mapped = \Esoboy\Ui\Support\DataMapper::options($options, $optionValue, $optionLabel, $optionDisabled);
-    $split = \Esoboy\Ui\Support\UiAttributes::splitControl(attributes: $attributes, slot: 'transfer', size: $size, extra: ['role' => 'group']);
+    $meta = \Esoboy\Ui\Support\UiAttributes::control(attributes: $attributes, slot: 'transfer', size: $size, extra: ['role' => 'group']);
+    $isDisabled = ! empty($meta['data-disabled']);
+    $isRequired = ! empty($meta['required']);
+    if ($isRequired) {
+        $meta['data-required'] = true;
+    }
+    unset($meta['name'], $meta['disabled'], $meta['required']);
     $itemsPayload = array_map(static fn (array $item): array => [
         'value' => (string) $item['value'],
         'label' => $item['label'],
@@ -20,17 +26,11 @@
     ], $mapped);
     $config = \Illuminate\Support\Js::from([
         'value' => is_array($value) ? array_values($value) : [],
-        'disabled' => $split->disabled,
-        'required' => $split->required,
+        'disabled' => $isDisabled,
+        'required' => $isRequired,
     ]);
     $optionsJson = json_encode($itemsPayload, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
-    $rootAttrs = $split->rootBag($attributes, extra: [
-        'id' => $split->id,
-        'aria-describedby' => $split->describedBy,
-        'aria-label' => $split->ariaLabel,
-        'aria-labelledby' => $split->ariaLabelledBy,
-        'aria-invalid' => $split->invalid ? 'true' : null,
-    ]);
+    $rootAttrs = $attributes->except([... \Esoboy\Ui\Support\UiAttributes::INTERNAL_CONTROL_ATTRS, 'name'])->merge($meta);
     $isSearchable = \Esoboy\Ui\Support\UiAttributes::resolveBool($searchable);
 @endphp
 <div
@@ -44,7 +44,7 @@
         'title' => $sourceTitle ?? __('ui::ui.available'),
         'mapped' => $mapped,
         'searchable' => $isSearchable,
-        'isDisabled' => $split->disabled,
+        'isDisabled' => $isDisabled,
         'emptyLabel' => __('ui::ui.empty.options'),
     ])
 
@@ -76,7 +76,7 @@
         'title' => $targetTitle ?? __('ui::ui.selected'),
         'mapped' => $mapped,
         'searchable' => $isSearchable,
-        'isDisabled' => $split->disabled,
+        'isDisabled' => $isDisabled,
         'emptyLabel' => __('ui::ui.empty.selection'),
     ])
 </div>

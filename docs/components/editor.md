@@ -7,7 +7,7 @@
 | 组件形态 | 单文件控件 + **Livewire Form Control**（Web Component `<esoboy-editor>` 封装 + Alpine 桥接层） |
 | `@blaze` 策略 | `@blaze` |
 | Alpine 模块 | `uiEditor`（[editor.js](../../assets/js/components/editor.js)），依赖 [form.js](../../assets/js/core/form.js)；底层 Web Component 为 `<esoboy-editor>`（[editor.ts](../../editor/src/editor.ts)） |
-| 关键源码 | [editor.blade.php](../../resources/views/components/editor.blade.php) · [editor.js](../../assets/js/components/editor.js) · [editor.css](../../assets/css/components/editor.css) · [EditorAssets.php](../../src/Support/EditorAssets.php) · [RichText.php](../../src/Support/RichText.php) |
+| 关键源码 | [editor.blade.php](../../resources/views/components/editor.blade.php) · [editor.js](../../assets/js/components/editor.js) · [editor.css](../../assets/css/components/editor.css) · [UiAssets.php](../../src/Support/UiAssets.php) · [RichText.php](../../src/Support/RichText.php) |
 | 相关规范 | [ADR-0001](../adr/0001-four-layer-architecture.md) · [ADR-0002](../adr/0002-livewire-only-form-and-data-flow.md) · [ADR-0003](../adr/0003-modern-browser-baseline.md) · [ADR-0005](../adr/0005-livewire-morph-and-navigate-lifecycle.md) |
 
 ---
@@ -101,9 +101,9 @@
 
 ## 4. 数据流、状态机与核心交互
 
-### 独立资产按需加载（`EditorAssets`）
-- Blade 模板通过 `@assets` 注入 `<link rel="stylesheet">` 与 `<script defer>`，均带 `data-navigate-once`，在 `wire:navigate` SPA 跳转间不重复加载。
-- `EditorAssets::url()` 优先检测宿主 `public/vendor/esoboy/ui/editor.{css,js}` 的 `xxh128` 哈希是否与包内 `dist/` 一致；一致则直接走静态资源 URL，否则回退至包内路由 `esoboy.ui.editor-asset`（返回带 `ETag` 与 `Cache-Control: public, max-age=31536000, immutable` 的文件响应）。
+### 独立资产按需加载（`UiAssets`）
+- Blade 模板通过 `@assets` 注入 `<link rel="stylesheet">` 与 `<script type="module">`，均带 `data-navigate-once`，在 `wire:navigate` SPA 跳转间不重复加载。
+- `UiAssets::url()` 优先检测宿主 `public/vendor/esoboy/ui/editor.{css,js}` 的内容哈希是否与包内 `dist/` 一致；一致则直接走静态资源 URL，否则回退至包内路由 `esoboy.ui.asset`（返回带 `ETag` 与 `Cache-Control: public, max-age=31536000, immutable` 的文件响应）。
 
 ### Livewire 4 双向同步与防回声保护
 - 根节点声明 `x-modelable="value"`；内部 `<esoboy-editor>` 触发 `value-changed` 时更新 Alpine `value` 并向根节点派发 `change`（`{ value }`）；`<esoboy-editor>` 自身的原生 `change` 由 `x-on:change.stop` 拦截，避免重复触发。
@@ -163,7 +163,7 @@
 
 ### 已按规范对齐的核心设计（请核对）
 - [ ] **显式格式契约**：强制传 `input-type` 与 `output-type`（`html` / `markdown`），避免隐式转换导致数据失真。
-- [ ] **按需资产加载**：通过 `@assets` + `EditorAssets` 独立加载 `editor.css`/`editor.js` 并支持 `data-navigate-once` 与哈希缓存。
+- [ ] **按需资产加载**：通过 `@assets` + `UiAssets` 独立加载 `editor.css`/`editor.js` 并支持 `data-navigate-once` 与哈希缓存。
 - [ ] **Morph 安全与防回声**：`editor-host` 挂 `wire:ignore`，结合 `MutationObserver` 同步校验/禁用态与 `recentEmitted` 防光标跳动。
 - [ ] **无业务耦合媒体协议**：上传与媒体库选择完全经由事件协议解耦，支持 Alpine 内联监听与 Livewire 全局事件双轨回传。
 

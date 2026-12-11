@@ -41,18 +41,6 @@ export function uiTransfer(config = {}) {
             this.targetChecked = this.targetChecked.filter((v) => valid.has(v))
         },
 
-        _syncOptionsFromDom() {
-            if (optionsObserver) {
-                optionsObserver.sync()
-                return
-            }
-            const raw = this.$refs?.optionsData?.textContent?.trim()
-            if (!raw) return
-            try {
-                this._applyItems(JSON.parse(raw))
-            } catch {}
-        },
-
         init() {
             disabledState.init(this.$root)
             optionsObserver = createOptionsDataObserver(

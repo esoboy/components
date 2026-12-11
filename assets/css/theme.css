@@ -45,16 +45,12 @@
     --border-color-emphasis: light-dark(rgb(29 33 41 / 0.45), rgb(255 255 255 / 0.3));
     --ring-color-default: var(--border-color-default);
 
-    /* 6. Semantic Palette: Primary (4+4 A+B hybrid, WCAG AA 74% text calibration) */
+    /* 6. Semantic Palette: Primary (5 canonical tokens + 2 primary interactive fallbacks) */
     --color-primary: light-dark(#171717, #e5e5e5);
     --color-on-primary: light-dark(#fafafa, #171717);
     --color-primary-hover: light-dark(
         color-mix(in oklab, var(--color-primary) 86%, var(--color-on-primary)),
         color-mix(in oklab, var(--color-primary) 88%, var(--color-on-primary))
-    );
-    --color-primary-active: light-dark(
-        color-mix(in oklab, var(--color-primary) 84%, #000000),
-        color-mix(in oklab, var(--color-primary) 80%, #000000)
     );
     --background-color-primary-soft: light-dark(
         color-mix(in oklab, var(--color-primary) 10%, transparent),
@@ -76,21 +72,9 @@
     /* 7. Semantic Palette: Classic */
     --color-classic: light-dark(#171717, #e5e5e5);
     --color-on-classic: light-dark(#fafafa, #171717);
-    --color-classic-hover: light-dark(
-        color-mix(in oklab, var(--color-classic) 86%, var(--color-on-classic)),
-        color-mix(in oklab, var(--color-classic) 88%, var(--color-on-classic))
-    );
-    --color-classic-active: light-dark(
-        color-mix(in oklab, var(--color-classic) 84%, #000000),
-        color-mix(in oklab, var(--color-classic) 80%, #000000)
-    );
     --background-color-classic-soft: light-dark(
         color-mix(in oklab, var(--color-classic) 10%, transparent),
         color-mix(in oklab, var(--color-classic) 18%, transparent)
-    );
-    --background-color-classic-soft-hover: light-dark(
-        color-mix(in oklab, var(--color-classic) 16%, transparent),
-        color-mix(in oklab, var(--color-classic) 26%, transparent)
     );
     --border-color-classic-soft: light-dark(
         color-mix(in oklab, var(--color-classic) 30%, transparent),
@@ -104,21 +88,9 @@
     /* 8. Semantic Palette: Info */
     --color-info: light-dark(#165dff, #3c7eff);
     --color-on-info: #ffffff;
-    --color-info-hover: light-dark(
-        color-mix(in oklab, var(--color-info) 86%, var(--color-on-info)),
-        color-mix(in oklab, var(--color-info) 88%, var(--color-on-info))
-    );
-    --color-info-active: light-dark(
-        color-mix(in oklab, var(--color-info) 84%, #000000),
-        color-mix(in oklab, var(--color-info) 80%, #000000)
-    );
     --background-color-info-soft: light-dark(
         color-mix(in oklab, var(--color-info) 10%, transparent),
         color-mix(in oklab, var(--color-info) 18%, transparent)
-    );
-    --background-color-info-soft-hover: light-dark(
-        color-mix(in oklab, var(--color-info) 16%, transparent),
-        color-mix(in oklab, var(--color-info) 26%, transparent)
     );
     --border-color-info-soft: light-dark(
         color-mix(in oklab, var(--color-info) 30%, transparent),
@@ -132,21 +104,9 @@
     /* 9. Semantic Palette: Success */
     --color-success: light-dark(#00b42a, #27c346);
     --color-on-success: #ffffff;
-    --color-success-hover: light-dark(
-        color-mix(in oklab, var(--color-success) 86%, var(--color-on-success)),
-        color-mix(in oklab, var(--color-success) 88%, var(--color-on-success))
-    );
-    --color-success-active: light-dark(
-        color-mix(in oklab, var(--color-success) 84%, #000000),
-        color-mix(in oklab, var(--color-success) 80%, #000000)
-    );
     --background-color-success-soft: light-dark(
         color-mix(in oklab, var(--color-success) 10%, transparent),
         color-mix(in oklab, var(--color-success) 18%, transparent)
-    );
-    --background-color-success-soft-hover: light-dark(
-        color-mix(in oklab, var(--color-success) 16%, transparent),
-        color-mix(in oklab, var(--color-success) 26%, transparent)
     );
     --border-color-success-soft: light-dark(
         color-mix(in oklab, var(--color-success) 30%, transparent),
@@ -160,21 +120,9 @@
     /* 10. Semantic Palette: Warning */
     --color-warning: light-dark(#ff7d00, #ff9626);
     --color-on-warning: #ffffff;
-    --color-warning-hover: light-dark(
-        color-mix(in oklab, var(--color-warning) 86%, var(--color-on-warning)),
-        color-mix(in oklab, var(--color-warning) 88%, var(--color-on-warning))
-    );
-    --color-warning-active: light-dark(
-        color-mix(in oklab, var(--color-warning) 84%, #000000),
-        color-mix(in oklab, var(--color-warning) 80%, #000000)
-    );
     --background-color-warning-soft: light-dark(
         color-mix(in oklab, var(--color-warning) 10%, transparent),
         color-mix(in oklab, var(--color-warning) 18%, transparent)
-    );
-    --background-color-warning-soft-hover: light-dark(
-        color-mix(in oklab, var(--color-warning) 16%, transparent),
-        color-mix(in oklab, var(--color-warning) 26%, transparent)
     );
     --border-color-warning-soft: light-dark(
         color-mix(in oklab, var(--color-warning) 30%, transparent),
@@ -188,21 +136,9 @@
     /* 11. Semantic Palette: Danger */
     --color-danger: light-dark(#f53f3f, #f76965);
     --color-on-danger: #ffffff;
-    --color-danger-hover: light-dark(
-        color-mix(in oklab, var(--color-danger) 86%, var(--color-on-danger)),
-        color-mix(in oklab, var(--color-danger) 88%, var(--color-on-danger))
-    );
-    --color-danger-active: light-dark(
-        color-mix(in oklab, var(--color-danger) 84%, #000000),
-        color-mix(in oklab, var(--color-danger) 80%, #000000)
-    );
     --background-color-danger-soft: light-dark(
         color-mix(in oklab, var(--color-danger) 10%, transparent),
         color-mix(in oklab, var(--color-danger) 18%, transparent)
-    );
-    --background-color-danger-soft-hover: light-dark(
-        color-mix(in oklab, var(--color-danger) 16%, transparent),
-        color-mix(in oklab, var(--color-danger) 26%, transparent)
     );
     --border-color-danger-soft: light-dark(
         color-mix(in oklab, var(--color-danger) 30%, transparent),

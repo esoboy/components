@@ -79,25 +79,25 @@ test('base->derived palettes auto-derive across light/dark modes while honoring 
         candidates: [
             'bg-primary',
             'bg-primary-hover',
-            'bg-primary-active',
             'bg-primary-soft',
             'bg-primary-soft-hover',
             'border-primary-soft',
             'text-primary',
             'text-on-primary',
             'bg-info',
-            'bg-info-hover',
-            'bg-info-active',
         ],
         body: `
             <div id="p-base" class="bg-primary text-on-primary"></div>
             <div id="p-hover" class="bg-primary-hover"></div>
-            <div id="p-active" class="bg-primary-active"></div>
             <div id="p-soft" class="bg-primary-soft border border-primary-soft text-primary"></div>
             <div id="p-soft-hover" class="bg-primary-soft-hover"></div>
-            <div id="i-base" class="bg-info"></div>
-            <div id="i-hover" class="bg-info-hover"></div>
-            <div id="i-active" class="bg-info-active"></div>
+            <div data-status="info">
+                <div id="i-base" style="background-color: var(--status-color)"></div>
+                <div id="i-hover" style="background-color: var(--status-hover)"></div>
+                <div id="i-active" style="background-color: var(--status-active)"></div>
+                <div id="i-soft" style="background-color: var(--status-soft)"></div>
+                <div id="i-soft-hover" style="background-color: var(--status-soft-hover)"></div>
+            </div>
         `,
     })
 
@@ -121,9 +121,6 @@ test('base->derived palettes auto-derive across light/dark modes while honoring 
                 const hover = toRgba(
                     getComputedStyle(document.getElementById('p-hover')).backgroundColor,
                 )
-                const active = toRgba(
-                    getComputedStyle(document.getElementById('p-active')).backgroundColor,
-                )
                 const soft = toRgba(
                     getComputedStyle(document.getElementById('p-soft')).backgroundColor,
                 )
@@ -143,18 +140,24 @@ test('base->derived palettes auto-derive across light/dark modes while honoring 
                 const infoActive = toRgba(
                     getComputedStyle(document.getElementById('i-active')).backgroundColor,
                 )
+                const infoSoft = toRgba(
+                    getComputedStyle(document.getElementById('i-soft')).backgroundColor,
+                )
+                const infoSoftHover = toRgba(
+                    getComputedStyle(document.getElementById('i-soft-hover')).backgroundColor,
+                )
                 return {
                     base,
                     fg,
                     hover,
-                    active,
                     soft,
                     softHover,
                     border,
                     text,
+                    infoSoft,
+                    infoSoftHover,
                     lumBase: lum(base),
                     lumHover: lum(hover),
-                    lumActive: lum(active),
                     lumInfoBase: lum(infoBase),
                     lumInfoHover: lum(infoHover),
                     lumInfoActive: lum(infoActive),
@@ -184,14 +187,17 @@ test('base->derived palettes auto-derive across light/dark modes while honoring 
             assert.ok(s.border[2] > s.border[0], `${mode} border must inherit blue hue`)
             assert.ok(s.softHover[3] > s.soft[3], `${mode} soft-hover must deepen alpha`)
             assert.ok(s.lumHover > s.lumBase, `${mode} primary hover must brighten toward white fg`)
-            assert.ok(s.lumActive < s.lumBase, `${mode} primary active must deepen toward black`)
             assert.ok(
                 s.lumInfoHover > s.lumInfoBase,
-                `${mode} info hover must be brighter than base`,
+                `${mode} dynamic --status-hover must be brighter than base`,
             )
             assert.ok(
                 s.lumInfoActive < s.lumInfoBase,
-                `${mode} info active must be darker than base`,
+                `${mode} dynamic --status-active must be darker than base`,
+            )
+            assert.ok(
+                s.infoSoftHover[3] > s.infoSoft[3],
+                `${mode} dynamic --status-soft-hover must deepen alpha`,
             )
         }
         assert.ok(

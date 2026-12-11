@@ -12,85 +12,20 @@
     }
 
     [data-slot='radio-group-item'] {
-        position: relative;
-        appearance: none;
-        display: inline-grid;
-        place-content: center;
-        flex-shrink: 0;
-        width: 1rem;
-        height: 1rem;
-        margin: 0;
         border-radius: 9999px;
-        border: 1px solid var(--border-color-strong);
-        background-color: var(--background-color-field);
-        color: var(--status-on, var(--color-on-primary));
-        cursor: pointer;
-        outline: none;
-        transition:
-            background-color var(--transition-duration-fast) var(--ease-ui),
-            border-color var(--transition-duration-fast) var(--ease-ui),
-            box-shadow var(--transition-duration-fast) var(--ease-ui);
-        &:hover:not(:disabled, [data-disabled], :checked) {
-            border-color: var(--border-color-emphasis);
-        }
+
         &::before {
-            content: '';
             width: 0.5rem;
             height: 0.5rem;
             border-radius: 9999px;
-            background-color: currentColor;
-            transform: scale(0);
-            transition: transform var(--transition-duration-fast) var(--ease-ui);
-        }
-        &:checked {
-            border-color: var(--status-color, var(--color-primary));
-            background-color: var(--status-color, var(--color-primary));
-        }
-        &:checked:hover:not(:disabled, [data-disabled]) {
-            border-color: var(--status-hover, var(--color-primary-hover));
-            background-color: var(--status-hover, var(--color-primary-hover));
-        }
-        &:checked::before {
-            transform: scale(1);
-        }
-        &:focus-visible {
-            border-color: var(--status-color, var(--color-focus));
-            box-shadow: 0 0 0 3px var(--status-ring, var(--ring-color-focus));
-        }
-        &[data-invalid],
-        &[aria-invalid='true'] {
-            border-color: var(--color-danger);
-            box-shadow: 0 0 0 3px var(--ring-color-invalid);
-        }
-        &[data-invalid]:checked,
-        &[aria-invalid='true']:checked {
-            border-color: var(--status-color, var(--color-primary));
-        }
-        &:disabled,
-        &[data-disabled] {
-            opacity: 0.5;
-            cursor: not-allowed;
-            pointer-events: none;
-        }
-        &[data-size='xs'] {
-            width: 0.875rem;
-            height: 0.875rem;
         }
         &[data-size='xs']::before {
             width: 0.375rem;
             height: 0.375rem;
         }
-        &[data-size='sm'] {
-            width: 0.9375rem;
-            height: 0.9375rem;
-        }
         &[data-size='sm']::before {
             width: 0.4375rem;
             height: 0.4375rem;
-        }
-        &[data-size='lg'] {
-            width: 1.25rem;
-            height: 1.25rem;
         }
         &[data-size='lg']::before {
             width: 0.625rem;

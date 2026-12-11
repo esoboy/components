@@ -585,9 +585,9 @@ class UsersTable extends Component
     </x-ui::sheet.content>
 </x-ui::sheet>
 
-<x-ui::drawer side="bottom">
+<x-ui::drawer>
     <x-ui::drawer.trigger><x-ui::button variant="outline">底部抽屉</x-ui::button></x-ui::drawer.trigger>
-    <x-ui::drawer.content>
+    <x-ui::drawer.content side="bottom">
         <x-ui::drawer.header>
             <x-ui::drawer.title>快捷操作</x-ui::drawer.title>
             <x-ui::drawer.description>向下拖拽可关闭抽屉。</x-ui::drawer.description>

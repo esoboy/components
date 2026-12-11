@@ -5,11 +5,11 @@ const MIME_EXTENSIONS = {
     'image/avif': 'avif',
 }
 
-export function extensionForMime(type) {
+function extensionForMime(type) {
     return MIME_EXTENSIONS[String(type || '').toLowerCase()] ?? 'png'
 }
 
-export function normalizeExportOptions(typeOrOptions, quality, defaults = {}) {
+function normalizeExportOptions(typeOrOptions, quality, defaults = {}) {
     const base = {
         type: String(defaults.type ?? 'image/png'),
         quality: clampQuality(defaults.quality ?? 0.92),
@@ -40,19 +40,19 @@ export function clampQuality(value) {
     return Math.min(1, Math.max(0, num))
 }
 
-export function canvasToDataURL(canvas, type = 'image/png', quality = 0.92) {
+function canvasToDataURL(canvas, type = 'image/png', quality = 0.92) {
     if (!canvas) return null
     return canvas.toDataURL(type, clampQuality(quality))
 }
 
-export function canvasToBlob(canvas, type = 'image/png', quality = 0.92) {
+function canvasToBlob(canvas, type = 'image/png', quality = 0.92) {
     if (!canvas) return Promise.resolve(null)
     return new Promise((resolve) => {
         canvas.toBlob((blob) => resolve(blob ?? null), type, clampQuality(quality))
     })
 }
 
-export async function canvasToFile(canvas, filename, type = 'image/png', quality = 0.92) {
+async function canvasToFile(canvas, filename, type = 'image/png', quality = 0.92) {
     const blob = await canvasToBlob(canvas, type, quality)
     if (!blob) return null
     const resolvedType = blob.type || type
@@ -66,7 +66,7 @@ export async function canvasToFile(canvas, filename, type = 'image/png', quality
     })
 }
 
-export function normalizeFileCall(
+function normalizeFileCall(
     filenameOrOptions,
     typeOrOptions,
     quality,

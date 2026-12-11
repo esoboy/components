@@ -5,53 +5,5 @@
         transition:
             transform var(--transition-duration-normal) var(--ease-ui),
             opacity var(--transition-duration-normal) var(--ease-ui);
-
-        &[data-size='xs'] {
-            --sheet-width: var(--container-xs);
-            --sheet-height: 16rem;
-        }
-        &[data-size='sm'] {
-            --sheet-width: var(--container-sm);
-            --sheet-height: 22rem;
-        }
-        &[data-size='md'] {
-            --sheet-width: var(--container-md);
-            --sheet-height: 28rem;
-        }
-        &[data-size='lg'] {
-            --sheet-width: var(--container-xl);
-            --sheet-height: 36rem;
-        }
-        &[data-size='xl'] {
-            --sheet-width: var(--container-3xl);
-            --sheet-height: 44rem;
-        }
-        &[data-size='2xl'] {
-            --sheet-width: var(--container-5xl);
-            --sheet-height: 54rem;
-        }
-        &[data-size='full'] {
-            --sheet-width: 100%;
-            --sheet-height: 100dvh;
-        }
-
-        &:is([data-side='left'], [data-side='right'])[data-size] {
-            width: min(100%, var(--sheet-width, var(--container-sm)));
-        }
-        &:is([data-side='top'], [data-side='bottom'])[data-size] {
-            height: var(--sheet-height, fit-content);
-        }
-        &:is([data-side='top'], [data-side='bottom'])[data-size='full'] {
-            height: 100dvh;
-            max-height: 100dvh;
-        }
-        &:has(> [data-dismiss]) > [data-slot='sheet-header'] {
-            padding-inline-end: 2rem;
-        }
-        & > [data-dismiss] {
-            position: absolute;
-            inset-block-start: 0.75rem;
-            inset-inline-end: 0.75rem;
-        }
     }
 }

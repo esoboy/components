@@ -112,10 +112,17 @@ it('builds canonical slot and control data-* attributes without emitting class',
     $inherited = UiAttributes::control(
         attributes: new ComponentAttributeBag,
         slot: 'input',
-        fieldId: 'field-email',
-        fieldName: 'email',
-        fieldDescribedBy: 'field-email-desc',
-        fieldRequired: true,
+        field: new FieldContext(
+            id: 'field-email',
+            name: 'email',
+            errorKey: 'email',
+            errorBag: 'default',
+            invalid: false,
+            disabled: false,
+            required: true,
+            descriptionId: 'field-email-desc',
+            errorId: null,
+        ),
     );
 
     expect($inherited)->toBe([

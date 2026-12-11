@@ -47,10 +47,10 @@ it('merges caller aria-describedby, normalizes boolean control attributes, and f
         'class' => 'w-48',
     ]), 'select');
 
-    expect($split['ariaLabel'])->toBe('Status filter')
-        ->and($split['ariaLabelledBy'])->toBe('status-heading')
-        ->and($split['root'])->not->toHaveKey('aria-label')
-        ->and($split['control']['aria-label'] ?? null)->toBe('Status filter');
+    expect($split->ariaLabel)->toBe('Status filter')
+        ->and($split->ariaLabelledBy)->toBe('status-heading')
+        ->and($split->root)->not->toHaveKey('aria-label')
+        ->and($split->control['aria-label'] ?? null)->toBe('Status filter');
 });
 
 it('accepts a null error-bag on Field without throwing a TypeError', function (): void {

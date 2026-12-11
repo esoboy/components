@@ -276,7 +276,7 @@ const FOCUSABLE_SELECTOR =
  * @param {Element|null|undefined} element
  * @returns {boolean}
  */
-export function isFocusable(element) {
+function isFocusable(element) {
     if (!element || isDisabled(element)) return false
     if (element.matches('button, input, select, textarea, a[href], summary')) {
         return /** @type {HTMLElement} */ (element).tabIndex >= 0
@@ -355,5 +355,40 @@ export function isSafeUrl(url) {
         return SAFE_URL_PROTOCOLS.has(parsed.protocol)
     } catch {
         return false
+    }
+}
+
+/**
+ * Observe childList mutations on a container and batch callbacks into a single microtask.
+ *
+ * @param {Element|null|undefined} container
+ * @param {() => void} callback
+ * @param {{ subtree?: boolean }} [options]
+ * @returns {() => void}
+ */
+export function observeListMutations(container, callback, { subtree = true } = {}) {
+    if (!container || typeof MutationObserver === 'undefined') {
+        return () => {}
+    }
+
+    let scheduled = false
+    let disconnected = false
+
+    const observer = new MutationObserver((mutations) => {
+        if (disconnected || scheduled) return
+        const hasChildChange = mutations.some((m) => m.type === 'childList')
+        if (!hasChildChange) return
+        scheduled = true
+        queueMicrotask(() => {
+            scheduled = false
+            if (!disconnected) callback()
+        })
+    })
+
+    observer.observe(container, { childList: true, subtree })
+
+    return () => {
+        disconnected = true
+        observer.disconnect()
     }
 }

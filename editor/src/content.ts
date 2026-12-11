@@ -1,5 +1,5 @@
 import { createDocument, type Editor } from '@tiptap/core'
-import type { MarkdownManager } from '@tiptap/markdown'
+import { MarkdownManager } from '@tiptap/markdown'
 import { DOMSerializer, type Node as PMNode } from '@tiptap/pm/model'
 import type { TranslateFn } from './i18n'
 import { EDITOR_SCHEMA } from './schema'
@@ -8,43 +8,15 @@ export type ContentFormat = 'html' | 'markdown'
 export type InputFormat = ContentFormat
 export type OutputFormat = ContentFormat
 
-type MarkdownFactory = (editor: Editor) => MarkdownManager
-
-let cachedMarkdownFactory: MarkdownFactory | null = null
-let pendingMarkdownLoad: Promise<MarkdownFactory> | null = null
 const markdownManagers = new WeakMap<Editor, MarkdownManager>()
 
-export function isMarkdownLoaded(): boolean {
-    return cachedMarkdownFactory !== null
-}
-
-export function loadMarkdownModule(): Promise<MarkdownFactory> {
-    if (cachedMarkdownFactory) return Promise.resolve(cachedMarkdownFactory)
-    if (!pendingMarkdownLoad) {
-        pendingMarkdownLoad = import('./markdown-lazy').then((mod) => {
-            cachedMarkdownFactory = mod.createMarkdownManager
-            return mod.createMarkdownManager
-        })
-    }
-    return pendingMarkdownLoad
-}
-
-export function getMarkdownManager(editor: Editor): MarkdownManager | null {
-    const existing = markdownManagers.get(editor)
-    if (existing) return existing
-    if (!cachedMarkdownFactory) return null
-    const manager = cachedMarkdownFactory(editor)
-    markdownManagers.set(editor, manager)
-    return manager
-}
-
-export async function ensureMarkdownManager(editor: Editor): Promise<MarkdownManager> {
-    const existing = getMarkdownManager(editor)
-    if (existing) return existing
-    const factory = await loadMarkdownModule()
+function getMarkdownManager(editor: Editor): MarkdownManager {
     let manager = markdownManagers.get(editor)
     if (!manager) {
-        manager = factory(editor)
+        manager = new MarkdownManager({
+            markedOptions: { gfm: true },
+            extensions: editor.extensionManager.baseExtensions,
+        })
         markdownManagers.set(editor, manager)
     }
     return manager
@@ -77,7 +49,7 @@ function serializeNodeHTML(editor: Editor, node: PMNode): string {
         : container.innerHTML
 }
 
-export function parseContent(
+function parseContent(
     editor: Editor,
     value: string,
     type: InputFormat,
@@ -89,11 +61,7 @@ export function parseContent(
 
     const resolvedType = resolveContentFormat(type, 'input-type')
     if (resolvedType === 'markdown') {
-        const manager = getMarkdownManager(editor)
-        if (!manager) {
-            return createDocument(value, editor.schema)
-        }
-        return createDocument(manager.parse(value), editor.schema)
+        return createDocument(getMarkdownManager(editor).parse(value), editor.schema)
     }
 
     return createDocument(value, editor.schema)
@@ -113,7 +81,7 @@ export function setEditorContent(
         .run()
 }
 
-export function formatHtmlSource(editor: Editor): string {
+function formatHtmlSource(editor: Editor): string {
     const fragment = DOMSerializer.fromSchema(editor.schema).serializeFragment(
         editor.state.doc.content,
         { document: document.implementation.createHTMLDocument() },
@@ -155,80 +123,48 @@ export function applySourceText(
 
 const RICH_ONLY_MARKS = new Set(['textStyle', 'underline', 'highlight', 'subscript', 'superscript'])
 
-function hasRichOnlyFeatures(node: PMNode): boolean {
+function isRichOnlyNode(node: PMNode): boolean {
     if (!EDITOR_SCHEMA.markdownNodes.has(node.type.name)) return true
-
     if (node.marks.some((mark) => RICH_ONLY_MARKS.has(mark.type.name))) return true
+    if (node.type.name === 'link' || node.marks.some((m) => m.type.name === 'link' && m.attrs.target)) {
+        return true
+    }
 
     const attrs = node.attrs
     if (attrs.textAlign != null) return true
     if (node.type.name === 'orderedList' && attrs.listStyle != null) return true
-    if (node.type.name === 'link' || node.marks.some((m) => m.type.name === 'link' && m.attrs.target)) {
-        return true
-    }
-    if (node.type.name === 'image') {
-        if (
-            attrs.align ||
+    if (
+        node.type.name === 'image' &&
+        (attrs.align ||
             attrs.displaySize ||
             attrs.width != null ||
             attrs.height != null ||
             attrs.fileId != null ||
-            attrs.size != null
-        ) {
-            return true
-        }
+            attrs.size != null)
+    ) {
+        return true
     }
     if (node.type.name === 'table' && attrs.inlineSizing) return true
-    if (node.type.name === 'tableCell' || node.type.name === 'tableHeader') {
-        if ((attrs.colspan ?? 1) > 1 || (attrs.rowspan ?? 1) > 1 || attrs.colwidth) return true
+    if (
+        (node.type.name === 'tableCell' || node.type.name === 'tableHeader') &&
+        ((attrs.colspan ?? 1) > 1 || (attrs.rowspan ?? 1) > 1 || attrs.colwidth)
+    ) {
+        return true
     }
+    return false
+}
 
+function hasRichOnlyFeatures(node: PMNode): boolean {
+    if (isRichOnlyNode(node)) return true
     let rich = false
     node.descendants((child) => {
         if (rich) return false
-        if (!EDITOR_SCHEMA.markdownNodes.has(child.type.name)) {
-            rich = true
-            return false
-        }
-        if (child.marks.some((mark) => RICH_ONLY_MARKS.has(mark.type.name))) {
-            rich = true
-            return false
-        }
-        if (child.marks.some((mark) => mark.type.name === 'link' && mark.attrs.target)) {
-            rich = true
-            return false
-        }
-        const cAttrs = child.attrs
-        if (cAttrs.textAlign != null) {
-            rich = true
-            return false
-        }
-        if (child.type.name === 'orderedList' && cAttrs.listStyle != null) {
-            rich = true
-            return false
-        }
-        if (
-            child.type.name === 'image' &&
-            (cAttrs.align ||
-                cAttrs.displaySize ||
-                cAttrs.width != null ||
-                cAttrs.height != null ||
-                cAttrs.fileId != null ||
-                cAttrs.size != null)
-        ) {
-            rich = true
-            return false
-        }
-        if (
-            (child.type.name === 'tableCell' || child.type.name === 'tableHeader') &&
-            ((cAttrs.colspan ?? 1) > 1 || (cAttrs.rowspan ?? 1) > 1 || cAttrs.colwidth)
-        ) {
+        if (isRichOnlyNode(child)) {
             rich = true
             return false
         }
         return true
     })
-
     return rich
 }
 
@@ -313,12 +249,6 @@ export function createSerializer(editor: Editor): (type: OutputFormat) => string
 
         const blocks: string[] = []
         const manager = getMarkdownManager(editor)
-        if (!manager) {
-            lastDoc = doc
-            lastType = type
-            lastOutput = editor.getHTML()
-            return lastOutput
-        }
 
         doc.forEach((node) => {
             if (!blockCache.has(node)) {

@@ -1,6 +1,6 @@
 /**
  * Shared lazy component registration bus between core `dist/ui.js` and on-demand `@assets` chunks
- * (`dist/chunks/cropper.js`, `dist/chunks/signature.js`, `dist/chunks/tour.js`, `dist/editor.js`).
+ * (`dist/chunks/cropper.js`, `dist/chunks/signature.js`, `dist/editor.js`).
  *
  * Handles every load order safely:
  * - Chunk executes before `ui(Alpine)` -> queued in `bus.pending`, flushed when `ui(Alpine)` runs.

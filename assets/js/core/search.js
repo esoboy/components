@@ -8,7 +8,7 @@ export function normalizeQuery(query) {
         .toLowerCase()
 }
 
-export function tokenizeQuery(query) {
+function tokenizeQuery(query) {
     const normalized = normalizeQuery(query)
     return normalized ? normalized.split(/\s+/) : []
 }
@@ -18,6 +18,31 @@ export function matchesSearch(haystack, query) {
     if (!tokens.length) return true
     const text = String(haystack ?? '').toLowerCase()
     return tokens.every((token) => text.includes(token))
+}
+
+export function filterDomItems(container, itemSelector, query, { remote = false } = {}) {
+    if (!container) return 0
+    const needle = normalizeQuery(query)
+    const items = Array.from(container.querySelectorAll(itemSelector))
+
+    if (remote || !needle) {
+        for (const item of items) item.removeAttribute('data-hidden')
+        return items.length
+    }
+
+    let count = 0
+    for (const item of items) {
+        const hay = [
+            item.dataset.label ?? '',
+            item.dataset.keywords ?? '',
+            item.dataset.value ?? '',
+            item.textContent ?? '',
+        ].join(' ')
+        const matched = matchesSearch(hay, query)
+        item.toggleAttribute('data-hidden', !matched)
+        if (matched) count += 1
+    }
+    return count
 }
 
 export function isComposingEvent(event) {
@@ -58,7 +83,7 @@ export function createDebouncedEmitter(fn, delay = 200) {
     }
 }
 
-export function ensureOptionId(element, prefix = 'ui-opt') {
+function ensureOptionId(element, prefix = 'ui-opt') {
     if (!element) return ''
     if (!element.id) {
         optionUid += 1
@@ -102,7 +127,7 @@ export function setHighlightedItem(
     return index
 }
 
-export function nextHighlightIndex(currentIndex, length, delta) {
+function nextHighlightIndex(currentIndex, length, delta) {
     if (!length) return -1
     if (currentIndex < 0) return delta > 0 ? 0 : length - 1
     return (currentIndex + delta + length) % length
@@ -235,32 +260,5 @@ export function syncGroupsAndSeparators(
             }
             seenVisibleContent = true
         }
-    }
-}
-
-export function observeListMutations(container, callback) {
-    if (!container || typeof MutationObserver === 'undefined') {
-        return () => {}
-    }
-
-    let scheduled = false
-    let disconnected = false
-
-    const observer = new MutationObserver((mutations) => {
-        if (disconnected || scheduled) return
-        const hasChildChange = mutations.some((m) => m.type === 'childList')
-        if (!hasChildChange) return
-        scheduled = true
-        queueMicrotask(() => {
-            scheduled = false
-            if (!disconnected) callback()
-        })
-    })
-
-    observer.observe(container, { childList: true, subtree: true })
-
-    return () => {
-        disconnected = true
-        observer.disconnect()
     }
 }

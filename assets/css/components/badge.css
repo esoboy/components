@@ -38,12 +38,10 @@
         &[data-size='sm'] {
             height: 1.1875rem;
             padding-inline: 0.4375rem;
-            font-size: var(--text-xs);
         }
         &[data-size='lg'] {
             height: 1.5rem;
             padding-inline: 0.625rem;
-            font-size: var(--text-xs);
         }
         /* Variants (orthogonal with data-status) */
         &[data-variant='default'] {

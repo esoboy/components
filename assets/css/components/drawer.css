@@ -16,10 +16,32 @@
         &[data-side='right'] {
             border-start-start-radius: var(--radius-xl);
             border-end-start-radius: var(--radius-xl);
+
+            &:has(> [data-slot='drawer-handle']) {
+                padding-inline-start: 1.5rem;
+            }
+            & > [data-slot='drawer-handle'] {
+                inset-inline-start: 0.5rem;
+            }
         }
         &[data-side='left'] {
             border-start-end-radius: var(--radius-xl);
             border-end-end-radius: var(--radius-xl);
+
+            &:has(> [data-slot='drawer-handle']) {
+                padding-inline-end: 1.5rem;
+            }
+            & > [data-slot='drawer-handle'] {
+                inset-inline-end: 0.5rem;
+            }
+        }
+        &:is([data-side='left'], [data-side='right']) > [data-slot='drawer-handle'] {
+            position: absolute;
+            inset-block: 0;
+            margin-block: auto;
+            margin-inline: 0;
+            width: 0.3125rem;
+            height: 4rem;
         }
     }
 

@@ -7,32 +7,29 @@
     $showSwatch = \Esoboy\Ui\Support\UiAttributes::resolveBool($swatch ?? false);
     $showIconPreview = \Esoboy\Ui\Support\UiAttributes::resolveBool($iconPreview ?? false);
     $trailSize = $trailingIconSize ?? 'xs';
-    $disabledFlag = \Esoboy\Ui\Support\UiAttributes::resolveBool($isDisabled ?? false);
-    $requiredFlag = \Esoboy\Ui\Support\UiAttributes::resolveBool($isRequired ?? false);
-    $invalidFlag = \Esoboy\Ui\Support\UiAttributes::resolveBool($isInvalid ?? false);
+    $controlSplit = ($split ?? null) instanceof \Esoboy\Ui\Support\ControlAttributes ? $split : null;
+    $fieldId = $controlSplit?->id;
+    $describedBy = $controlSplit?->describedBy;
+    $ariaLabel = $controlSplit?->ariaLabel;
+    $ariaLabelledBy = $controlSplit?->ariaLabelledBy;
+    $disabledFlag = $controlSplit?->disabled ?? false;
+    $requiredFlag = $controlSplit?->required ?? false;
+    $invalidFlag = $controlSplit?->invalid ?? false;
     $hasCustomTrigger = isset($trigger) && \Esoboy\Ui\Support\UiAttributes::hasSlotContent($trigger);
 
     $customTriggerAttrs = \Esoboy\Ui\Support\UiAttributes::bag([
-        'aria-describedby' => ! empty($describedBy) ? (string) $describedBy : null,
-        'data-aria-describedby-proxy' => ! empty($describedBy) ? (string) $describedBy : null,
-        'id' => ! empty($fieldId) ? (string) $fieldId : null,
+        'aria-describedby' => $describedBy,
+        'data-aria-describedby-proxy' => $describedBy,
+        'id' => $fieldId,
         'data-disabled' => $disabledFlag,
         'aria-disabled' => $disabledFlag ? 'true' : null,
         'aria-required' => $requiredFlag ? 'true' : null,
         'aria-invalid' => $invalidFlag ? 'true' : null,
     ]);
     $defaultTriggerDisabledAttrs = \Esoboy\Ui\Support\UiAttributes::bag(['data-disabled' => $disabledFlag]);
-    $triggerButtonAttrs = \Esoboy\Ui\Support\UiAttributes::bag([
-        'id' => ! empty($fieldId) ? (string) $fieldId : null,
-        'disabled' => $disabledFlag,
-        'data-disabled' => $disabledFlag,
-        'aria-disabled' => $disabledFlag ? 'true' : null,
-        'aria-required' => $requiredFlag ? 'true' : null,
-        'aria-invalid' => $invalidFlag ? 'true' : null,
-        'aria-describedby' => ! empty($describedBy) ? (string) $describedBy : null,
-        'aria-label' => ! empty($ariaLabel) ? (string) $ariaLabel : null,
-        'aria-labelledby' => ! empty($ariaLabelledBy) ? (string) $ariaLabelledBy : null,
-    ]);
+    $triggerButtonAttrs = $controlSplit !== null
+        ? $controlSplit->controlBag(['disabled' => $disabledFlag])
+        : \Esoboy\Ui\Support\UiAttributes::bag(['disabled' => $disabledFlag]);
     $iconPreviewAttrs = \Esoboy\Ui\Support\UiAttributes::bag([
         'data-icon-value' => ! empty($hasInitialIcon) ? (string) $initialValue : null,
         'x-cloak' => empty($hasInitialIcon) ? '' : null,

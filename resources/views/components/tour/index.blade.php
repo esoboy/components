@@ -2,9 +2,6 @@
 @props([
     'open' => false,
 ])
-@assets
-    <script type="module" src="{{ \Esoboy\Ui\Support\UiAssets::url('chunks/tour.js') }}" data-navigate-once></script>
-@endassets
 @php
     $config = \Illuminate\Support\Js::from(['open' => \Esoboy\Ui\Support\UiAttributes::resolveBool($open)]);
     $hasTrigger = isset($trigger) && \Esoboy\Ui\Support\UiAttributes::hasSlotContent($trigger);

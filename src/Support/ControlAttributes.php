@@ -4,17 +4,12 @@ declare(strict_types=1);
 
 namespace Esoboy\Ui\Support;
 
-use ArrayAccess;
 use Illuminate\View\ComponentAttributeBag;
-use LogicException;
 
 /**
  * Strongly typed value object returned by `UiAttributes::splitControl()`.
- * Implements `ArrayAccess` for seamless backwards compatibility with array destructuring/indexing.
- *
- * @implements ArrayAccess<string, mixed>
  */
-final readonly class ControlAttributes implements ArrayAccess
+final readonly class ControlAttributes
 {
     /**
      * @param  array<string, string|bool>  $root
@@ -66,37 +61,5 @@ final readonly class ControlAttributes implements ArrayAccess
     public function controlBag(array $extra = []): ComponentAttributeBag
     {
         return UiAttributes::bag([...$this->control, ...$extra]);
-    }
-
-    public function offsetExists(mixed $offset): bool
-    {
-        return property_exists($this, $offset);
-    }
-
-    public function offsetGet(mixed $offset): mixed
-    {
-        return match ($offset) {
-            'root' => $this->root,
-            'control' => $this->control,
-            'id' => $this->id,
-            'describedBy' => $this->describedBy,
-            'ariaLabel' => $this->ariaLabel,
-            'ariaLabelledBy' => $this->ariaLabelledBy,
-            'disabled' => $this->disabled,
-            'invalid' => $this->invalid,
-            'required' => $this->required,
-            'rootExcept' => $this->rootExcept,
-            default => null,
-        };
-    }
-
-    public function offsetSet(mixed $offset, mixed $value): void
-    {
-        throw new LogicException('ControlAttributes is immutable.');
-    }
-
-    public function offsetUnset(mixed $offset): void
-    {
-        throw new LogicException('ControlAttributes is immutable.');
     }
 }

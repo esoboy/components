@@ -5,6 +5,7 @@ import {
     isDisabled,
 } from '../core/dom.js'
 import { attachStepValidation } from '../core/form.js'
+import { navigateItems } from '../core/keyboard.js'
 import { isPickerTriggerKey, uiPopover } from '../core/overlay.js'
 import {
     clearSearchQuery,
@@ -499,19 +500,10 @@ export function uiTree(config = {}) {
             if (idx === -1) return
 
             const id = current.dataset.nodeId
-            if (event.key === 'ArrowDown') {
-                event.preventDefault()
-                focusElement(items[(idx + 1) % items.length])
-            } else if (event.key === 'ArrowUp') {
-                event.preventDefault()
-                focusElement(items[(idx - 1 + items.length) % items.length])
-            } else if (event.key === 'Home') {
-                event.preventDefault()
-                focusElement(items[0])
-            } else if (event.key === 'End') {
-                event.preventDefault()
-                focusElement(items[items.length - 1])
-            } else if (event.key === 'ArrowRight' && id) {
+            if (navigateItems(event, items, { orientation: 'vertical', loop: true })) {
+                return
+            }
+            if (event.key === 'ArrowRight' && id) {
                 const children = this.nodes[id]?.children ?? []
                 if (children.length > 0) {
                     event.preventDefault()

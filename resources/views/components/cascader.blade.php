@@ -47,13 +47,7 @@
     <script type="application/json" x-ref="optionsData">{!! $optionsJson !!}</script>
     @include('ui::partials.picker-trigger', [
         'trigger' => $trigger ?? null,
-        'fieldId' => $split->id,
-        'describedBy' => $split->describedBy,
-        'ariaLabel' => $split->ariaLabel,
-        'ariaLabelledBy' => $split->ariaLabelledBy,
-        'isDisabled' => $split->disabled,
-        'isRequired' => $split->required,
-        'isInvalid' => $split->invalid,
+        'split' => $split,
         'haspopup' => 'listbox',
         'toggleExpr' => 'toggle()',
         'clearable' => $isClearable,

@@ -18,9 +18,8 @@
         size: $size,
         status: $status,
         disabled: \Esoboy\Ui\Support\UiAttributes::resolveBool($disabled),
+        required: \Esoboy\Ui\Support\UiAttributes::resolveBool($required),
         field: $field,
-        fieldName: is_string($name) && $name !== '' ? $name : null,
-        fieldRequired: \Esoboy\Ui\Support\UiAttributes::resolveBool($required),
         extra: [
             'type' => 'radio',
             'value' => $value !== null ? (string) $value : null,

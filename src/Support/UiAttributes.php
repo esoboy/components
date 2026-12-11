@@ -304,37 +304,30 @@ final class UiAttributes
         ?string $errorKey = null,
         ?string $errorBag = null,
         bool $disabled = false,
+        bool $required = false,
         ?FieldContext $field = null,
-        ?string $fieldId = null,
-        ?string $fieldName = null,
-        ?bool $fieldInvalid = null,
-        ?string $fieldDescribedBy = null,
-        ?string $fieldErrorBag = null,
-        bool $fieldDisabled = false,
-        bool $fieldRequired = false,
         array $extra = [],
     ): array {
-        if ($field === null
-            && $fieldId === null
-            && $fieldName === null
-            && $fieldInvalid === null
-            && $fieldDescribedBy === null
-            && $fieldErrorBag === null
-            && ! $fieldDisabled
-            && ! $fieldRequired) {
-            $field = FieldContext::current();
-        }
+        $field ??= FieldContext::current();
+
+        $fieldId = null;
+        $fieldDescribedBy = null;
+        $fieldName = null;
+        $fieldInvalid = null;
+        $fieldErrorBag = null;
+        $fieldDisabled = false;
+        $fieldRequired = false;
 
         if ($field !== null) {
-            if ($fieldId === null && ! $attributes->has('id')) {
+            if (! $attributes->has('id')) {
                 $fieldId = $field->claimControlId();
             }
-            $fieldDescribedBy ??= $field->describedBy();
-            $fieldName ??= $field->name;
-            $fieldInvalid ??= $field->invalid;
-            $fieldErrorBag ??= $field->errorBag;
-            $fieldDisabled = $fieldDisabled || $field->disabled;
-            $fieldRequired = $fieldRequired || $field->required;
+            $fieldDescribedBy = $field->describedBy();
+            $fieldName = $field->name;
+            $fieldInvalid = $field->invalid;
+            $fieldErrorBag = $field->errorBag;
+            $fieldDisabled = $field->disabled;
+            $fieldRequired = $field->required;
         }
 
         $attrInvalid = $attributes->has('invalid') ? self::resolveNullableBool($attributes->get('invalid')) : null;
@@ -346,14 +339,14 @@ final class UiAttributes
         $resolvedBag = $errorBag ?? (is_string($attrErrorBag) && $attrErrorBag !== '' ? $attrErrorBag : null) ?? $fieldErrorBag ?? 'default';
         $resolvedKey = $errorKey
             ?? (is_string($attrErrorKey) && $attrErrorKey !== '' ? $attrErrorKey : null)
-            ?? ($attributes->has('name') || FormControl::hasWireModel($attributes) ? null : ($field !== null ? $field->errorKey : $fieldName));
+            ?? ($attributes->has('name') || FormControl::hasWireModel($attributes) ? null : $field?->errorKey);
         $resolvedDisabled = $disabled || ($attributes->has('disabled') ? $attrDisabled : $fieldDisabled);
 
         $isInvalid = $explicitInvalid
             ?? (FieldError::isInvalid($attributes, null, $resolvedKey, $resolvedBag) ? true : ($fieldInvalid ?? false));
 
         $attrRequired = $attributes->has('required') ? self::resolveBool($attributes->get('required')) : null;
-        $resolvedRequired = $attrRequired ?? $fieldRequired;
+        $resolvedRequired = $required || ($attrRequired ?? $fieldRequired);
 
         $inherited = [];
 
@@ -406,7 +399,7 @@ final class UiAttributes
 
     /**
      * Resolve and cleanly split attributes for composite form controls into a strongly typed
-     * `ControlAttributes` value object (`rootBag()`, `controlBag()`, and `ArrayAccess`).
+     * `ControlAttributes` value object (`rootBag()` and `controlBag()`).
      *
      * @param  list<string>  $allowedSizes
      * @param  array<string, string|bool|null>  $extra

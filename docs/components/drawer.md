@@ -5,7 +5,7 @@
 | 标签 | `<x-ui::drawer>`（子组件：`.trigger` · `.content` · `.header` · `.title` · `.description` · `.body` · `.footer` · `.close`） |
 | 分类 | 浮层、弹层与导航菜单 |
 | 组件形态 | **Composable Component**（非 **Livewire Form Control**） |
-| `@blaze` 策略 | 根组件与 `.content`：`@blaze`；其余子组件：`@blaze(fold: true)` |
+| `@blaze` 策略 | 根组件与纯结构子组件：`@blaze(fold: true)`；`.content`：`@blaze` |
 | Alpine 模块 | `uiDrawer`（[drawer.js](../../assets/js/components/drawer.js)），组合扩展 `uiDialog`（[overlay.js](../../assets/js/core/overlay.js)） |
 | 关键源码 | [drawer/index.blade.php](../../resources/views/components/drawer/index.blade.php) · [drawer/content.blade.php](../../resources/views/components/drawer/content.blade.php) · [drawer/trigger.blade.php](../../resources/views/components/drawer/trigger.blade.php) · [drawer/close.blade.php](../../resources/views/components/drawer/close.blade.php) · [drawer.js](../../assets/js/components/drawer.js) · [drawer.css](../../assets/css/components/drawer.css) |
 | 相关规范 | [ADR-0001](../adr/0001-four-layer-architecture.md) · [ADR-0003](../adr/0003-modern-browser-baseline.md) · [ADR-0004](../adr/0004-tailwind-v4-theme-and-slot-styling.md) · [ADR-0005](../adr/0005-livewire-morph-and-navigate-lifecycle.md) · [ADR-0006](../adr/0006-composable-slots-first.md) |
@@ -19,15 +19,14 @@
 - 复用 `uiDialog` 提供的模态遮罩、背景滚动锁定、焦点陷阱（`x-trap`）、焦点归还与 Livewire 4 `wire:model` 双向开关能力。
 
 ### 明确不负责（与宿主应用的边界）
-- 不提供多档 `size` 宽度刻度或内置右上角关闭按钮（需要带尺寸刻度与桌面关闭按钮的侧滑面板请使用 `<x-ui::sheet>`）。
 - 不支持多段吸附高度（Snap Points，如 30% / 60% / 90% 停靠）：当前拖拽仅支持“回弹恢复”或“越过阈值关闭”二元结果。
 - 不作为 **Livewire Form Control** 参与 **Field Context**。
 
 ### 与相邻组件区分
 | 组件 | 边界说明 |
 | --- | --- |
-| `<x-ui::drawer>` | 默认从底部滑出，带圆角边缘与拖拽手柄，支持指针下滑关闭，无右上角关闭按钮与 `size` 刻度 |
-| `<x-ui::sheet>` | 默认从右侧滑出，支持 `ComponentSize::CONTAINER` 七档尺寸与默认右上角关闭按钮，无拖拽手势 |
+| `<x-ui::drawer>` | 默认从底部滑出，带内侧圆角与四向拖拽手柄（支持指针拖拽关闭），可选 `size` 刻度与 `showCloseButton`（默认 `false`） |
+| `<x-ui::sheet>` | 默认从右侧滑出，贴边直角，默认 `size="sm"` 与右上角关闭按钮（`showCloseButton=true`），无拖拽手势 |
 | `<x-ui::dialog>` | 居中模态对话框，缩放淡入淡出 |
 
 ---
@@ -37,9 +36,9 @@
 ### 子组件与插槽体系
 | 子组件 | 渲染元素 | `data-slot` | 职责 |
 | --- | --- | --- | --- |
-| `<x-ui::drawer>` | `<div>` | `drawer` | 根节点，声明 `side` 并挂载 `uiDrawer(...)`、`x-modelable="open"`、`x-id="['ui-drawer-title', 'ui-drawer-desc']"` |
+| `<x-ui::drawer>` | `<div>` | `drawer` | 根节点，挂载 `uiDrawer(...)`、`x-modelable="open"`、`x-id="['ui-drawer-title', 'ui-drawer-desc']"` |
 | `<x-ui::drawer.trigger>` | `<div>`（**Trigger Container**） | `drawer-trigger` | 点击触发 `show($el, $event)` |
-| `<x-ui::drawer.content>` | `<dialog wire:ignore.self>` | `drawer-content` | 模态抽屉面板，`@aware` 读取父级 `side`，在 `bottom`/`top` 方向且 `showHandle="true"` 时输出内部 `drawer-handle` |
+| `<x-ui::drawer.content>` | `<dialog wire:ignore.self>` | `drawer-content` | 模态抽屉面板，声明 `side`、`size`、`showCloseButton` 与 `showHandle`，四向均可渲染内部 `drawer-handle`（`top` 渲染于底部边缘） |
 | 内部拖拽手柄（条件输出） | `<div>` | `drawer-handle` | 绑定 `pointerdown`/`pointermove`/`pointerup`/`pointercancel` 驱动拖拽跟手 |
 | `<x-ui::drawer.header>` | `<div>` | `drawer-header` | 顶部标题与描述容器 |
 | `<x-ui::drawer.title>` | `<h2>` | `drawer-title` | 抽屉标题，绑定 `x-bind:id="$id('ui-drawer-title')"` |
@@ -50,12 +49,12 @@
 
 ### 典型组合结构
 ```blade
-<x-ui::drawer side="bottom" wire:model="showFilter">
+<x-ui::drawer wire:model="showFilter">
     <x-ui::drawer.trigger>
         <x-ui::button variant="outline">筛选条件</x-ui::button>
     </x-ui::drawer.trigger>
 
-    <x-ui::drawer.content>
+    <x-ui::drawer.content side="bottom">
         <x-ui::drawer.header>
             <x-ui::drawer.title>筛选订单</x-ui::drawer.title>
             <x-ui::drawer.description>下拉手柄或点击外部可关闭面板。</x-ui::drawer.description>
@@ -83,18 +82,20 @@
 | Prop | 类型 | 默认值 | 校验 / 行为 | 说明 |
 | --- | --- | --- | --- | --- |
 | `open` | `bool` | `false` | 布尔序列化至 `uiDrawer` | 初始展开态，支持 `wire:model` 双向绑定 |
-| `side` | `string` | `'bottom'` | 白名单 `top` \| `right` \| `bottom` \| `left`；非法值静默回退 `'bottom'` | 抽屉滑出方向，同时通过 `@aware` 传递给 `.content` |
 | `dismissible` | `bool` | `true` | 布尔序列化至 `uiDrawer` | 是否允许点击遮罩、`Escape` 及拖拽手势关闭 |
 
 ### `<x-ui::drawer.content>` Props 清单
 | Prop | 类型 | 默认值 | 校验 / 行为 | 说明 |
 | --- | --- | --- | --- | --- |
-| `showHandle` | `bool` | `true` | 仅在 `side` 为 `bottom` 或 `top` 时生效 | 是否渲染顶部拖拽手柄 `data-slot="drawer-handle"` |
+| `side` | `string` | `'bottom'` | 白名单 `top` \| `right` \| `bottom` \| `left`；非法值静默回退 `'bottom'` | 抽屉滑出方向（与 `sheet.content` 完全对齐） |
+| `size` | `?string` | `null` | `ComponentSize::CONTAINER`（`xs`\|`sm`\|`md`\|`lg`\|`xl`\|`2xl`\|`full`），未传时自适应内容高度或默认侧栏宽度 | 复用共享边缘面板尺寸刻度 |
+| `showCloseButton` | `bool` | `false` | 布尔解析 | 是否渲染右上角内置关闭按钮 `data-dismiss` |
+| `showHandle` | `bool` | `true` | 布尔解析 | 是否渲染边缘拖拽手柄 `data-slot="drawer-handle"` |
 
 ### 正交属性契约
 - **`variant`（形态变体）**：**不支持**。
 - **`status`（语义状态）**：**不支持**。
-- **`size`（尺寸刻度）**：**不支持**（`top`/`bottom` 为 `width: 100%; height: fit-content; max-height: 85dvh`；`left`/`right` 为 `width: min(100%, var(--container-sm)); height: 100dvh`）。
+- **`size`（尺寸刻度）**：可选支持 `ComponentSize::CONTAINER`（与 `<x-ui::sheet.content>` 共用 `base.css` 边缘尺寸契约）。
 
 ### 属性透传规则
 - 全部子组件透传宿主 `$attributes`，不输出默认 `class`。

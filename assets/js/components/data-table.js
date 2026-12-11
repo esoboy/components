@@ -3,6 +3,7 @@ import {
     hasOpenTopLayer,
     isEditableTarget,
     observeElementResize,
+    observeListMutations,
 } from '../core/dom.js'
 import { hasValue, normalizeList, toggleListValue } from '../core/value.js'
 
@@ -132,26 +133,23 @@ export function uiDataTable(config = {}) {
         _bindBodyObserver() {
             const scope = rootEl || this.$root || this.$el
             const tbody = this.$refs.tbody || scope?.querySelector('tbody')
-            if (!tbody || tbody === observedTbody || typeof MutationObserver === 'undefined') {
+            if (!tbody || tbody === observedTbody) {
                 return
             }
             cleanupBodyObserver()
             observedTbody = tbody
-            let bodyScheduled = false
-            const observer = new MutationObserver(() => {
-                if (destroyed || bodyScheduled) return
-                bodyScheduled = true
-                queueMicrotask(() => {
-                    bodyScheduled = false
+            const stop = observeListMutations(
+                tbody,
+                () => {
                     if (destroyed) return
                     this.refreshPageRows()
                     this.applyColumnLayout()
                     this._syncScrollEdges()
-                })
-            })
-            observer.observe(tbody, { childList: true })
+                },
+                { subtree: false },
+            )
             cleanupBodyObserver = () => {
-                observer.disconnect()
+                stop()
                 observedTbody = null
             }
         },

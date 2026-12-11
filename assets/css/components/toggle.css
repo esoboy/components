@@ -23,14 +23,10 @@
 
     [data-slot='toggle'][data-variant='outline'],
     :where([data-slot='toggle-group'][data-variant='outline']) [data-slot='toggle-group-item'] {
-        border-color: var(--border-color-strong);
         background-color: transparent;
-    }
-
-    [data-slot='toggle']:focus-visible,
-    [data-slot='toggle-group-item']:focus-visible {
-        border-color: var(--color-focus);
-        box-shadow: 0 0 0 3px var(--ring-color-focus);
+        &:not(:focus-visible, [data-invalid], [aria-invalid='true']) {
+            border-color: var(--border-color-strong);
+        }
     }
 
     [data-slot='toggle']:is([data-invalid], [aria-invalid='true']) {
@@ -93,40 +89,6 @@
         &[data-orientation='vertical'] {
             flex-direction: column;
             align-items: stretch;
-        }
-        &[data-size='icon-xs'] [data-slot='toggle-group-item'] {
-            width: calc(var(--spacing) * 6);
-            min-width: calc(var(--spacing) * 6);
-            height: calc(var(--spacing) * 6);
-            padding: 0;
-            border-radius: var(--radius-md);
-            & svg {
-                width: calc(var(--spacing) * 3);
-                height: calc(var(--spacing) * 3);
-            }
-        }
-        &[data-size='icon-sm'] [data-slot='toggle-group-item'] {
-            width: calc(var(--spacing) * 7);
-            min-width: calc(var(--spacing) * 7);
-            height: calc(var(--spacing) * 7);
-            padding: 0;
-            border-radius: var(--radius-md);
-            & svg {
-                width: calc(var(--spacing) * 3.5);
-                height: calc(var(--spacing) * 3.5);
-            }
-        }
-        &[data-size='icon'] [data-slot='toggle-group-item'] {
-            width: calc(var(--spacing) * 8);
-            min-width: calc(var(--spacing) * 8);
-            height: calc(var(--spacing) * 8);
-            padding: 0;
-        }
-        &[data-size='icon-lg'] [data-slot='toggle-group-item'] {
-            width: calc(var(--spacing) * 9);
-            min-width: calc(var(--spacing) * 9);
-            height: calc(var(--spacing) * 9);
-            padding: 0;
         }
         &[data-variant='outline'] {
             gap: 0;

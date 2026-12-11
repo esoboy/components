@@ -11,36 +11,28 @@
     $splitAt = $separatorAfter !== null ? max(1, min($length - 1, (int) $separatorAfter)) : null;
     $groups = $splitAt !== null ? [[0, $splitAt], [$splitAt, $length]] : [[0, $length]];
     $split = \Esoboy\Ui\Support\UiAttributes::splitControl(attributes: $attributes, slot: 'input-otp');
-    $fieldId = $split['id'];
-    $describedBy = $split['describedBy'];
-    $isDisabled = $split['disabled'];
-    $isInvalid = $split['invalid'];
-    $isRequired = $split['required'];
     $config = \Illuminate\Support\Js::from([
         'value' => (string) ($value ?? ''),
         'length' => $length,
         'pattern' => $pattern,
-        'disabled' => $isDisabled,
-        'required' => $isRequired,
+        'disabled' => $split->disabled,
+        'required' => $split->required,
     ]);
     $codeLabel = $label ?? __('ui::ui.code');
-    $rootAttrs = [
-        ...$split['root'],
-        'role' => 'group',
-    ];
-    if ($split['ariaLabelledBy'] !== null) {
-        $rootAttrs['aria-labelledby'] = $split['ariaLabelledBy'];
+    $rootExtra = ['role' => 'group'];
+    if ($split->ariaLabelledBy !== null) {
+        $rootExtra['aria-labelledby'] = $split->ariaLabelledBy;
     } else {
-        $rootAttrs['aria-label'] = $split['ariaLabel'] ?? $codeLabel;
+        $rootExtra['aria-label'] = $split->ariaLabel ?? $codeLabel;
     }
     $sharedSlotAttrs = [
-        'disabled' => $isDisabled,
-        'aria-required' => $isRequired ? 'true' : null,
-        'aria-invalid' => $isInvalid ? 'true' : null,
-        'aria-describedby' => $describedBy ?: null,
+        'disabled' => $split->disabled,
+        'aria-required' => $split->required ? 'true' : null,
+        'aria-invalid' => $split->invalid ? 'true' : null,
+        'aria-describedby' => $split->describedBy,
     ];
     $firstSlotAttrs = \Esoboy\Ui\Support\UiAttributes::bag([
-        'id' => $fieldId ?: null,
+        'id' => $split->id,
         ...$sharedSlotAttrs,
     ]);
     $otherSlotAttrs = \Esoboy\Ui\Support\UiAttributes::bag($sharedSlotAttrs);
@@ -48,7 +40,7 @@
 <div
     x-data="uiInputOtp({{ $config }})"
     x-modelable="value"
-    {{ $attributes->except($split['rootExcept'])->merge($rootAttrs) }}
+    {{ $split->rootBag($attributes, extra: $rootExtra) }}
 >
     <?php foreach ($groups as $groupIndex => [$start, $end]): ?>
         <?php if ($groupIndex > 0): ?>

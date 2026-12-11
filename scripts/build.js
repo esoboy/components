@@ -1,5 +1,5 @@
 import { build, transform } from 'esbuild'
-import { execFileSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import {
     copyFileSync,
     existsSync,
@@ -129,7 +129,7 @@ async function buildJs() {
     rmSync('dist/chunks', { recursive: true, force: true })
     mkdirSync('dist/chunks', { recursive: true })
 
-    for (const chunkName of ['cropper', 'signature', 'tour']) {
+    for (const chunkName of ['cropper', 'signature']) {
         const chunkRes = await build({
             entryPoints: [`assets/js/chunks/${chunkName}.js`],
             bundle: true,
@@ -164,23 +164,15 @@ async function buildJs() {
     }
 }
 
-// 3. Sync prebuilt standalone editor artifacts (including ESM dynamic chunks) into dist/
+// 3. Sync prebuilt standalone editor artifacts into dist/
 function syncEditorArtifacts() {
+    rmSync('dist/editor', { recursive: true, force: true })
     const editorDist = 'editor/dist'
     if (existsSync(editorDist)) {
-        rmSync('dist/editor', { recursive: true, force: true })
         for (const file of ['editor.css', 'editor.js']) {
             const source = join(editorDist, file)
             if (existsSync(source)) {
                 copyFileSync(source, join('dist', file))
-            }
-        }
-        const chunksDir = join(editorDist, 'editor')
-        if (existsSync(chunksDir)) {
-            mkdirSync('dist/editor', { recursive: true })
-            for (const entry of readdirSync(chunksDir).sort()) {
-                if (!entry.endsWith('.js')) continue
-                copyFileSync(join(chunksDir, entry), join('dist/editor', entry))
             }
         }
     }
@@ -206,49 +198,35 @@ function collectLazyAssets() {
     for (const top of ['editor.css', 'editor.js']) {
         if (existsSync(`dist/${top}`)) files.push(top)
     }
-    for (const dir of ['editor', 'chunks']) {
-        const fullDir = join('dist', dir)
-        if (!existsSync(fullDir)) continue
-        for (const entry of readdirSync(fullDir).sort()) {
+    const chunksDir = join('dist', 'chunks')
+    if (existsSync(chunksDir)) {
+        for (const entry of readdirSync(chunksDir).sort()) {
             if (entry.endsWith('.js') || entry.endsWith('.css')) {
-                files.push(`${dir}/${entry}`)
+                files.push(`chunks/${entry}`)
             }
         }
     }
     return files
 }
 
-function computeXxh128Hashes(files) {
-    if (!files.length) return {}
-    try {
-        const phpSource = `<?php
-$files = ${JSON.stringify(files)};
-$out = [];
-foreach ($files as $f) {
-    $p = 'dist/' . $f;
-    if (is_file($p)) {
-        $out[$f] = hash_file('xxh128', $p);
+function computeFileHashes(files) {
+    const hashes = {}
+    for (const file of files) {
+        const path = join('dist', file)
+        if (existsSync(path)) {
+            hashes[file] = createHash('sha256')
+                .update(readFileSync(path))
+                .digest('hex')
+                .slice(0, 32)
+        }
     }
-}
-echo json_encode($out);
-`
-        const raw = execFileSync('php', [], {
-            input: phpSource,
-            encoding: 'utf8',
-            shell: process.platform === 'win32',
-            stdio: ['pipe', 'pipe', 'ignore'],
-        })
-        const parsed = JSON.parse(raw)
-        return parsed && typeof parsed === 'object' ? parsed : {}
-    } catch {
-        return {}
-    }
+    return hashes
 }
 
 // 4. Write dist/manifest.json for UiAssets (never includes ui.css / ui.js)
 function buildManifest() {
     const files = collectLazyAssets()
-    const hashes = computeXxh128Hashes(files)
+    const hashes = computeFileHashes(files)
     const assets = {}
 
     for (const file of files) {

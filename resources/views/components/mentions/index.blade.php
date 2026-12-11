@@ -11,41 +11,36 @@
 ])
 @php
     $split = \Esoboy\Ui\Support\UiAttributes::splitControl(attributes: $attributes, slot: 'mentions', size: $size);
-    $fieldId = $split['id'];
-    $describedBy = $split['describedBy'];
-    $isInvalid = $split['invalid'];
-    $isDisabled = $split['disabled'];
-    $isRequired = $split['required'];
     $config = \Illuminate\Support\Js::from([
         'value' => (string) ($value ?? ''),
         'trigger' => (string) $trigger,
         'remote' => \Esoboy\Ui\Support\UiAttributes::resolveBool($remote),
         'debounce' => (int) $debounce,
-        'disabled' => $isDisabled,
-        'required' => $isRequired,
+        'disabled' => $split->disabled,
+        'required' => $split->required,
     ]);
     $textareaAttrs = \Esoboy\Ui\Support\UiAttributes::bag([
-        'id' => $fieldId ?: null,
+        'id' => $split->id,
         'placeholder' => $placeholder,
-        'aria-describedby' => $describedBy ?: null,
-        'aria-label' => $split['ariaLabel'] ?: null,
-        'aria-labelledby' => $split['ariaLabelledBy'] ?: null,
-        'data-invalid' => $isInvalid,
-        'aria-invalid' => $isInvalid ? 'true' : null,
-        'disabled' => $isDisabled,
-        'required' => $isRequired,
+        'aria-describedby' => $split->describedBy,
+        'aria-label' => $split->ariaLabel,
+        'aria-labelledby' => $split->ariaLabelledBy,
+        'data-invalid' => $split->invalid,
+        'aria-invalid' => $split->invalid ? 'true' : null,
+        'disabled' => $split->disabled,
+        'required' => $split->required,
     ]);
 @endphp
 <div
     x-data="uiMentions({{ $config }})"
     x-modelable="value"
     x-on:click.outside="close()"
-    {{ $attributes->except($split['rootExcept'])->merge($split['root']) }}
+    {{ $split->rootBag($attributes) }}
 >
     <textarea
         x-ref="textarea"
         data-slot="textarea"
-        data-size="{{ $split['root']['data-size'] }}"
+        data-size="{{ $split->root['data-size'] }}"
         rows="{{ (int) $rows }}"
         x-model="value"
         x-on:input="onInput($event)"

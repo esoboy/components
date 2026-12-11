@@ -1,12 +1,10 @@
-import { visibleItems } from '../core/dom.js'
+import { observeListMutations, visibleItems } from '../core/dom.js'
 import {
     clearSearchQuery,
     createDebouncedEmitter,
     createHighlightMethods,
+    filterDomItems,
     isComposingEvent,
-    matchesSearch,
-    normalizeQuery,
-    observeListMutations,
     setHighlightedItem,
     syncGroupsAndSeparators,
 } from '../core/search.js'
@@ -105,26 +103,9 @@ export function uiCommand({ remote = false, debounce = 200 } = {}) {
         filter() {
             const list = this.$refs.list ?? this.$root
             if (!list) return
-            const needle = normalizeQuery(this.query)
-            const items = Array.from(list.querySelectorAll(ITEM_SELECTOR))
-
-            if (this.remote || !needle) {
-                for (const item of items) item.removeAttribute('data-hidden')
-                this.visibleCount = items.length
-            } else {
-                let count = 0
-                for (const item of items) {
-                    const hay = [
-                        item.dataset.value ?? '',
-                        item.dataset.keywords ?? '',
-                        item.textContent ?? '',
-                    ].join(' ')
-                    const matched = matchesSearch(hay, this.query)
-                    item.toggleAttribute('data-hidden', !matched)
-                    if (matched) count += 1
-                }
-                this.visibleCount = count
-            }
+            this.visibleCount = filterDomItems(list, ITEM_SELECTOR, this.query, {
+                remote: this.remote,
+            })
 
             syncGroupsAndSeparators(list, {
                 itemSelector: ITEM_SELECTOR,
