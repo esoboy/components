@@ -972,3 +972,86 @@ test('Tree and TreeSelect keep consistent vertical gap between parent row and ch
         await session.close()
     }
 })
+
+test('Sidebar parent menu button and submenu items share uniform vertical spacing', async () => {
+    const session = await harness.open({
+        body: `
+            <div x-data="uiSidebar({ defaultOpen: true, collapsible: 'icon', shortcut: false })" data-slot="sidebar-provider">
+                <aside data-slot="sidebar" data-side="left" data-open="">
+                    <div data-slot="sidebar-content">
+                        <div data-slot="sidebar-group">
+                            <div data-slot="sidebar-group-content">
+                                <ul data-slot="sidebar-menu">
+                                    <li data-slot="sidebar-menu-item">
+                                        <button id="sb-direct-parent" type="button" data-slot="sidebar-menu-button">Direct</button>
+                                        <ul data-slot="sidebar-menu-sub">
+                                            <li data-slot="sidebar-menu-sub-item">
+                                                <a id="sb-direct-c1" href="#c1" data-slot="sidebar-menu-sub-button">Child 1</a>
+                                            </li>
+                                            <li data-slot="sidebar-menu-sub-item">
+                                                <a id="sb-direct-c2" href="#c2" data-slot="sidebar-menu-sub-button">Child 2</a>
+                                            </li>
+                                        </ul>
+                                    </li>
+                                    <li data-slot="sidebar-menu-item">
+                                        <button id="sb-direct-other" type="button" data-slot="sidebar-menu-button">Other</button>
+                                    </li>
+                                    <li data-slot="sidebar-menu-item">
+                                        <div data-slot="collapsible">
+                                            <div data-slot="collapsible-trigger">
+                                                <button id="sb-col-parent" type="button" data-slot="sidebar-menu-button">Collapsible</button>
+                                            </div>
+                                            <div data-slot="collapsible-content">
+                                                <ul data-slot="sidebar-menu-sub">
+                                                    <li data-slot="sidebar-menu-sub-item">
+                                                        <a id="sb-col-c1" href="#cc1" data-slot="sidebar-menu-sub-button">Sub 1</a>
+                                                    </li>
+                                                    <li data-slot="sidebar-menu-sub-item">
+                                                        <a id="sb-col-c2" href="#cc2" data-slot="sidebar-menu-sub-button">Sub 2</a>
+                                                    </li>
+                                                </ul>
+                                            </div>
+                                        </div>
+                                    </li>
+                                    <li data-slot="sidebar-menu-item">
+                                        <button id="sb-col-other" type="button" data-slot="sidebar-menu-button">Next</button>
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </aside>
+            </div>
+        `,
+    })
+
+    try {
+        const { page } = session
+        const measure = (prefix) =>
+            page.evaluate((p) => {
+                const parent = document.getElementById(`${p}-parent`).getBoundingClientRect()
+                const c1 = document.getElementById(`${p}-c1`).getBoundingClientRect()
+                const c2 = document.getElementById(`${p}-c2`).getBoundingClientRect()
+                const other = document.getElementById(`${p}-other`).getBoundingClientRect()
+                return {
+                    parentToFirstChild: Math.round((c1.top - parent.bottom) * 100) / 100,
+                    childToChild: Math.round((c2.top - c1.bottom) * 100) / 100,
+                    lastChildToNextSibling: Math.round((other.top - c2.bottom) * 100) / 100,
+                }
+            }, prefix)
+
+        for (const prefix of ['sb-direct', 'sb-col']) {
+            const gaps = await measure(prefix)
+            assert.ok(
+                gaps.parentToFirstChild > 0,
+                `Expected positive sidebar submenu gap for ${prefix}, got ${gaps.parentToFirstChild}`,
+            )
+            assert.equal(gaps.parentToFirstChild, gaps.childToChild)
+            assert.equal(gaps.lastChildToNextSibling, gaps.childToChild)
+        }
+
+        assert.deepEqual(session.errors, [])
+    } finally {
+        await session.close()
+    }
+})

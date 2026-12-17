@@ -157,6 +157,7 @@
     }
 
     [data-slot='sidebar-menu-sub'] {
+        margin-block-start: 0.125rem;
         margin-inline-start: 0.875rem;
         padding-inline-start: 0.625rem;
         border-inline-start: 1px solid var(--border-color-default);
