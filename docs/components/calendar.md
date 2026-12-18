@@ -128,6 +128,7 @@
 - 禁用态：根节点挂 `data-disabled`（CSS `opacity: 0.6; pointer-events: none`），翻页按钮、年月 `<select>` 与全部日期格均置 `disabled`，`role="grid"` 挂 `aria-disabled="true"`。
 
 ### 关键边界场景
+- 内联日历、日期选择器和日期时间选择器共用 `ui::ui.weekdays_short` 与 `ui::ui.months`。覆写时请使用从周日开始的 7 项字符串列表和从一月开始的 12 项字符串列表。格式无效时，[CalendarLabels](../../src/Support/CalendarLabels.php) 使用组件库英文语言文件中的对应列表。`weekStartsOn="1"` 会在渲染时把周日移到最后。
 - **网格计算缓存**：`days` 与 `activeDayIso` 均带响应式键值缓存，避免每次 Alpine 渲染重复构造 42 个 `Date` 对象。
 - **目标日期被禁用时的键盘导航**：按方向键或 `PageUp`/`PageDown` 若目标日期超出 `min`/`max` 边界，直接中止移动，保持原焦点不动。
 - **年份下拉范围**：服务端固定生成 `[今年 - 80, 今年 + 40]` 区间（共 121 年）。

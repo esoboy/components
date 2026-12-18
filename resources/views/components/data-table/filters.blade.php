@@ -6,7 +6,6 @@
     'clearAction' => 'resetFilters',
     'activeCount' => null,
     'collapsedActiveCount' => null,
-    'variant' => 'default',
 ])
 @php
     $hasCollapsed = isset($collapsed) && \Esoboy\Ui\Support\UiAttributes::hasSlotContent($collapsed);
@@ -23,9 +22,6 @@
 
     $meta = \Esoboy\Ui\Support\UiAttributes::slot(
         slot: 'data-table-filters',
-        variant: $variant,
-        defaultVariant: 'default',
-        allowedVariants: ['default', 'surface'],
         extra: [
             'data-collapsible' => $isCollapsible ? true : null,
             'x-data' => $isCollapsible ? 'uiDisclosure({ open: '.($startOpen ? 'true' : 'false').' })' : null,

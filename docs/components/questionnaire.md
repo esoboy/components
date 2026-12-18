@@ -113,10 +113,10 @@
 1. **复合控件通道（`el.__uiValidate`）**：
    - 凡调用过 `bindStepValidation` / `attachStepValidation`（[core/form.js](../../assets/js/core/form.js)）的复合表单控件（如 `select`、`combobox`、`slider`、`rating`、`tags-input`、`color-picker` 等），会在其根节点挂载 `element.__uiValidate`。
    - 校验时若 `isRequired() && !isDisabled(element) && isEmpty()`，自动写入 `data-client-invalid`、`data-invalid`、`aria-invalid="true"`，派发冒泡事件 `ui-invalid`（`detail: { message }`），并在处于当前步时将焦点移至 `focusTarget`（缺省查找内部首个可聚焦控件）。当控件值变化变为非空时，`attachStepValidation` 的 `$watch` 自动清除上述客户端无效标记。
-   - 若 `__uiValidate()` 返回 `false`，问卷记录 `errorMessage = this.requiredText || ''` 并阻断翻页。
+   - 若 `__uiValidate()` 返回 `false`，问卷显示 `ui::ui.required_value` 的必填提示并阻断翻页。
 2. **原生控件通道（`el.checkValidity()`）**：
    - 对未挂载 `__uiValidate` 的原生 `input`、`textarea`、`select`（非禁用且非 `type="hidden"`），调用原生 `el.checkValidity()`。
-   - 校验失败时，若位于当前步则调用 `el.focus?.()`，设置 `errorMessage = this.requiredText || el.validationMessage || ''` 并阻断翻页。
+   - 校验失败时阻断翻页，并聚焦当前步的首个无效控件。仅当 `validity.valueMissing` 为真且没有 `badInput` 或 `customError` 时，优先使用 `ui::ui.required_value`。邮箱格式、长度、模式、无效数字和 `setCustomValidity()` 等错误保留控件的 `validationMessage`。浏览器生成的提示会使用浏览器的语言。
 
 ### 步骤导航与跳步规则
 - **`prev()`**：`isFirst` 时忽略；否则清空 `errorMessage`、`index -= 1`、同步显隐并派发 `step-change`（向后回退不触发校验）。
@@ -173,12 +173,9 @@
 1. **最后一步点击“提交”时不会触发 `_validateCurrent()`**：
    - **当前实现**：`next()` 会先执行 `_validateCurrent()`；但最后一步渲染的是 `<x-ui::button type="submit">`（或宿主 `x-slot:submit`），点击后直接触发表单提交，**不会调用复合控件的 `__uiValidate`**。因此最后一步的复合控件（如 `<x-ui::select required>`、`<x-ui::rating required>`）在客户端不会被拦截，只能依赖服务端校验；此外，若前面步骤存在原生 `required` 输入框且处于 `data-hidden`（`display: none`），提交时浏览器原生校验可能因隐藏元素不可聚焦而表现不一致。
    - **待确认**：是否应在问卷容器或提交按钮上增加末步校验拦截，还是明确约定“最终提交由 Livewire 服务端校验兜底（搭配 `<form novalidate wire:submit>`）”？
-2. **原生非必填约束校验（如 `type="email"`、`minlength`、`pattern`）错误文案被统一覆盖为“必填”提示**：
-   - **当前实现**：`_validateStep()` 中写的是 `this.errorMessage = this.requiredText || el.validationMessage || ''`。由于 `requiredText` 始终是来自 `__('ui::ui.required_value')` 的非空字符串，原生控件因邮箱格式错误或长度不足校验失败时，仍会显示“必填项”文案而不会回退到 `el.validationMessage`。
-   - **待确认**：原生控件校验失败时是否应优先展示 `el.validationMessage || this.requiredText`？
-3. **动态增删题目（条件题）不会自动重新同步 `total` 与 `data-hidden`**：
+2. **动态增删题目（条件题）不会自动重新同步 `total` 与 `data-hidden`**：
    - **当前实现**：`total` 与 `_syncSteps()` 仅在 `init()` 的 `$nextTick` 执行一次。如果宿主在 Livewire 重渲染时通过 `@if` 动态插入或移除 `<x-ui::questionnaire.question>`，`total` 不会更新，且新插入的题目可能没有 `data-hidden` 而与当前题同时显示。
    - **待确认**：是否需要支持条件动态题目（通过 `MutationObserver` 或公开 `refresh()` 方法），还是明确限定为静态题目列表？
-4. **顶部内联进度条未适配 RTL 镜像**：
+3. **顶部内联进度条未适配 RTL 镜像**：
    - **当前实现**：`questionnaire/index.blade.php` 内联渲染的进度指示器写死了 `transform: translateX(-${100 - progressPercent}%)`（未复用 `<x-ui::progress>` 的 RTL 样式逻辑）。
    - **待确认**：是否需要对齐 RTL 方向的进度条位移？

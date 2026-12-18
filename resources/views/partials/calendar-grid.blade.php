@@ -1,15 +1,6 @@
 @php
-    $weekdays = __('ui::ui.weekdays_short');
-    if (! is_array($weekdays)) {
-        $weekdays = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
-    }
-    if (($weekStartsOn ?? 0) === 1) {
-        $weekdays = [...array_slice($weekdays, 1), $weekdays[0]];
-    }
-    $months = __('ui::ui.months');
-    if (! is_array($months)) {
-        $months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-    }
+    $weekdays = \Esoboy\Ui\Support\CalendarLabels::weekdays((int) ($weekStartsOn ?? 0));
+    $months = \Esoboy\Ui\Support\CalendarLabels::months();
     $currentYear = (int) date('Y');
     $years = range($currentYear - 80, $currentYear + 40);
     $calendarDisabled = \Esoboy\Ui\Support\UiAttributes::resolveBool($isDisabled ?? false);

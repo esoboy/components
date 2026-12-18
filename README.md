@@ -60,18 +60,37 @@ import '../../vendor/esoboy/ui/dist/ui.js'
 
 ### 3. Optional: Publish On-Demand Assets, Translations, or Install QR Code Support
 
-Heavy standalone components (`<x-ui::editor>`, `<x-ui::cropper>`, `<x-ui::signature>`, and `<x-ui::tour>`) load their prebuilt assets on demand via Livewire `@assets` (`data-navigate-once`) from the built-in content-hashed immutable package route. To serve them directly from `public/vendor/esoboy/ui/` or customize translations (`en` / `zh_CN`):
+Heavy standalone components (`<x-ui::editor>`, `<x-ui::cropper>`, `<x-ui::signature>`, and `<x-ui::tour>`) load their prebuilt assets on demand via Livewire `@assets` (`data-navigate-once`) from the built-in content-hashed immutable package route. Publish the assets to serve them directly from `public/vendor/esoboy/ui/`, or publish the [translations](#localization) to customize the component labels.
 
 ```bash
 php artisan vendor:publish --tag=ui-assets
 php artisan vendor:publish --tag=ui-lang
 ```
 
+If you have published translations, review your overrides in `lang/vendor/ui/<locale>/ui.php` when upgrading. Keep one `:count` placeholder in `selected_count` to position the selection badge. This replaces `table_selected_prefix` and `table_selected_suffix`. Custom Alpine selection bars can read `selected.length` in place of `selectedCountText`. Use the `hint` prop for custom upload instructions and `rotate_right` for the media preview button. The library no longer reads `upload_hint` or `rotate`.
+
 To use `<x-ui::qr-code>`, install the suggested QR code generator:
 
 ```bash
 composer require endroid/qr-code
 ```
+
+## Localization
+
+Blade components use the current Laravel locale. Set it in the host application, for example with `app()->setLocale('zh_TW')`. All 16 locales work without publishing translation files.
+
+| Language | Laravel locale | Language | Laravel locale |
+| --- | --- | --- | --- |
+| Arabic | `ar` | Indonesian | `id` |
+| Bengali | `bn` | Italian | `it` |
+| Chinese (Simplified) | `zh_CN` | Japanese | `ja` |
+| Chinese (Traditional, Taiwan) | `zh_TW` | Korean | `ko` |
+| English | `en` | Malay (Malaysia) | `ms` |
+| French | `fr` | Russian | `ru` |
+| German | `de` | Spanish | `es` |
+| Hindi | `hi` | Vietnamese | `vi` |
+
+The editor bundles its own dictionaries for the same languages. It reads its own `lang` attribute or inherits the nearest ancestor’s language. To keep it in sync with Laravel, set `<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">` in the host layout. For Arabic, use `<html lang="ar" dir="rtl">` to set the page direction.
 
 ## Quick Start
 

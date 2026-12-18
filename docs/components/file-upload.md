@@ -87,7 +87,7 @@
 | `preview` | `bool` | `true` | 强转 `(bool)` | 是否为图片文件生成本地 `ObjectURL` 缩略图预览 |
 | `clearable` | `bool` | `true` | 强转 `(bool)` | 多文件列表（`files.length > 1`）底部是否显示“清空全部”按钮 |
 | `label` | `?string` | `null` | 为 `null` 时回退翻译 `__('ui::ui.upload_dropzone')` | 默认拖拽区主标题文案 |
-| `hint` | `?string` | `null` | 为 `null` 时按 `accept`、`≤ maxSize`、`≤ maxFiles` 自动拼接（`·` 分隔），均未设置时回退 `__('ui::ui.upload_hint')` | 默认拖拽区辅助提示文案；传空串 `""` 可隐藏提示行 |
+| `hint` | `?string` | `null` | 默认以 `·` 连接已设置的 `accept`、`≤ maxSize` 和多选模式下的 `≤ maxFiles` | 无限制时省略提示行。传入文本可替换自动提示，传 `""` 可隐藏提示行 |
 
 ### 正交属性契约
 - **`variant`（形态变体）**：**不支持**。
@@ -146,7 +146,7 @@
 - 默认拖拽区声明 `role="button"`、`tabindex="0"`（禁用态为 `"-1"`），完整关联 `aria-labelledby`/`aria-label`、`aria-describedby`、`aria-required`、`aria-invalid` 与 `aria-disabled`。
 - 隐藏 `<input type="file">` 带有 `tabindex="-1"` 与 `id="{{ $fieldId }}"`，点击 `<x-ui::field.label>` 可直接触发文件选择。
 - 进度条声明 `role="progressbar"`、`aria-valuemin="0"`、`aria-valuemax="100"` 与动态 `aria-valuenow`。
-- 客户端错误提示容器声明 `role="alert"`，校验失败时立即向屏幕阅读器播报。
+- 客户端错误提示容器声明 `role="alert"`，校验失败时立即向屏幕阅读器播报。Blade 从当前语言文件读取 `upload_error_type`、`upload_error_size`、`upload_error_max_files` 与 `upload_error_failed`。Alpine 在校验时填入文件名 `:name` 和上限 `:max`。覆写翻译时应保留相应占位符。
 
 ### 禁用态与边界场景
 - 禁用态下隐藏 `<input>` 置 `disabled`，拖拽区挂 `data-disabled` 且 CSS 禁止指针交互，JS 层 `openPicker`/`onDrag*`/`onDrop`/`remove`/`clear` 全部短路返回。

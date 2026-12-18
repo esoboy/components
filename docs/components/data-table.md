@@ -53,7 +53,7 @@
 | `<x-ui::data-table.skeleton>` | 多行 `<tr aria-hidden="true">` | `data-table-row[data-skeleton]` | 加载骨架行，按 `rows` × `columns`（+ 可选 `selectable` 列）生成 `<x-ui::skeleton>` |
 | `<x-ui::data-table.selection-bar>` | `<div><div role="region">` | `data-table-selection-anchor` / `data-table-selection-bar` / `-group` / `-count` / `-badge` / `-btn` / `-divider` / `-actions` | 底部粘性悬浮批量操作栏（`selected.length > 0` 时展示） |
 | `<x-ui::data-table.footer>` | `<div>` | `data-table-footer` | 页脚容器，通过 `@props` 向子组件下发 `paginator` / `livewire`（并 `@aware` 继承 `size`） |
-| `<x-ui::data-table.count>` | `<div>` | `data-table-count` | 展示“第 from-to 条 / 共 total 条”或总条数（`@aware` 读取 `paginator`） |
+| `<x-ui::data-table.count>` | `<div>` | `data-table-count` | 展示范围与总条数、仅展示总条数或渲染自定义插槽。总数未知且插槽为空时省略整个节点 |
 | `<x-ui::data-table.page-rows>` | `<div>` + `<x-ui::select>` | `data-table-page-rows` / `-label` / `-unit` | 每页条数选择器（`@aware` 读取 `paginator` 与 `size`） |
 | `<x-ui::data-table.pagination>` | `<div>` + `<x-ui::pagination>` | `data-table-pagination` | 分页条封装（仅 `paginator->hasPages()` 为真时渲染，自动关闭独立 `summary`） |
 
@@ -145,19 +145,19 @@
 #### 其余子组件 Props 摘要
 - **`.row`**：`key`（`mixed`，行唯一标识）、`disabled`（`bool`，默认 `false`）、`href`（`?string`，整行点击/回车跳转地址；配合 `wire:navigate` 走 SPA 导航）。
 - **`.column-select`**：`pin`（`'start'` \| `'end'`）、`label`（`?string`，默认 `__('ui::ui.table_select_page')`）。
-- **`.cell-select`**：`value`（必填，行键）、`disabled`（`bool`）、`pin`（`'start'` \| `'end'`）、`label`（`?string`，默认 `__('ui::ui.table_select_row', ['id' => ...])`）。
-- **`.filters`**：`collapsible`（`bool`，默认 `true`）、`defaultCollapsed`（`bool`，默认 `true`）、`clearable`（`bool`，默认 `false`）、`clearAction`（`?string`，默认 `'resetFilters'`；设为空串或 `null` 时改为派发 `clear-filters` 事件）、`activeCount`（`?int`；为 `0` 时禁用清除按钮）、`collapsedActiveCount`（`?int`；`> 0` 且折叠态时在展开按钮上显示徽章）、`variant`（`'default'` \| `'surface'`，经 `ComponentVariant::resolve()` 校验）。
+- **`.cell-select`** 的 `value` 是必填的行键。默认读屏文案将行键代入 `ui::ui.table_select_row` 的 `:id`，例如“选择行 A-42”。可用 `label` 指定更易识别的名称。另支持 `disabled`（`bool`）与 `pin`（`'start'` \| `'end'`）。
+- **`.filters`**：`collapsible`（`bool`，默认 `true`）、`defaultCollapsed`（`bool`，默认 `true`）、`clearable`（`bool`，默认 `false`）、`clearAction`（`?string`，默认 `'resetFilters'`，设为空串或 `null` 时改为派发 `clear-filters` 事件）、`activeCount`（`?int`，为 `0` 时禁用清除按钮）、`collapsedActiveCount`（`?int`，大于 `0` 且处于折叠态时在展开按钮上显示徽章）。
 - **`.column-toggle`**：`label`（`?string`，默认 `__('ui::ui.table_columns')`）、`size`（`ComponentSize::CONTROL`，默认 `'sm'`）。
-- **`.selection-bar`**：`variant`（`'default'` \| `'inverted'`，经 `ComponentVariant::resolve()` 校验）、`selectAll`（`bool`，默认 `true`）、`selectAllAction`（`?string`，默认 `null`；不传则客户端全选本页，传则绑定 `wire:click`）、`total`（`?int`，配合 `selectAllAction` 在 `selected.length >= total` 时禁用全选按钮）、`clearAction`（`?string`，可选额外绑定 `wire:click`）。
+- **`.selection-bar`** 支持 `variant`（`'default'` \| `'inverted'`）与 `selectAll`（`bool`，默认 `true`）。默认按钮“全选本页”（`ui::ui.table_select_page`）仅选中当前页可选行。传入非空 `selectAllAction` 后，按钮显示“全部选择”（`ui::ui.table_select_all`），通过 `wire:click` 调用宿主的跨页选择动作。此时可传 `total`，当 `selected.length >= total` 时禁用按钮。`clearAction` 可为“清除选择”附加 `wire:click` 动作。
 - **`.empty`**：`colspan`（`int`，默认 `999`，下限 `1`）。
 - **`.skeleton`**：`rows`（`int`，默认 `5`）、`columns`（`int`，默认 `4`）、`selectable`（`bool`，默认 `false`）。
 - **`.footer`**：`paginator`（`mixed`，下发给子组件）、`livewire`（`bool`，默认 `true`）。
-- **`.count`**：`format`（`'range'` \| `'total'`，默认 `'range'`）、`total` / `from` / `to`（手动计数覆盖；缺省从 `@aware` 的 `paginator` 自动推断）。
+- **`.count`** 支持 `format="range"`（默认）与 `format="total"`。`LengthAwarePaginator` 提供范围和总数。简单分页与游标分页只知道本页条数，默认隐藏摘要。此时可传入 `total`，配合 `from` 和 `to` 显示范围，或直接用默认插槽提供摘要。插槽内容优先。
 - **`.page-rows`**：`options`（`array`，默认 `[15, 25, 50, 100]`）、`value`（`mixed`，缺省取 `paginator->perPage()`）、`label` / `unit`（前后缀文案，空字符串可隐藏）。
 - **`.pagination`**：`navigate`（`bool`）、`pageName`（`?string`）、`onEachSide`（`?int`）、`jumpable`（`bool`）。
 
 ### 正交属性契约
-- **`variant`（形态变体）**：根节点不支持；`.filters` 支持 `default` \| `surface`；`.selection-bar` 支持 `default` \| `inverted`（非法值均抛 `InvalidArgumentException`）。
+- 仅 `.selection-bar` 支持 **`variant`（形态变体）**，可选 `default` 或 `inverted`，非法值会抛出 `InvalidArgumentException`。
 - **`status`（语义状态）**：**不支持**。
 - **`size`（尺寸刻度）**：根节点与 `.column-toggle` 支持 `ComponentSize::CONTROL` — `xs` \| `sm` \| `md` \| `lg`（根节点默认 `md`，`.column-toggle` 默认 `sm`）；`.page-rows` 自动按根 `size` 降一档映射内部 `<x-ui::select>` 尺寸（`lg` -> `md`、`md` -> `sm`、其余 -> `xs`）。
 
@@ -214,7 +214,7 @@
 ### ARIA 与焦点契约
 - `.filters` 声明 `role="search"` 与本地化 `aria-label`（`__('ui::ui.table_filters')`）；展开/收起按钮绑定 `aria-expanded`。
 - `.column` 声明 `aria-sort="ascending" | "descending" | "none"`（非排序列不输出）。
-- `.selection-bar` 声明 `role="region"` 与 `aria-live="polite"`，动态播报已选数量变化。
+- `.selection-bar` 声明 `role="region"` 与 `aria-live="polite"`，动态播报已选数量变化。覆写 `ui::ui.selected_count` 时保留一个 `:count`。Blade 在该位置插入数字徽章，Alpine 用 `selected.length` 更新数字。中文模板为“已选 :count 项”，英文为“:count selected”。
 - `.skeleton` 行声明 `aria-hidden="true"`；根节点加载态声明 `aria-busy="true"`。
 - `.column-select` 与 `.cell-select` 自动提供本地化 `aria-label`（可由 `label` prop 覆写）。
 
@@ -229,6 +229,7 @@
 ## 6. 样式与主题契约
 
 - 全部样式位于 `@layer components`，覆盖 `table.css` 并在表格壳内提供卡片外观（`--radius-xl`、`--background-color-surface`、`--ring-color-default`）。
+- 筛选栏无外框、内边距和背景色。主筛选与展开的次筛选之间仅保留 `0.5rem` 间距。
 - 关键 **State Attribute**：`data-striped`、`data-sticky-header`、`data-loading`、`data-scrolled-start`、`data-scrolled-end`、`data-selected`、`data-clickable`、`data-disabled`、`data-skeleton`、`data-column-hidden`、`data-pin="start|end"`、`data-sort-state="asc|desc|none"`、`data-dragging`、`data-drag-over="before|after"`。
 - 关键 **Theme Token**：
   - 表面与层级：`--background-color-surface`、`--background-color-surface-sunken`、`--background-color-floating`、`--background-color-tooltip`、`--text-color-tooltip`、`z-10`、`--shadow-dialog`
@@ -254,9 +255,6 @@
 2. **`minVisibleColumns` 的计数基数与固定列默认隐藏边界**：
    - **当前实现**：`isColumnToggleDisabled()` 统计的是 `allColumnKeys`（包含不可隐藏列与 `pin` 固定列）中的可见数；此外，若宿主在 `pin="start|end"` 的固定列上误传 `hidden="true"`，该列会被加入 `defaultHidden` 隐藏掉，但因固定列不在 `columnMeta` 中，用户无法在 `.column-toggle` 菜单中将其重新显示。
    - **待确认**：固定列是否应强制忽略 `hidden` / `hideable` 属性？`minVisibleColumns` 是否预期包含固定列与不可隐藏列？
-3. **未使用的 `selectedCountText` 与 `resolvePluralTemplate` 冗余代码**：
-   - **当前实现**：`data-table/index.blade.php` 向 JS 传入 `selectedTemplate`，`data-table.js` 实现了 `resolvePluralTemplate` 与 `get selectedCountText()`，但 `selection-bar.blade.php` 实际采用 `table_selected_prefix` + `<span x-text="selected.length">` + `table_selected_suffix` 渲染，未消费 `selectedCountText`。
-   - **待确认**：`selectedCountText` 是保留给宿主自定义批量栏通过 Alpine 直接读取的公开 API，还是历史遗留代码？
-4. **`Escape` 键清空选择不触发 `selection-bar` 的 `clearAction`**：
-   - **当前实现**：点击批量栏“取消选择”按钮时会同时调用 `clearSelection()` 和（若配置了）`wire:click="clearAction"`；但按 `Escape` 触发 `onWindowEscape()` 时仅执行客户端 `clearSelection()`，不会主动触发 `clearAction`。
+3. **`Escape` 键清空选择不触发 `selection-bar` 的 `clearAction`**：
+   - 点击批量栏“清除选择”按钮时会调用 `clearSelection()`，并在配置了 `clearAction` 时触发 `wire:click`。按 `Escape` 触发 `onWindowEscape()` 时仅执行客户端 `clearSelection()`。
    - **待确认**：在 deferred `wire:model="selected"` 配合跨页全选（`$selectAllMatching = true`）场景下，按 `Escape` 是否需要派发事件或触发服务端同步？

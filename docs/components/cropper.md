@@ -42,7 +42,7 @@
 | 裁剪舞台 | `<div>` | `cropper-stage` | 棋盘格透明底舞台，承接指针拖拽、双指捏合与滚轮缩放事件 |
 | 渲染画布 | `<canvas wire:ignore>` | `cropper-canvas` | 高 DPI Canvas，绘制变换后的原图与裁剪框外半透明遮罩 |
 | 裁剪框 | `<div role="region">` | `cropper-box` / `cropper-grid` / `cropper-handle`（`data-handle="nw\|n\|ne\|e\|se\|s\|sw\|w"`） | 可聚焦、可拖拽移动与 8 向缩放的裁剪选区，可选三分线网格 |
-| 空态/加载/错误层 | `<div>`（`x-show="!loaded"`） | `cropper-empty` | 无图提示、加载中或加载失败提示，以及内置选择图片按钮（`allowUpload="true"`） |
+| 空态/加载/错误层 | `<div>`（`x-show="!loaded"`） | `cropper-empty` | 空态显示“暂无图片”（`ui::ui.crop_empty`），加载中或失败时显示对应提示。启用 `allowUpload` 后提供“选择图片”按钮（`ui::ui.upload_image`），只在本地读取图片 |
 | 隐藏图片输入 | `<input type="file" accept="image/*" tabindex="-1">` | `sr-only` | 仅 `allowUpload="true"` 时渲染，用于本地选图并调用 `loadImage(file)` |
 | 工具栏（可选） | `<div>` | `cropper-toolbar` / `cropper-controls` / `cropper-actions` | 内置选图、缩小、放大、左旋、右旋、水平翻转、垂直翻转、重置按钮；支持 `x-slot:actions` 注入宿主保存/取消动作 |
 | 默认插槽 `{{ $slot }}` | 自由内容 | — | 挂载在组件末尾，用于宿主放置附加提示或隐藏元素 |
@@ -189,7 +189,7 @@
    - **待确认**：是否应在文档中明确两者互斥关系，或对同时指定固定宽高时改为 `cover` 居中裁切而非拉伸？
 3. **空态下的无障碍聚焦与分步校验焦点**：
    - **当前实现**：`fieldId` 挂载在 `cropper-box` 上，但无图时 `cropper-box` 处于 `x-show="loaded"` 隐藏态；同时 `bindStepValidation` 的 `focusTarget` 指向 `$refs.stage`，而 `cropper-stage` 没有 `tabindex`，无法接收程序化 `.focus()`。
-   - **待确认**：是否应给 `cropper-stage` 增加 `tabindex="-1"` 或在空态将焦点引导至内部“上传图片”按钮？
+   - 是否应给 `cropper-stage` 增加 `tabindex="-1"` 或在空态将焦点引导至内部“选择图片”按钮？
 4. **Canvas 遮罩颜色硬编码**：
    - **当前实现**：`cropper.js` 绘制裁剪框外暗色遮罩时使用字面量 `ctx.fillStyle = 'rgba(0, 0, 0, 0.52)'`，未从 CSS Token 读取。
    - **待确认**：该 Canvas 遮罩透明度是否保持固定常量即可？

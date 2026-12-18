@@ -109,6 +109,8 @@
 | `Paginator`（simple） | `previousPage` / `nextPage` | `<a href="..." rel="prev|next">` + 可选 `wire:navigate` | 仅上一页 / 下一页 |
 | `CursorPaginator` | `setPage(encodedCursor, cursorName)` | `<a href="..." rel="prev|next">` + 可选 `wire:navigate` | 仅上一页 / 下一页 |
 
+范围摘要使用 `ui::ui.pagination_showing`，覆写时请保留 `:from`、`:to` 和 `:total`。英文示例为 `Showing 11–20 of 120`。数据表的 `.count` 也使用这条翻译。简单分页与游标分页默认省略总数摘要。
+
 ### 快捷跳页流程（`uiPaginationJump`）
 1. 用户在数字输入框输入目标页码后按 `Enter` 或点击右侧提交按钮触发 `submit()`。
 2. 校验输入为 `[1, last]` 区间内的整数（`Number.isInteger(n) && n >= 1 && n <= this.last`），不合法或空输入直接忽略。

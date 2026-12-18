@@ -19,7 +19,7 @@
             <button type="button" data-slot="media-preview-btn" x-bind:hidden="!isImage" x-on:click.stop="zoomIn()" aria-label="{{ __('ui::ui.zoom_in') }}">
                 <x-ui::icon name="zoom-in" size="sm" />
             </button>
-            <button type="button" data-slot="media-preview-btn" x-bind:hidden="!isImage" x-on:click.stop="rotateRight()" aria-label="{{ __('ui::ui.rotate') }}">
+            <button type="button" data-slot="media-preview-btn" x-bind:hidden="!isImage" x-on:click.stop="rotateRight()" aria-label="{{ __('ui::ui.rotate_right') }}">
                 <x-ui::icon name="rotate-cw" size="sm" />
             </button>
             <button type="button" data-slot="media-preview-btn" x-bind:hidden="count <= 1" x-on:click.stop="prev()" aria-label="{{ __('ui::ui.previous') }}">

@@ -141,6 +141,22 @@ it('renders calendar, date-picker, datetime-picker, and time-picker with Livewir
         ->not->toContain('class=');
 });
 
+it('uses translated calendar lists and rotates the weekday headers after fallback', function (): void {
+    app()->setLocale('zh_CN');
+    $template = '<x-ui::calendar :week-starts-on="1" />';
+    expect(Blade::render($template))
+        ->toContain('role="columnheader">一</div>', '<option value="0">1月</option>');
+
+    foreach (['zh_CN', 'en'] as $locale) {
+        app()->setLocale($locale);
+        app('translator')->addLines(['ui.weekdays_short' => 'invalid', 'ui.months' => ['invalid']], $locale, 'ui');
+        $html = Blade::render($template);
+        preg_match_all('/role="columnheader">([^<]+)/', $html, $headers);
+        expect($headers[1])->toBe(['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'])
+            ->and($html)->toContain('<option value="0">Jan</option>', '<option value="11">Dec</option>');
+    }
+});
+
 it('renders slider, number-input, password-input, input-otp, tags-input, color-picker, and rating', function (): void {
     $html = Blade::render(<<<'BLADE'
         <x-ui::slider name="volume" :value="40" status="info" />

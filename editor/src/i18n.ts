@@ -1,5 +1,19 @@
+import arabic from './locales/ar.json'
+import bengali from './locales/bn.json'
+import german from './locales/de.json'
 import english from './locales/en.json'
+import spanish from './locales/es.json'
+import french from './locales/fr.json'
+import hindi from './locales/hi.json'
+import indonesian from './locales/id.json'
+import italian from './locales/it.json'
+import japanese from './locales/ja.json'
+import korean from './locales/ko.json'
+import malay from './locales/ms.json'
+import russian from './locales/ru.json'
+import vietnamese from './locales/vi.json'
 import chinese from './locales/zh-CN.json'
+import traditionalChinese from './locales/zh-TW.json'
 
 export type MessageKey = keyof typeof english
 export type LocaleMessages = Partial<Record<MessageKey, string>> & Record<string, string>
@@ -10,10 +24,25 @@ const DEFAULT_EN: Record<string, string> = english
 const DEFAULT_ZH: Record<string, string> = chinese
 
 const localeRegistry = new Map<string, Record<string, string>>([
+    ['ar', arabic],
+    ['bn', bengali],
+    ['de', german],
     ['en', DEFAULT_EN],
+    ['es', spanish],
+    ['fr', french],
+    ['hi', hindi],
+    ['id', indonesian],
+    ['it', italian],
+    ['ja', japanese],
+    ['ko', korean],
+    ['ms', malay],
+    ['ru', russian],
+    ['vi', vietnamese],
     ['zh', DEFAULT_ZH],
     ['zh-cn', DEFAULT_ZH],
     ['zh-hans', DEFAULT_ZH],
+    ['zh-tw', traditionalChinese],
+    ['zh-hant', traditionalChinese],
     ['cn', DEFAULT_ZH],
 ])
 
@@ -27,8 +56,7 @@ function normalizeLocaleTag(locale: string): string {
 export function registerLocale(locale: string, messages: LocaleMessages): void {
     const tag = normalizeLocaleTag(locale)
     if (!tag) return
-    const existing = localeRegistry.get(tag) ?? {}
-    localeRegistry.set(tag, { ...existing, ...messages })
+    localeRegistry.set(tag, { ...resolveCatalog(tag), ...messages })
 }
 
 /**
@@ -56,15 +84,15 @@ export function resolveEditorLocale(element?: Element | null): string {
 }
 
 function resolveCatalog(locale: string): Record<string, string> {
-    const tag = normalizeLocaleTag(locale)
-    if (!tag) return DEFAULT_EN
-
-    const exact = localeRegistry.get(tag)
-    if (exact) return exact
-
-    const primary = tag.split('-', 1)[0]
-    const byPrimary = localeRegistry.get(primary)
-    if (byPrimary) return byPrimary
+    // Preserve the script when a regional tag such as zh-Hant-TW has no exact match.
+    let tag = normalizeLocaleTag(locale)
+    while (tag) {
+        const catalog = localeRegistry.get(tag)
+        if (catalog) return catalog
+        const separator = tag.lastIndexOf('-')
+        if (separator === -1) break
+        tag = tag.slice(0, separator)
+    }
 
     return DEFAULT_EN
 }

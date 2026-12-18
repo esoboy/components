@@ -948,6 +948,58 @@ test('TimePicker supports hour/minute/second three-column selection, optional se
     }
 })
 
+test('Questionnaire uses the translated required message only for missing native values', async () => {
+    const session = await harness.open({
+        body: `
+            <div x-data="uiQuestionnaire({ requiredText: '请填写此字段。' })" data-slot="questionnaire">
+                <section data-slot="questionnaire-question">
+                    <input id="email" type="email" required />
+                    <input id="amount" type="number" required />
+                </section>
+                <section id="done" data-slot="questionnaire-question">Done</section>
+                <div role="alert" x-text="errorMessage"></div>
+                <button type="button" x-on:click="next()">Next</button>
+            </div>
+        `,
+    })
+
+    try {
+        const { page } = session
+        const email = page.locator('#email')
+        const amount = page.locator('#amount')
+        const next = page.getByRole('button', { name: 'Next' })
+        const alert = page.getByRole('alert')
+
+        await next.click()
+        assert.equal(await alert.textContent(), '请填写此字段。')
+
+        await email.evaluate((el) => el.setCustomValidity('Use your work address'))
+        await next.click()
+        assert.equal(await alert.textContent(), 'Use your work address')
+        await email.evaluate((el) => el.setCustomValidity(''))
+
+        await email.fill('invalid')
+        await next.click()
+        assert.equal(await alert.textContent(), await email.evaluate((el) => el.validationMessage))
+        assert.equal(await email.evaluate((el) => el.matches(':focus')), true)
+
+        await email.fill('person@example.com')
+        await amount.press('-')
+        await next.click()
+        assert.equal(await amount.evaluate((el) => el.validity.badInput), true)
+        assert.equal(await alert.textContent(), await amount.evaluate((el) => el.validationMessage))
+        assert.equal(await page.locator('#done').isVisible(), false)
+
+        await amount.fill('1')
+        await next.click()
+        assert.equal(await alert.textContent(), '')
+        assert.equal(await page.locator('#done').isVisible(), true)
+        assert.deepEqual(session.errors, [])
+    } finally {
+        await session.close()
+    }
+})
+
 test('Composite step validation blocks Questionnaire advance when required Select is empty, focuses trigger, and clears on select', async () => {
     const session = await harness.open({
         body: `
@@ -967,6 +1019,7 @@ test('Composite step validation blocks Questionnaire advance when required Selec
                     </div>
                 </section>
                 <section id="req-step-2" data-slot="questionnaire-question">Done</section>
+                <div id="req-error" x-text="errorMessage"></div>
                 <button id="req-next" type="button" x-on:click="next()">Next</button>
             </div>
         `,
@@ -983,6 +1036,7 @@ test('Composite step validation blocks Questionnaire advance when required Selec
             activeId: document.activeElement?.id,
         }))
         assert.equal(blocked.step1Hidden, false)
+        assert.equal(await page.textContent('#req-error'), 'Required!')
         assert.equal(blocked.invalidFired, true)
         assert.equal(blocked.invalidAttr, true)
         assert.equal(blocked.ariaInvalid, 'true')

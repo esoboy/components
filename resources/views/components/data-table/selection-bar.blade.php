@@ -12,8 +12,9 @@
     $resolvedClearAction = is_string($clearAction) && trim($clearAction) !== '' ? trim($clearAction) : null;
     $resolvedTotal = $total !== null && is_numeric($total) ? max(0, (int) $total) : null;
 
-    $selectedPrefix = __('ui::ui.table_selected_prefix');
-    $selectedSuffix = __('ui::ui.table_selected_suffix');
+    $countParts = explode(':count', __('ui::ui.selected_count'), 2);
+    $selectedPrefix = trim($countParts[0]);
+    $selectedSuffix = trim($countParts[1] ?? '');
     $hasSlot = \Esoboy\Ui\Support\UiAttributes::hasSlotContent($slot);
 
     $meta = \Esoboy\Ui\Support\UiAttributes::slot(
@@ -65,7 +66,7 @@
                     data-slot="data-table-selection-btn"
                     data-selection-all
                     {{ $selectAllBtnAttrs }}
-                >{{ __('ui::ui.table_select_all') }}</button>
+                >{{ $resolvedSelectAllAction === null ? __('ui::ui.table_select_page') : __('ui::ui.table_select_all') }}</button>
             <?php endif; ?>
 
             <button

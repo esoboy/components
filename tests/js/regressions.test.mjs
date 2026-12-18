@@ -275,6 +275,7 @@ test('uiFileUpload returns false and stops immediate propagation when all files 
         { name: 'too-big.png', size: 1024, type: 'image/png', lastModified: 1 },
     ])
     assert.equal(rejected, false)
+    assert.equal(upload.errorMessage, '')
 
     let stopped = false
     upload.onInputChange({
@@ -287,6 +288,35 @@ test('uiFileUpload returns false and stops immediate propagation when all files 
         },
     })
     assert.equal(stopped, true)
+})
+
+test('uiFileUpload interpolates the supplied file limits and preserves literal file names', () => {
+    const upload = uiFileUpload({
+        multiple: true,
+        accept: '.txt',
+        maxSize: 1024,
+        maxFiles: 1,
+        messages: {
+            type: '不支持：:name',
+            size: ':name 超过 :max',
+            maxFiles: 'File limit: :max',
+            failed: '上传失败，请重试',
+        },
+    })
+    upload.$refs = {}
+
+    upload.addFiles([{ name: '$&.png', size: 12 }])
+    assert.equal(upload.errorMessage, '不支持：$&.png')
+    upload.addFiles([{ name: '$&.txt', size: 1025 }])
+    assert.equal(upload.errorMessage, '$&.txt 超过 1 KB')
+    upload.addFiles([
+        { name: 'a.txt', size: 10 },
+        { name: 'b.txt', size: 20 },
+    ])
+    assert.equal(upload.errorMessage, 'File limit: 1')
+    assert.equal(upload.files.length, 1)
+    upload.onUploadError()
+    assert.equal(upload.errorMessage, '上传失败，请重试')
 })
 
 test('editor schema blocks dangerous XSS protocols while preserving relative/media URLs and strictly enforces html|markdown', async () => {

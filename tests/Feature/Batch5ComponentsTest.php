@@ -169,6 +169,20 @@ it('renders all 15 Batch 5A components without default class attributes', functi
         ->not->toMatch('/\bclass\s*=/');
 });
 
+it('describes local image selection, empty crops and clockwise rotation in both locales', function (): void {
+    foreach ([
+        'en' => ['No image selected', 'Select image', 'Rotate right'],
+        'zh_CN' => ['暂无图片', '选择图片', '向右旋转'],
+    ] as $locale => [$empty, $select, $rotate]) {
+        app()->setLocale($locale);
+        expect(Blade::render('<x-ui::cropper />'))->toContain($empty, $select)
+            ->and(Blade::render('<x-ui::cropper :allow-upload="false" />'))
+            ->toContain($empty)->not->toContain($select)
+            ->and(Blade::render('<x-ui::media-preview.content />'))
+            ->toContain('x-on:click.stop="rotateRight()" aria-label="'.$rotate.'"');
+    }
+});
+
 it('renders Cropper and Signature as pull-based canvas tools without realtime value feedback while honoring Field validation errors', function (): void {
     $component = new class extends Component
     {

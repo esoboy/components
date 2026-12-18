@@ -57,6 +57,165 @@ test('Button sizes, orthogonal variant+status, and host utility class overrides 
     }
 })
 
+test('ButtonGroup joins small controls with one border and keeps focus and presses in place', async () => {
+    const session = await harness.open({
+        body: `
+            <div data-slot="button-group" data-orientation="horizontal" role="group" aria-label="Pages">
+                <button data-slot="button" data-variant="outline" data-size="sm">Prev</button>
+                <div data-slot="button-group-text">2 / 8</div>
+                <button data-slot="button" data-variant="outline" data-size="sm">Next</button>
+            </div>
+        `,
+    })
+
+    try {
+        const { page } = session
+        const group = page.getByRole('group', { name: 'Pages' })
+        const next = group.getByRole('button', { name: 'Next' })
+        await page.emulateMedia({ reducedMotion: 'reduce' })
+        const layout = await group.evaluate((el) => {
+            const [first, text, last] = Array.from(el.children, (child) => getComputedStyle(child))
+            const [a, b, c] = Array.from(el.children, (child) => child.getBoundingClientRect())
+            return {
+                gaps: [b.left - a.right, c.left - b.right],
+                borders: [first, text, last].map((s) => [s.borderLeftWidth, s.borderRightWidth]),
+                radii: [first, text, last].map((s) => [
+                    s.borderTopLeftRadius,
+                    s.borderTopRightRadius,
+                ]),
+                sizes: [first.fontSize, text.fontSize, last.fontSize],
+            }
+        })
+        assert.deepEqual(layout.gaps, [0, 0])
+        assert.deepEqual(layout.borders, [
+            ['1px', '1px'],
+            ['0px', '1px'],
+            ['0px', '1px'],
+        ])
+        assert.deepEqual(layout.radii, [
+            ['8px', '0px'],
+            ['0px', '0px'],
+            ['0px', '8px'],
+        ])
+        assert.deepEqual(layout.sizes, ['12px', '12px', '12px'])
+
+        await page.keyboard.press('Tab')
+        await page.keyboard.press('Tab')
+        assert.ok(
+            await next.evaluate(
+                (el) => el.matches(':focus-visible') && getComputedStyle(el).zIndex === '1',
+            ),
+        )
+        await next.hover()
+        await page.mouse.down()
+        assert.equal(await next.evaluate((el) => getComputedStyle(el).transform), 'none')
+        await page.mouse.up()
+        assert.deepEqual(session.errors, [])
+    } finally {
+        await session.close()
+    }
+})
+
+test('ButtonGroup separates nested controls, mirrors RTL joins and stretches a single divider on either axis', async () => {
+    const session = await harness.open({
+        htmlClass: 'dark',
+        body: `
+            <div id="toolbar" data-slot="button-group" data-orientation="horizontal">
+                <button data-slot="button" data-size="icon" data-variant="outline">+</button>
+                <div id="split" data-slot="button-group" data-orientation="horizontal" dir="rtl">
+                    <button data-slot="button" data-size="md" data-variant="outline">Copy</button>
+                    <div data-slot="separator" data-group-separator data-orientation="vertical"></div>
+                    <button data-slot="button" data-size="md" data-variant="outline">Paste</button>
+                </div>
+            </div>
+            <div id="zoom" data-slot="button-group" data-orientation="vertical">
+                <button data-slot="button" data-size="icon-xs" data-variant="secondary">+</button>
+                <div data-slot="separator" data-group-separator data-orientation="vertical"></div>
+                <button data-slot="button" data-size="icon-xs" data-variant="secondary">−</button>
+            </div>
+        `,
+    })
+
+    try {
+        const metrics = await session.page.evaluate(() => {
+            const [single, split] = document.querySelector('#toolbar').children
+            const [start, divider, end] = split.children
+            const [top, line, bottom] = document.querySelector('#zoom').children
+            const rect = (el) => el.getBoundingClientRect()
+            const css = (el) => getComputedStyle(el)
+            return {
+                gap: rect(split).left - rect(single).right,
+                standalone: css(single).borderTopRightRadius,
+                horizontal: [rect(divider).width, rect(divider).height],
+                rtl: [
+                    css(start).borderLeftWidth,
+                    css(end).borderRightWidth,
+                    css(end).borderTopLeftRadius,
+                ],
+                vertical: [rect(line).width, rect(line).height],
+                inner: [css(top).borderBottomLeftRadius, css(bottom).borderTopRightRadius],
+                fill: css(bottom).backgroundClip,
+            }
+        })
+        assert.equal(metrics.gap, 8)
+        assert.equal(metrics.standalone, '8px')
+        assert.deepEqual(metrics.horizontal, [1, 32])
+        assert.deepEqual(metrics.rtl, ['0px', '0px', '8px'])
+        assert.deepEqual(metrics.vertical, [24, 1])
+        assert.deepEqual(metrics.inner, ['0px', '0px'])
+        assert.equal(metrics.fill, 'border-box')
+        const zoom = session.page.locator('#zoom')
+        const widths = await zoom.evaluate((el) => {
+            const text = document.createElement('div')
+            text.dataset.slot = 'button-group-text'
+            text.textContent = '100%'
+            el.children[1].replaceWith(text)
+            return Array.from(el.children, (child) => child.offsetWidth)
+        })
+        assert.ok(widths[1] > 24 && widths.every((width) => width === widths[1]))
+        assert.deepEqual(session.errors, [])
+    } finally {
+        await session.close()
+    }
+})
+
+test('ButtonGroup lets inputs shrink without clipping focus or overriding validation colors', async () => {
+    const session = await harness.open({
+        body: `
+            <div style="width: 190px;">
+                <div data-slot="button-group" data-orientation="horizontal">
+                    <div data-slot="button-group-text">https://</div>
+                    <div data-slot="input-group" data-size="md">
+                        <input data-slot="input-group-control" aria-label="Domain" />
+                    </div>
+                    <button data-slot="button" data-variant="outline" data-size="md">Go</button>
+                </div>
+            </div>
+        `,
+    })
+
+    try {
+        const { page } = session
+        await page.emulateMedia({ reducedMotion: 'reduce' })
+        const input = page.getByRole('textbox', { name: 'Domain' })
+        const field = page.locator('[data-slot="input-group"]')
+        const border = () => field.evaluate((el) => getComputedStyle(el).borderColor)
+        const idle = await border()
+        await page.keyboard.press('Tab')
+        assert.notEqual(await border(), idle)
+        assert.equal(await field.evaluate((el) => getComputedStyle(el).zIndex), '1')
+        await input.evaluate((el) => el.setAttribute('aria-invalid', 'true'))
+        await page.keyboard.press('Tab')
+        assert.notEqual(await border(), idle)
+        assert.ok(
+            await field.evaluate((el) => el.clientWidth > 0 && el.parentElement.scrollWidth <= 190),
+        )
+        assert.deepEqual(session.errors, [])
+    } finally {
+        await session.close()
+    }
+})
+
 test('Atomic form controls (input, checkbox, switch, input-group) support native states and invalid rings', async () => {
     const session = await harness.open({
         body: `

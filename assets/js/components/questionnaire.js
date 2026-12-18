@@ -63,7 +63,7 @@ export function uiQuestionnaire(config = {}) {
             for (const el of candidates) {
                 if (typeof el.__uiValidate === 'function') {
                     if (!el.__uiValidate({ focus: stepIndex === this.index })) {
-                        this.errorMessage = this.requiredText || ''
+                        this.errorMessage = this.requiredText
                         return false
                     }
                     continue
@@ -76,7 +76,9 @@ export function uiQuestionnaire(config = {}) {
                     !el.checkValidity()
                 ) {
                     if (stepIndex === this.index) el.focus?.()
-                    this.errorMessage = this.requiredText || el.validationMessage || ''
+                    const { valueMissing, badInput, customError } = el.validity
+                    const missing = valueMissing && !badInput && !customError
+                    this.errorMessage = (missing && this.requiredText) || el.validationMessage || ''
                     return false
                 }
             }

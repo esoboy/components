@@ -15,8 +15,8 @@
 ## 1. 领域定位与边界
 
 ### 核心职责
-- 将多个相邻的 `<x-ui::button>`、输入框、文本前缀/后缀或分隔线按水平或垂直方向无缝拼接为视觉一体化的操作组，自动合并相邻边框（`-1px` 负外边距）并消除内侧圆角。
-- 支持嵌套 `<x-ui::button-group>`：当按钮组内部直接包含子按钮组时，自动在子组之间插入 `0.5rem` 间距以形成分组工具栏。
+- 横向或纵向拼接按钮、输入框和文本块。只保留整组外侧的圆角，相邻的描边控件共用一条细边。
+- 直接嵌入子按钮组时，外层作为工具栏排列独立控件与子组，默认间距为 `0.5rem`。每个子组单独处理内部接缝。
 
 ### 明确不负责（与宿主应用的边界）
 - 不管理成员按钮的选中/按下状态或互斥逻辑：仅负责视觉与语义分组（`role="group"`），不引入任何 Alpine 状态或 Livewire 数据绑定。
@@ -39,15 +39,22 @@
 | --- | --- | --- | --- |
 | `<x-ui::button-group>` | `<div role="group">` | `data-slot="button-group"` | 按钮组根容器，承载 `data-orientation` 与子项圆角/边框合并规则 |
 | `<x-ui::button-group.text>` | `<div>` | `data-slot="button-group-text"` | 组内静态文本/图标标签块（带边框与 `--background-color-muted` 背景） |
-| `<x-ui::button-group.separator>` | `<x-ui::separator>` | `data-slot="separator"` + `data-group-separator` | 组内分割线，默认垂直方向，采用 `--border-color-strong` 并自适应组高/宽 |
+| `<x-ui::button-group.separator>` | `<x-ui::separator>` | `data-slot="separator"` + `data-group-separator` | 用一条 1px 分隔线替代两侧相邻边框，自动撑满组高或组宽 |
 
 ### 典型组合结构
 ```blade
-<x-ui::button-group aria-label="文档操作">
-    <x-ui::button-group.text>操作</x-ui::button-group.text>
-    <x-ui::button variant="outline" wire:click="save">保存</x-ui::button>
+{{-- outline 自带边框，无需额外分隔线 --}}
+<x-ui::button-group aria-label="浏览记录">
+    <x-ui::button variant="outline" size="sm" wire:click="previous">上一项</x-ui::button>
+    <x-ui::button-group.text>2 / 8</x-ui::button-group.text>
+    <x-ui::button variant="outline" size="sm" wire:click="next">下一项</x-ui::button>
+</x-ui::button-group>
+
+{{-- 填充按钮可用分隔线区分相邻操作 --}}
+<x-ui::button-group aria-label="剪贴板">
+    <x-ui::button variant="secondary">复制</x-ui::button>
     <x-ui::button-group.separator />
-    <x-ui::button variant="outline" wire:click="export">导出</x-ui::button>
+    <x-ui::button variant="secondary">粘贴</x-ui::button>
 </x-ui::button-group>
 
 {{-- 嵌套分组工具栏 --}}
@@ -98,8 +105,10 @@
 
 - **零客户端状态**：不包含 Alpine 模块，不产生对外自定义事件，不读取 **Field Context**。
 - **Livewire 4 协同**：完全静态可折叠（`@blaze(fold: true)`），内部子按钮可自由声明 `wire:click`、`wire:loading`、`wire:navigate` 等指令，互不干扰。
-- **嵌套布局联动**：通过原生 CSS `:has(> [data-slot='button-group'])` 自动识别嵌套分组并施加 `gap: 0.5rem`，同时通过 `:not([data-slot='button-group'])` 豁免嵌套子组的圆角清零与 `-1px` 负边距重叠。
-- **直接子输入框伸缩**：直接子元素 `> input` 自动获得 `flex: 1 1 0%`。
+- 从第二个控件开始，移除起始侧边框。使用显式分隔线时，前一个控件也移除相邻边框。按下拼接的按钮时保持原位。
+- 横向组内的 **输入框**（`<x-ui::input>` 和 `<x-ui::input-group>`）随剩余空间伸缩，按钮保持自身宽度。
+- 竖排组内的 **图标按钮** 保留各档尺寸的最小宽度。如果文本块更宽，按钮会随之拉宽，保持两侧对齐。
+- 直接子控件含 `xs`、`sm`、`icon-xs` 或 `icon-sm` 时，**内联文本** 随之采用小字号和行高。页码等数字使用等宽数字排版。
 
 ---
 
@@ -110,12 +119,12 @@
 
 ### ARIA 与焦点管理
 - 根节点固定输出 `role="group"`；**Host Application** 应为重要操作组补充 `aria-label` 或 `aria-labelledby` 以便屏幕阅读器播报分组用途。
-- **聚焦环层级提升**：`[data-slot='button-group'] > :focus-visible` 自动应用 `position: relative; z-index: 1;`，确保聚焦按钮的边框与 `--ring-color-focus` 不会被相邻 `-1px` 负边距兄弟节点遮挡。
+- 直接子项匹配 `:focus-within` 时提升至 `z-index: 1`，防止相邻控件遮挡按钮和输入框组合的焦点环。
 
 ### 禁用态与关键边界场景
 - 按钮组本身无整体 `disabled` 属性，禁用态由各子元素自行声明。
-- **RTL 支持**：水平拼接使用逻辑属性 `border-start-start-radius` / `border-end-end-radius` / `margin-inline-start: -1px`，天然适配 RTL 方向。
-- **垂直按钮组内的分隔线**：`<x-ui::button-group.separator>` 默认 `orientation="vertical"`，在 `orientation="vertical"` 的按钮组中使用时必须由宿主显式传入 `orientation="horizontal"`。
+- 拼接使用逻辑圆角与 `border-inline-start-width`，在 **RTL** 下随文本方向翻转。
+- 默认装饰线会自动横向铺满**竖排按钮组**。如果需要屏幕阅读器识别分隔线，请使用 `<x-ui::button-group.separator orientation="horizontal" :decorative="false" />`，让语义方向与视觉方向一致。
 
 ---
 
@@ -124,8 +133,8 @@
 - 全部规则位于 `@layer components`，使用逻辑属性与 `data-slot` / `data-orientation` / `data-group-separator` 钩子。
 - 关键 **Theme Token**：
   - 圆角：`--radius-lg`（直接子级小尺寸按钮 `xs`/`sm`/`icon-xs`/`icon-sm` 外圆角统一覆盖为 `--radius-lg`）
-  - 文本块表面：`--border-color-strong`、`--background-color-muted`、`--text-color-default`、`--text-sm`、`--spacing (size-4)`
-  - 分隔线：`--border-color-strong`
+  - 文本块使用 `--background-color-muted`、`--text-color-secondary` 和 `--text-sm` 或 `--text-xs`。
+  - 中性描边与分隔线使用 `--border-color-default`，语义状态、键盘焦点与校验边框沿用各控件的配色。
 - 暗黑模式通过上述语义 **Theme Token** 自动切换，无需组件内额外 `@variant dark` 规则。
 
 ---
@@ -135,16 +144,10 @@
 ### 已按规范对齐的核心设计（请核对）
 - [ ] **纯排版组合容器**：不承担状态管理、不下发尺寸/变体，仅通过 `data-orientation` 合并相邻子项圆角与边框。
 - [ ] **嵌套分组支持**：通过 `:has(> [data-slot='button-group'])` 原生实现嵌套子组间距，无需额外 prop。
-- [ ] **聚焦层级保护**：直接子项 `:focus-visible` 自动抬升 `z-index: 1`，避免负边距遮挡聚焦环。
-- [ ] **RTL 逻辑属性**：全部水平/垂直圆角与边距均采用 CSS 逻辑属性。
+- [ ] 焦点进入按钮或输入框组合后，相邻控件不会遮挡焦点环。
+- [ ] 水平和垂直拼接的圆角与边框均采用 CSS 逻辑属性。
 
 ### 需要重点确认的潜在疑问 / 边界行为
-1. **垂直按钮组中 `<x-ui::button-group.separator>` 需手动反转方向**：
-   - **当前实现**：`button-group/separator.blade.php` 默认 `orientation="vertical"`，且不感知父级 `button-group` 的 `orientation`。在 `<x-ui::button-group orientation="vertical">` 中直接写 `<x-ui::button-group.separator />` 会渲染出 `data-orientation="vertical"` 的分隔线（`width: 1px` 与 CSS 的 `width: auto` 叠加）。
-   - **待确认**：是否保持由宿主显式传 `orientation="horizontal"`，还是在 CSS 中直接让 `[data-slot='button-group'][data-orientation='vertical'] > [data-group-separator]` 强制按水平线尺寸渲染？
-2. **`button-group-text` 不随相邻按钮尺寸缩放**：
-   - **当前实现**：`[data-slot='button-group-text']` 固定使用 `font-size: var(--text-sm)` 与 `padding-inline: 0.625rem`，仅靠父级 `align-items: stretch` 拉伸高度，没有 `size` 刻度。与 `size="xs"` 或 `size="sm"` 按钮拼接时字号会略大于按钮文本。
-   - **待确认**：是否需要为 `button-group-text` 补充 `size` 或依赖宿主工具类覆写？
-3. **`orientation` 非法值静默回退而非抛异常**：
+1. **`orientation` 非法值静默回退而非抛异常**：
    - **当前实现**：传入 `orientation="invalid"` 会静默回退为 `'horizontal'`，与 `ComponentSize`/`ComponentVariant` 的严格抛异常策略不同。
    - **待确认**：方向类二元枚举（`horizontal` / `vertical`）是否统一允许静默回退？

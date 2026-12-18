@@ -1359,12 +1359,41 @@ test('Editor: Manages multi-language internally (inherits <html lang>, supports 
         assert.equal(afterHtmlSwitch.autoBold, 'Bold')
         assert.equal(afterHtmlSwitch.autoAria, 'Edit content')
 
-        // Editor-internal custom locale registration via EsoboyEditorElement.registerLocale()
+        const expectedLabels = {
+            zh_TW: '粗體',
+            'zh-Hant-TW': '粗體',
+            'fr-FR': 'Gras',
+            de: 'Fett',
+            it: 'Grassetto',
+            ko: '굵게',
+            ja: '太字',
+            es: 'Negrita',
+            vi: 'In đậm',
+            'ms-MY': 'Tebal',
+            hi: 'बोल्ड',
+            ar: 'غامق',
+            bn: 'গাঢ়',
+            id: 'Tebal',
+            ru: 'Полужирный',
+        }
+        const labels = await page.evaluate((locales) => {
+            const el = document.getElementById('i18n-en')
+            return Object.fromEntries(
+                locales.map((lang) => {
+                    el.setAttribute('lang', lang)
+                    const bold = el.querySelector('[data-command="bold"]')
+                    return [lang, bold.getAttribute('aria-label')]
+                }),
+            )
+        }, Object.keys(expectedLabels))
+        assert.deepEqual(labels, expectedLabels)
+
+        // A partial override must retain the rest of the built-in Japanese dictionary.
         const customLocale = await page.evaluate(() => {
             const Ctor = customElements.get('esoboy-editor')
-            Ctor.registerLocale('ja', { bold: '太字', editContent: 'コンテンツを編集' })
+            Ctor.registerLocale('ja-JP', { editContent: 'コンテンツを編集' })
             const el = document.getElementById('i18n-en')
-            el.setAttribute('lang', 'ja')
+            el.setAttribute('lang', 'ja-JP')
             return {
                 bold: el.querySelector('[data-command="bold"]')?.getAttribute('aria-label'),
                 aria: el.querySelector('.editor-document')?.getAttribute('aria-label'),

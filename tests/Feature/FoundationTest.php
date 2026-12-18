@@ -13,7 +13,9 @@ use Esoboy\Ui\Support\Icons;
 use Esoboy\Ui\Support\Toast;
 use Esoboy\Ui\Support\ToastMessage;
 use Esoboy\Ui\Support\UiAttributes;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Blade;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\MessageBag;
 use Illuminate\Support\ViewErrorBag;
@@ -217,14 +219,86 @@ it('loads official Lucide icons and supports ranked search for IconSelect', func
         ->and($results[0])->toBe('check');
 });
 
-it('keeps zh_CN and en translation catalogs in parity', function (): void {
-    $zh = require dirname(__DIR__, 2).'/lang/zh_CN/ui.php';
-    $en = require dirname(__DIR__, 2).'/lang/en/ui.php';
+it('loads every bundled UI translation with matching keys and placeholders', function (): void {
+    $lang = dirname(__DIR__, 2).'/lang';
+    $en = Arr::dot(require $lang.'/en/ui.php');
+    $placeholders = static function (string $line): array {
+        preg_match_all('/:[a-z_]+/i', $line, $matches);
+        sort($matches[0]);
 
-    expect(array_keys($zh))->toBe(array_keys($en))
-        ->and(array_keys($zh['empty']))->toBe(array_keys($en['empty']))
-        ->and(__('ui::ui.close', locale: 'en'))->toBe('Close')
-        ->and(__('ui::ui.close', locale: 'zh_CN'))->toBe('关闭');
+        return $matches[0];
+    };
+
+    $locales = [
+        'en' => 'Close',
+        'zh_CN' => '关闭',
+        'zh_TW' => '關閉',
+        'fr' => 'Fermer',
+        'de' => 'Schließen',
+        'it' => 'Chiudi',
+        'ko' => '닫기',
+        'ja' => '閉じる',
+        'es' => 'Cerrar',
+        'vi' => 'Đóng',
+        'ms' => 'Tutup',
+        'hi' => 'बंद करें',
+        'ar' => 'إغلاق',
+        'bn' => 'বন্ধ করুন',
+        'id' => 'Tutup',
+        'ru' => 'Закрыть',
+    ];
+
+    foreach ($locales as $locale => $close) {
+        app()->setLocale($locale);
+        $catalog = Arr::dot(require $lang.'/'.$locale.'/ui.php');
+        expect(array_keys($catalog))->toBe(array_keys($en), $locale)
+            ->and(__('ui::ui.close'))->toBe($close)
+            ->and(Blade::render('<x-ui::spinner />'))->toContain('aria-label="'.$catalog['loading'].'"');
+
+        foreach ($catalog as $key => $line) {
+            if ($key !== 'table_per_page_unit') {
+                expect(trim($line))->not->toBe('', "$locale.$key");
+            }
+
+            // Each plural form needs its own count, but the number of forms varies by locale.
+            $expected = $key === 'table_total' ? [':count'] : $placeholders($en[$key]);
+            foreach (explode('|', $line) as $form) {
+                expect($placeholders($form))->toBe($expected, "$locale.$key");
+            }
+        }
+    }
+});
+
+it('renders localized record counts and ranges when the host changes locale', function (): void {
+    $total = '<x-ui::data-table.count :total="$count" />';
+    app()->setLocale('ru');
+    foreach ([0 => '0 записей', 1 => '1 запись', 2 => '2 записи', 11 => '11 записей', 21 => '21 запись'] as $count => $text) {
+        expect(Blade::render($total, ['count' => $count]))->toContain($text);
+    }
+
+    app()->setLocale('ar');
+    expect(Blade::render($total, ['count' => 3]))->toContain('عدد السجلات: 3');
+
+    app()->setLocale('ja');
+    expect(Blade::render('<x-ui::data-table.count :from="11" :to="20" :total="50" />'))
+        ->toContain('全 50 件中 11～20 件を表示');
+});
+
+it('keeps the translation catalog in sync with Blade and PHP references', function (): void {
+    $root = dirname(__DIR__, 2);
+    $catalog = Arr::dot(require $root.'/lang/en/ui.php');
+    // Calendar lists are fetched as a whole, never by numeric index.
+    $keys = preg_replace('/\.\d+$/', '', array_keys($catalog));
+    $references = [];
+    foreach (['resources/views', 'src'] as $directory) {
+        foreach (File::allFiles($root.'/'.$directory) as $file) {
+            preg_match_all('/ui::ui\.([a-z0-9_.]+)/i', $file->getContents(), $matches);
+            array_push($references, ...$matches[1]);
+        }
+    }
+
+    expect(array_diff($keys, $references))->toBeEmpty()
+        ->and(array_diff($references, $keys))->toBeEmpty();
 });
 
 it('leaves unnamed FieldContext IDs null and strips dangling aria-describedby tokens', function (): void {

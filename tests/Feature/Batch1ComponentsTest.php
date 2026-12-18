@@ -346,7 +346,7 @@ it('supports Laravel LengthAwarePaginator, SimplePaginator, CursorPaginator, nav
     $html = Blade::render('<x-ui::pagination :paginator="$p" :on-each-side="1" navigate />', ['p' => $lengthAware]);
     expect($html)
         ->toContain('data-has-summary')
-        ->toContain('Showing 11 to 20 of 120 results')
+        ->toContain('Showing 11–20 of 120')
         ->toContain('data-slot="pagination-ellipsis"')
         ->toContain('wire:navigate')
         ->not->toContain('class=');

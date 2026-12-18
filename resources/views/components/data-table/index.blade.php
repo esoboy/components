@@ -17,7 +17,6 @@
         'selected' => is_array($selected) ? array_values($selected) : [],
         'persist' => is_string($persist) && trim($persist) !== '' ? trim($persist) : null,
         'minVisibleColumns' => max(0, (int) $minVisibleColumns),
-        'selectedTemplate' => __('ui::ui.selected_count', ['count' => ':count']),
     ]);
 
     $meta = \Esoboy\Ui\Support\UiAttributes::slot(

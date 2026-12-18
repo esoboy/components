@@ -11,29 +11,6 @@ const INTERACTIVE_ROW_SELECTOR =
     'a, button, input, select, textarea, label, [role="button"], [role="menuitem"], [role="option"], [data-column-select]'
 const STORAGE_PREFIX = 'esoboy-ui:data-table:columns:'
 
-function resolvePluralTemplate(template, count) {
-    if (!template.includes('|')) {
-        return template.replace(':count', String(count))
-    }
-    const parts = template.split('|')
-    for (const part of parts) {
-        const exact = /^\{(\d+)\}\s*(.*)$/.exec(part.trim())
-        if (exact && Number(exact[1]) === count) {
-            return exact[2].replace(':count', String(count))
-        }
-        const range = /^\[(\d+|\*),(\d+|\*)\]\s*(.*)$/.exec(part.trim())
-        if (range) {
-            const min = range[1] === '*' ? -Infinity : Number(range[1])
-            const max = range[2] === '*' ? Infinity : Number(range[2])
-            if (count >= min && count <= max) {
-                return range[3].replace(':count', String(count))
-            }
-        }
-    }
-    const fallback = count === 1 ? parts[0] : (parts[parts.length - 1] ?? parts[0])
-    return fallback.replace(/^\{[^}]+\}\s*|^\[[^\]]+\]\s*/, '').replace(':count', String(count))
-}
-
 function readStoredLayout(storageKey) {
     if (!storageKey || typeof window === 'undefined' || !window.localStorage) {
         return null
@@ -128,7 +105,6 @@ export function uiDataTable(config = {}) {
         dragOverSide: null,
         scrolledStart: false,
         scrolledEnd: false,
-        selectedTemplate: String(config.selectedTemplate ?? ':count'),
 
         _bindBodyObserver() {
             const scope = rootEl || this.$root || this.$el
@@ -189,11 +165,6 @@ export function uiDataTable(config = {}) {
 
         get hideableColumns() {
             return this.orderedColumns.filter((col) => col.hideable)
-        },
-
-        get selectedCountText() {
-            const count = Array.isArray(this.selected) ? this.selected.length : 0
-            return resolvePluralTemplate(this.selectedTemplate, count)
         },
 
         get allPageSelected() {

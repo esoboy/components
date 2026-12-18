@@ -224,8 +224,8 @@ test('Tree cascades checkboxes, Cascader selects multi-column paths, and Transfe
 test('DataTable supports dedicated selection column, Shift+Click range selection, floating selection-bar, Escape clear, client-side column toggle persistence, and collapsible filters', async () => {
     const session = await harness.open({
         body: `
-            <div x-data="uiDataTable({ persist: 'test-users-cols', minVisibleColumns: 1, selectedTemplate: ':count selected' })" x-on:keydown.escape.window="onWindowEscape($event)" data-slot="data-table">
-                <div id="dt-filters" x-data="uiDisclosure({ open: false })" x-bind:data-open="open ? '' : null" x-bind:data-closed="!open ? '' : null" data-slot="data-table-filters" data-variant="surface">
+            <div x-data="uiDataTable({ persist: 'test-users-cols', minVisibleColumns: 1 })" x-on:keydown.escape.window="onWindowEscape($event)" data-slot="data-table">
+                <div id="dt-filters" x-data="uiDisclosure({ open: false })" x-bind:data-open="open ? '' : null" x-bind:data-closed="!open ? '' : null" data-slot="data-table-filters">
                     <div data-slot="data-table-filters-primary">
                         <div data-slot="data-table-filters-fields">
                             <input id="dt-filter-input" type="text" placeholder="Search" />
@@ -236,7 +236,9 @@ test('DataTable supports dedicated selection column, Shift+Click range selection
                         </div>
                     </div>
                     <div id="dt-filters-collapsed" data-slot="data-table-filters-collapsed" x-show="open" x-cloak>
-                        <div data-slot="data-table-filters-grid"><input id="dt-extra-filter" type="text" /></div>
+                        <div data-slot="data-table-filters-panel">
+                            <div data-slot="data-table-filters-grid"><input id="dt-extra-filter" type="text" /></div>
+                        </div>
                     </div>
                 </div>
 
@@ -293,7 +295,7 @@ test('DataTable supports dedicated selection column, Shift+Click range selection
                                 <span id="dt-sel-count" data-slot="data-table-selection-badge" x-text="selected.length"></span>
                                 <span>selected</span>
                             </div>
-                            <button id="dt-select-all-btn" type="button" data-slot="data-table-selection-btn" data-selection-all x-on:click="selectPageSelection()" x-bind:disabled="allPageSelected || pageRowKeys.length === 0">Select all</button>
+                            <button id="dt-select-all-btn" type="button" data-slot="data-table-selection-btn" data-selection-all x-on:click="selectPageSelection()" x-bind:disabled="allPageSelected || pageRowKeys.length === 0">Select all on this page</button>
                             <button id="dt-clear" type="button" data-slot="data-table-selection-btn" data-selection-clear x-on:click="clearSelection()">Clear selection</button>
                         </div>
                     </div>
@@ -313,6 +315,24 @@ test('DataTable supports dedicated selection column, Shift+Click range selection
         await page.locator('#dt-filters-collapsed').waitFor({ state: 'visible' })
         assert.equal(await page.locator('#dt-filters').getAttribute('data-open'), '')
         assert.equal(await page.locator('#dt-filter-toggle').getAttribute('aria-expanded'), 'true')
+        const filterStyles = await page.locator('#dt-filters').evaluate((filters) => {
+            const root = getComputedStyle(filters)
+            const panel = getComputedStyle(
+                filters.querySelector('[data-slot="data-table-filters-panel"]'),
+            )
+            return {
+                border: root.borderWidth,
+                padding: root.padding,
+                background: root.backgroundColor,
+                divider: panel.borderBlockStartWidth,
+            }
+        })
+        assert.deepEqual(filterStyles, {
+            border: '0px',
+            padding: '0px',
+            background: 'rgba(0, 0, 0, 0)',
+            divider: '0px',
+        })
 
         // 2. Column discovery + client-side toggle + minVisibleColumns guard + drag/reorder + reset
         assert.equal(

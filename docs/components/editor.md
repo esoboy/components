@@ -97,6 +97,12 @@
   - 根节点接收 `wire:model*`、`class`、`data-slot="editor"`、`data-disabled`、`data-invalid`、`data-required`、`data-readonly` 及 14 个配置镜像 `data-*` 属性；自动剥离 `COMPOSITE_ROOT_EXCEPT` 以及 `lang`、`readonly`、`aria-label`、`aria-labelledby`、`aria-errormessage`。
   - 内部 `<esoboy-editor>` 接收 `id`、`lang`、`disabled`、`readonly`、全部配置属性与 `aria-*` 属性。
 
+### 界面语言
+
+编辑器内置[组件库支持的 16 种语言](../../README.md#localization)，词典随 `editor.js` 加载。编辑器优先读取自身的 `lang`，其次读取最近祖先的 `lang`，未指定时使用浏览器语言，找不到匹配的词典时回退到英文。宿主应用可在页面根元素设置 `lang="{{ str_replace('_', '-', app()->getLocale()) }}"` 同步 Laravel 语言，也可以为单个实例指定 `lang="zh-TW"`。阿拉伯语页面由宿主设置 `dir="rtl"`。
+
+如需自定义文案，可在自定义元素注册后、实例切换到目标语言前调用 `customElements.get('esoboy-editor').registerLocale('ja', { editContent: 'コンテンツを編集' })`。仅覆盖指定的键，其他文案沿用内置词典。
+
 ---
 
 ## 4. 数据流、状态机与核心交互

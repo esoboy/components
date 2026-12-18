@@ -105,7 +105,7 @@ Alpine.plugin(ui)
 
 - **纯 Livewire 4 表单模型与统一 `change` 事件**：`<x-ui::field>` 与全部表单控件（含 `radio-group`、`toggle`、`toggle-group`、`file-upload`、`editor` 与全部复合控件）专为 Livewire 4 表单设计，统一通过 `wire:model` / `wire:model.live` / `wire:model.live.blur`（复合控件内部经 Alpine `x-modelable` 与复合失焦聚合）双向绑定，值变更时统一向外派发 `change` 事件（使用 `x-on:change` 监听，内部子输入框已隔离不冒泡泄露）；表单提交、校验与重置完全交由 Livewire `$this->validate()`、`$errors` 与 `$this->reset()` 驱动，不渲染原生 HTTP 提交隐藏域 `<input type="hidden">`，也不使用 `old()` 回显或拦截原生表单 `submit`/`reset`。
 - **Field 作用域上下文（`FieldContext` 栈）**：`<x-ui::field name="..." required disabled>` 通过作用域栈自动向内部 `field.label`、`field.description`、`field.error` 及所有表单控件透传 `id`、`name`、`errorKey`、`errorBag`、`invalid`、`disabled`、`required` 与 `aria-describedby`（不会因外层非 Field 组件属性发生泄露），按 `error-key` → `name` → `wire:model` → `fieldName` 自动检测 Laravel `$errors` 输出 `data-invalid` 与 `aria-invalid="true"`。未指定 `id`/`name`/`errorKey` 的匿名 Field 不会生成重复 DOM ID，未渲染的描述/错误槽自动从 `aria-describedby` 中剥离。
-- **问卷步进必填校验**：`<x-ui::questionnaire>` 分步向导在切换下一步前通过轻量 `bindStepValidation()` 检查当前步骤的必填控件并聚焦缺失项。
+- `<x-ui::questionnaire>` 在前进时检查当前步骤的复合控件和原生控件，并聚焦首个无效控件。缺少必填值时显示本地化提示，其他原生约束错误保留 `validationMessage`。
 - **统一 `<div>` Trigger 与关闭包装布局**：所有组件 trigger 与弹层关闭/动作包装器（`dialog.close`、`drawer.close`、`sheet.close`、`popover.close`、`alert-dialog.action/cancel`、`toast.close`）统一使用 `<div>` 容器，实际内部交互元素与数量由宿主决定；纯容器型 trigger/关闭包装器默认不附加样式，且不向包装器内部的子组件穿透样式；选择器/日期时间类控件支持可选 `<x-slot:trigger>`，清除按钮为独立可键盘聚焦 `<button type="button" data-slot="select-clear">`。
 
 ## 组合式插槽 vs 结构化数据组件
@@ -116,9 +116,9 @@ Alpine.plugin(ui)
     - **显式搭配分页**：`WithDataTable` 不内置分页 Trait，分页场景必须显式 `use Livewire\WithPagination;`（如不希望 `?page=` 进入 URL，可额外 `use Livewire\WithoutUrlPagination;`；单页多表可覆写 `pageName(): string`）。
     - **默认拒绝排序（Fail-Closed）**：`sortableColumns()` 默认返回 `[]`（禁止任意列排序）；凡启用排序必须覆写 `sortableColumns()` 白名单，并通过 `$this->resolveSort(default: ..., defaultDirection: ...)` 安全拼接查询排序。
     - **按需 URL 还原**：组件库默认保持 URL 无关；需要 URL 还原排序与每页条数时，覆写 `syncUrlState(): bool { return true; }`（或覆写 `queryStringWithDataTable()` 自定义别名），**无需**重声明 Trait 属性，宿主自定义筛选属性直接标注 `#[Url]` 即可。
-  - 使用 `<x-ui::data-table.filters>` 承载单行融合头与可折叠高级筛选（`primary`、`collapsed` 与右侧 `<x-slot:toolbar>` 插槽，支持 `collapsible`、`default-collapsed`、`clearable`、`active-count`、`collapsed-active-count`、`variant="default|surface"`）；无筛选表格可单独使用 `<x-ui::data-table.toolbar>` + 纯客户端 `<x-ui::data-table.column-toggle>` 管理操作与列显隐（表头标记 `name="..." hideable`，支持 `persist` 本地持久化）。
-  - 使用独立选择列 `<x-ui::data-table.column-select>`（点击表头全选本页）与 `<x-ui::data-table.cell-select :value="..." />`（支持 Shift 连选），搭配表格下方 sticky 悬浮胶囊操作栏 `<x-ui::data-table.selection-bar variant="default|inverted">`（内置当前选择项、全选所有与清除选择三项，其余批量操作由默认插槽提供，无插槽时不显示分隔线）。
-  - 使用 `<x-ui::data-table.footer :paginator="$rows" livewire>` 组合 `<x-ui::data-table.count />`、`<x-ui::data-table.page-rows wire:model.live="perPage" />` 与 `<x-ui::data-table.pagination />`。
+  - 使用 `<x-ui::data-table.filters>` 承载单行融合头与可折叠高级筛选（`primary`、`collapsed` 与右侧 `<x-slot:toolbar>` 插槽，支持 `collapsible`、`default-collapsed`、`clearable`、`active-count`、`collapsed-active-count`）。无筛选表格可单独使用 `<x-ui::data-table.toolbar>` + 纯客户端 `<x-ui::data-table.column-toggle>` 管理操作与列显隐（表头标记 `name="..." hideable`，支持 `persist` 本地持久化）。
+  - 使用独立选择列 `<x-ui::data-table.column-select>`（点击表头全选本页）与 `<x-ui::data-table.cell-select :value="..." />`（支持 Shift 连选），搭配表格下方的 `<x-ui::data-table.selection-bar variant="default|inverted">`。批量栏内置已选数量、全选本页与清除选择。传入 `select-all-action` 后，“全部选择”按钮调用宿主的跨页操作。其余批量操作由默认插槽提供，无插槽时不显示分隔线。
+  - 使用 `<x-ui::data-table.footer :paginator="$rows" livewire>` 组合 `<x-ui::data-table.count />`、`<x-ui::data-table.page-rows wire:model.live="perPage" />` 与 `<x-ui::data-table.pagination />`。简单分页与游标分页的总数未知时，`.count` 默认隐藏。可显式传入 `total` 或使用插槽自定义摘要。
 - **结构化数据组件（仅 5 类）**：
   - **`tree`、`tree-select`、`cascader`、`transfer`**：统一使用 `:options` 传入数组数据，并用统一的 `option-value`、`option-label`、`option-children`、`option-disabled` 映射字段名（`cascader` 逐列选项由 Blade 渲染、扁平搜索结果由 Alpine 派生）。
   - **`media-preview`**：接受结构化 `:items`（数组元素支持 URL 字符串或 `['src' => ..., 'alt' => ..., 'type' => 'image|video|audio|MIME']`）或单文件 `src`，由 Blade 服务端按显式类型或文件扩展名直接渲染 `<img>` / `<video>` / `<audio>`，不向 Alpine 传递 PHP 数据数组；在默认插槽放置触发元素调用 `x-on:click="openAt(0)"` 打开全屏原生 `<dialog>` 预览。
@@ -130,14 +130,14 @@ Alpine.plugin(ui)
 `<x-ui::file-upload>` 组合了 `icon`、`button`、`progress`、`attachment` 槽位，面向 Livewire 4 `WithFileUploads`：
 
 - 直接绑定 `wire:model="avatar"` 或 `multiple wire:model="attachments"`，自动监听 `livewire-upload-start` / `progress` / `finish` / `error` 并渲染上传进度条（`progress` + `progress-track` + `progress-indicator`）。
-- 支持拖拽/多选追加、图片预览、`accept` / `max-size`（如 `"5MB"`）/ `max-files` 前端过滤，以及 `<x-ui::field>` 错误态联动。
+- 支持拖拽/多选追加、图片预览、`accept` / `max-size`（如 `"5MB"`）/ `max-files` 前端过滤，以及 `<x-ui::field>` 错误态联动。默认仅在配置了有效文件限制时显示辅助提示。`hint` 可覆写提示，`hint=""` 可隐藏提示。
 
 ### Pagination（Laravel 原生分页）
 
 `<x-ui::pagination :paginator="$posts" />` 直接接收 Eloquent / Query Builder 的 `paginate()`（`LengthAwarePaginator`）、`simplePaginate()`（`Paginator`）与 `cursorPaginate()`（`CursorPaginator`）返回值：
 
 - 页数不超过 1 页时（`! $paginator->hasPages()`）自动不渲染。
-- 默认使用 Laravel `UrlWindow` 与结果汇总文案（可通过 `:summary="false"` 关闭，`:on-each-side="2"` 调整页码窗口，`jumpable` 开启跳页）。
+- `LengthAwarePaginator` 默认使用 Laravel `UrlWindow` 与结果汇总文案（可通过 `:summary="false"` 关闭，`:on-each-side="2"` 调整页码窗口，`jumpable` 开启跳页）。简单分页与游标分页只显示上一页和下一页。
 - Livewire `WithPagination` 组件传 `livewire`（`CursorPaginator` 自动调用 `setPage($cursor, $cursorName)`）；SPA 导航传 `navigate` 或 `wire:navigate`。
 
 ### Toast（Livewire 4 与 Session Flash 双通道通知）
@@ -161,4 +161,5 @@ Alpine.plugin(ui)
 ### 图标与多语言
 
 - 图标名称以包内分片 Lucide 清单为准（`vendor/esoboy/ui/resources/icons/names.php`，按 `core.php` + `chunks/*.php` 按需加载），如 `<x-ui::icon name="circle-check" size="sm" />`。
-- 组件库内置标准 `zh_CN` 与 `en` 两套翻译（`lang/zh_CN/ui.php`、`lang/en/ui.php`，可执行 `php artisan vendor:publish --tag=ui-lang` 发布覆写）；宿主负责语言切换与回退。
+- 组件库内置 `en`、`zh_CN`、`zh_TW`、`fr`、`de`、`it`、`ko`、`ja`、`es`、`vi`、`ms`、`hi`、`ar`、`bn`、`id`、`ru` 共 16 种语言。宿主应用负责 Laravel 语言切换与回退。需要自定义时可执行 `php artisan vendor:publish --tag=ui-lang`，在 `lang/vendor/ui/<locale>/ui.php` 覆写文案。
+- `<x-ui::editor>` 内置相同语种的独立词典，读取自身或最近祖先的 `lang`。宿主布局可用 `<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">` 同步页面语言，阿拉伯语页面设置 `dir="rtl"`。

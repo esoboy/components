@@ -134,7 +134,7 @@
 
 ### ARIA 与焦点契约
 - `<dialog>` 声明 `aria-modal="true"`、`aria-label="{{ __('ui::ui.preview') }}"` 与 `x-trap="open"`（将 Tab 焦点限制在灯箱内部）。
-- 工具栏所有图标按钮均配备本地化 `aria-label`。
+- 工具栏所有图标按钮均配备本地化 `aria-label`。顺时针旋转按钮与裁剪器共用 `ui::ui.rotate_right`（向右旋转）。
 - 视频与音频默认 `preload="none"` + `controls`，图片默认 `loading="lazy"` + `decoding="async"`，避免画廊未打开时预加载大量高分辨率媒体。
 
 ---

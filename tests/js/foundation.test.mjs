@@ -10,6 +10,9 @@ import { bindCssAnchor } from '../../assets/js/core/overlay.js'
 import { assembleProductionPackage } from '../../scripts/release.js'
 
 const root = resolve(import.meta.dirname, '../..')
+const uiLocales = readdirSync(resolve(root, 'lang'), { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => entry.name)
 
 test('assets/css and dist/ui.css have zero class selectors, zero @apply, zero hardcoded colors outside theme.css, and keep theme vars inside @layer theme', () => {
     const raw = readFileSync(resolve(root, 'dist/ui.css'), 'utf8')
@@ -570,23 +573,11 @@ test('root package.json and independent editor/package.json respect architecture
         'dist/editor.js must not bundle unused re2js regex runtime',
     )
 
-    // Editor locales must live inside editor/src/locales/ and stay completely out of component library lang/.
-    const editorEn = JSON.parse(readFileSync(resolve(root, 'editor/src/locales/en.json'), 'utf8'))
-    const editorZh = JSON.parse(
-        readFileSync(resolve(root, 'editor/src/locales/zh-CN.json'), 'utf8'),
-    )
-    assert.deepEqual(Object.keys(editorZh), Object.keys(editorEn))
-    assert.equal(existsSync(resolve(root, 'lang/zh_CN/ui.php')), true)
-    assert.equal(existsSync(resolve(root, 'lang/en/ui.php')), true)
     assert.equal(
         existsSync(resolve(root, 'lang/cn')),
         false,
         'non-standard lang/cn directory must not exist',
     )
-    assert.equal(existsSync(resolve(root, 'lang/en/editor.json')), false)
-    assert.equal(existsSync(resolve(root, 'lang/zh_CN/editor.json')), false)
-    assert.equal(existsSync(resolve(root, 'lang/en/editor.php')), false)
-    assert.equal(existsSync(resolve(root, 'lang/zh_CN/editor.php')), false)
 
     // Verify dist/manifest.json & single-file standalone editor bundle (no ESM split waterfall)
     const manifest = JSON.parse(readFileSync(resolve(root, 'dist/manifest.json'), 'utf8'))
@@ -709,6 +700,24 @@ test('all component Blade templates have zero default class attributes, zero .ui
     }
 })
 
+test('editor dictionaries cover the UI locales and preserve all message placeholders', () => {
+    const load = (tag) =>
+        JSON.parse(readFileSync(resolve(root, 'editor/src/locales', `${tag}.json`), 'utf8'))
+    const english = load('en')
+    const placeholders = (text) => (text.match(/:\w+/g) ?? []).sort()
+
+    for (const locale of uiLocales) {
+        const messages = load(locale.replace('_', '-'))
+        assert.deepEqual(Object.keys(messages), Object.keys(english), locale)
+        for (const [key, text] of Object.entries(messages)) {
+            assert.ok(text.trim(), `${locale}.${key}`)
+            assert.deepEqual(placeholders(text), placeholders(english[key]), `${locale}.${key}`)
+        }
+        assert.equal(existsSync(resolve(root, 'lang', locale, 'editor.json')), false)
+        assert.equal(existsSync(resolve(root, 'lang', locale, 'editor.php')), false)
+    }
+})
+
 test('production package assembler bundles only Laravel runtime assets and excludes dev files', () => {
     const tempBase = mkdtempSync(join(tmpdir(), 'esoboy-ui-pkg-'))
     const outDir = join(tempBase, 'package')
@@ -748,8 +757,10 @@ test('production package assembler bundles only Laravel runtime assets and exclu
         assert.equal(prodManifest.require['endroid/qr-code'], undefined)
         assert.equal(typeof prodManifest.suggest?.['endroid/qr-code'], 'string')
         assert.equal(existsSync(join(outDir, 'assets')), false)
-        assert.equal(existsSync(join(outDir, 'lang/zh_CN/ui.php')), true)
-        assert.equal(existsSync(join(outDir, 'lang/en/ui.php')), true)
+        assert.ok(uiLocales.includes('en') && uiLocales.includes('zh_CN'))
+        for (const locale of uiLocales) {
+            assert.equal(existsSync(join(outDir, 'lang', locale, 'ui.php')), true, locale)
+        }
         assert.equal(existsSync(join(outDir, 'lang/cn')), false)
         assert.equal(existsSync(join(outDir, 'resources/icons/names.php')), true)
         assert.equal(existsSync(join(outDir, 'resources/icons/core.php')), true)

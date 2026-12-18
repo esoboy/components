@@ -51,16 +51,13 @@ final readonly class PaginatorSummary
             );
         }
 
-        if ($paginator instanceof Paginator || $paginator instanceof CursorPaginator) {
-            $items = $paginator->items();
-            $count = count($items);
-
+        if ($total === null && ($paginator instanceof Paginator || $paginator instanceof CursorPaginator)) {
             return new self(
                 from: null,
                 to: null,
                 total: null,
-                count: $count,
-                text: trans_choice('ui::ui.table_total', $count, ['count' => $count]),
+                count: count($paginator->items()),
+                text: null,
             );
         }
 

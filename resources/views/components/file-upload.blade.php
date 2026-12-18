@@ -37,7 +37,7 @@
         $resolvedMaxSize !== null ? '≤ '.\Esoboy\Ui\Support\FileSize::format($resolvedMaxSize) : null,
         $isMultiple && $resolvedMaxFiles !== null ? '≤ '.$resolvedMaxFiles : null,
     ]);
-    $resolvedHint = $hint ?? ($autoHintParts !== [] ? implode(' · ', $autoHintParts) : __('ui::ui.upload_hint'));
+    $resolvedHint = $hint ?? implode(' · ', $autoHintParts);
 
     $config = \Illuminate\Support\Js::from([
         'multiple' => $isMultiple,
@@ -48,9 +48,9 @@
         'disabled' => $split->disabled,
         'required' => $split->required,
         'messages' => [
-            'type' => __('ui::ui.upload_error_type', ['name' => ':name']),
-            'size' => __('ui::ui.upload_error_size', ['max' => ':max', 'name' => ':name']),
-            'maxFiles' => __('ui::ui.upload_error_max_files', ['max' => ':max']),
+            'type' => __('ui::ui.upload_error_type'),
+            'size' => __('ui::ui.upload_error_size'),
+            'maxFiles' => __('ui::ui.upload_error_max_files'),
             'failed' => __('ui::ui.upload_error_failed'),
             'required' => __('ui::ui.required_value'),
         ],

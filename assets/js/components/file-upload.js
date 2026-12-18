@@ -216,18 +216,15 @@ export function uiFileUpload(config = {}) {
             for (const file of incoming) {
                 if (!matchesAccept(file, accept)) {
                     rejected.push(
-                        String(this.messages.type ?? 'Unsupported file: :name').replace(
-                            ':name',
-                            file.name,
-                        ),
+                        String(this.messages.type ?? '').replaceAll(':name', () => file.name),
                     )
                     continue
                 }
                 if (maxSize && file.size > maxSize) {
                     rejected.push(
-                        String(this.messages.size ?? 'File too large (:max): :name')
-                            .replace(':max', formatBytes(maxSize))
-                            .replace(':name', file.name),
+                        String(this.messages.size ?? '')
+                            .replaceAll(':max', formatBytes(maxSize))
+                            .replaceAll(':name', () => file.name),
                     )
                     continue
                 }
@@ -249,10 +246,7 @@ export function uiFileUpload(config = {}) {
             for (const file of candidateFiles) {
                 if (this.multiple && maxFiles && nextEntries.length >= maxFiles) {
                     rejected.push(
-                        String(this.messages.maxFiles ?? 'Max :max files').replace(
-                            ':max',
-                            String(maxFiles),
-                        ),
+                        String(this.messages.maxFiles ?? '').replaceAll(':max', String(maxFiles)),
                     )
                     break
                 }
@@ -349,7 +343,7 @@ export function uiFileUpload(config = {}) {
 
         onUploadError() {
             this.uploading = false
-            this.errorMessage = String(this.messages.failed ?? 'Upload failed')
+            this.errorMessage = String(this.messages.failed ?? '')
         },
 
         onUploadCancel() {

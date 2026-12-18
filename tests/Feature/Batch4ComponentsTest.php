@@ -7,6 +7,7 @@ use Esoboy\Ui\Support\DataMapper;
 use Illuminate\Pagination\Cursor;
 use Illuminate\Pagination\CursorPaginator;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\Blade;
 use Livewire\Attributes\Computed;
 use Livewire\Component;
@@ -328,6 +329,7 @@ it('renders redesigned Livewire-first DataTable with collapsible filters, floati
         ->toContain('data-loading')
         ->toContain('aria-busy="true"')
         ->toContain('data-slot="data-table-filters"')
+        ->not->toMatch('/<div[^>]*data-slot="data-table-filters"[^>]*data-variant=/')
         ->toContain('data-slot="data-table-filters-toolbar"')
         ->toContain('x-collapse')
         ->toContain('data-filter-clear')
@@ -346,12 +348,14 @@ it('renders redesigned Livewire-first DataTable with collapsible filters, floati
         ->toContain('data-slot="data-table-selection-anchor"')
         ->toContain('data-slot="data-table-selection-bar"')
         ->toContain('data-selection-all')
+        ->toContain('wire:click="selectAll"')
+        ->toContain('>Select all</button>')
         ->toContain('data-selection-clear')
         ->toContain('data-slot="data-table-selection-divider"')
         ->toContain('Delete Selected')
         ->toContain('data-slot="data-table-footer"')
         ->toContain('data-slot="data-table-count"')
-        ->toContain('Showing 1 to 2 of 40 results')
+        ->toContain('Showing 1–2 of 40')
         ->toContain('data-slot="data-table-page-rows"')
         ->toContain('Rows per page')
         ->toContain('data-slot="data-table-pagination"')
@@ -370,7 +374,7 @@ it('renders redesigned Livewire-first DataTable with collapsible filters, floati
 
     $variantsHtml = Blade::render(<<<'BLADE'
         <x-ui::data-table>
-            <x-ui::data-table.filters variant="surface" :collapsible="false" :clearable="true" :active-count="1">
+            <x-ui::data-table.filters :collapsible="false" :clearable="true" :active-count="1">
                 <x-slot:primary><x-ui::input size="sm" /></x-slot:primary>
                 <x-slot:collapsed><x-ui::input size="sm" /></x-slot:collapsed>
             </x-ui::data-table.filters>
@@ -390,7 +394,6 @@ it('renders redesigned Livewire-first DataTable with collapsible filters, floati
 
     expect($variantsHtml)
         ->not->toContain('data-filter-toggle')
-        ->toContain('data-variant="surface"')
         ->toContain('data-slot="data-table-filters-collapsed" data-open')
         ->toContain('data-slot="skeleton"')
         ->toContain('data-table-skeleton="box"')
@@ -398,11 +401,61 @@ it('renders redesigned Livewire-first DataTable with collapsible filters, floati
         ->toContain('Nothing found')
         ->toContain('data-variant="inverted"')
         ->toContain('data-selection-all')
+        ->toContain('>Select all on this page</button>')
+        ->not->toContain('data-slot="data-table-count"')
         ->toContain('data-selection-clear')
         ->not->toContain('data-slot="data-table-selection-divider"')
         ->not->toContain('data-slot="data-table-selection-actions"')
         ->toContain('setPage(')
         ->not->toMatch('/\bclass\s*=/');
+});
+
+it('places the selection badge at the translated count and distinguishes page and cross-page actions', function (): void {
+    $template = <<<'BLADE'
+        <x-ui::data-table>
+            <x-ui::data-table.column-select />
+            <x-ui::data-table.cell-select value="A-42" />
+            <x-ui::data-table.selection-bar />
+        </x-ui::data-table>
+    BLADE;
+
+    app()->setLocale('zh_CN');
+    $badge = preg_quote('<span data-slot="data-table-selection-badge" x-text="selected.length"></span>', '~');
+    $zh = Blade::render($template);
+    expect($zh)
+        ->toMatch('~<span>已选</span>\s*'.$badge.'\s*<span>项</span>~')
+        ->toContain('aria-label="选择行 A-42"')
+        ->toContain('aria-label="全选本页"')
+        ->toContain('>全选本页</button>')
+        ->not->toContain('selectedTemplate', ':count');
+    expect(Blade::render('<x-ui::data-table.selection-bar select-all-action="selectMatching" />'))
+        ->toContain('>全部选择</button>');
+
+    app()->setLocale('en');
+    expect(Blade::render($template))
+        ->toMatch('~data-slot="data-table-selection-count">\s*'.$badge.'\s*<span>selected</span>~');
+
+    app('translator')->addLines(['ui.selected_count' => 'Selected <rows> :count'], 'en', 'ui');
+    expect(Blade::render($template))
+        ->toMatch('~<span>Selected &lt;rows&gt;</span>\s*'.$badge.'\s*</div>~');
+});
+
+it('hides unknown totals without suppressing explicit totals or custom DataTable counts', function (): void {
+    $page = new Paginator(items: [1, 2, 3], perPage: 2, currentPage: 1);
+    $render = static fn (string $count): string => Blade::render(
+        '<x-ui::data-table.footer :paginator="$page">'.$count.'</x-ui::data-table.footer>',
+        ['page' => $page],
+    );
+
+    app()->setLocale('zh_CN');
+    expect($render('<x-ui::data-table.count />'))->not->toContain('data-slot="data-table-count"')
+        ->and($render('<x-ui::data-table.count :total="8" />'))->toContain('共 8 条')
+        ->and($render('<x-ui::data-table.count>本页 2 条</x-ui::data-table.count>'))->toContain('本页 2 条');
+
+    app()->setLocale('en');
+    expect(Blade::render('<x-ui::data-table.count :total="1" :from="1" :to="1" />'))
+        ->toContain('Showing 1–1 of 1')
+        ->not->toContain('results');
 });
 
 it('integrates WithDataTable trait with Livewire 4 sorting allowlist, active filter counts, resetFilters, perPage validation, and selection', function (): void {
@@ -501,6 +554,25 @@ it('integrates WithDataTable trait with Livewire 4 sorting allowlist, active fil
         ->assertSet('role', null)
         ->assertSet('selected', [])
         ->assertSeeHtml('data-test-counts="0/0"');
+});
+
+it('only shows FileUpload hints for active constraints or explicit text', function (): void {
+    $default = Blade::render('<x-ui::file-upload :max-files="1" />');
+    expect($default)
+        ->toContain('Click to upload or drag and drop')
+        ->toContain('File limit: :max')
+        ->not->toContain('data-slot="file-upload-hint"');
+    expect(Blade::render('<x-ui::file-upload multiple accept=".png" max-size="2MB" :max-files="1" />'))
+        ->toContain('data-slot="file-upload-hint">.png · ≤ 2 MB · ≤ 1</div>');
+    expect(Blade::render('<x-ui::file-upload accept=".png" hint="" />'))
+        ->not->toContain('data-slot="file-upload-hint"');
+
+    app()->setLocale('zh_CN');
+    expect(Blade::render('<x-ui::file-upload />'))
+        ->toContain('点击选择或拖拽文件到此处')
+        ->not->toContain('data-slot="file-upload-hint"');
+    expect(Blade::render('<x-ui::file-upload accept=".png" hint="请提供原图" />'))
+        ->toContain('data-slot="file-upload-hint">请提供原图</div>');
 });
 
 it('renders FileUpload for Livewire 4 WithFileUploads with progress-track and zero class attributes', function (): void {
