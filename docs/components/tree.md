@@ -102,7 +102,7 @@
 ### Livewire 4 与 Field Context 集成
 - **双向绑定**：根节点声明 `x-modelable="value"`，透传的 `wire:model*` 直接与 Alpine `value` 同步；选中变化或清空时派发 `change` 事件（`detail: { value }`）。
 - **Field Context 自动继承**：置于 `<x-ui::field>` 中时自动继承 `id`、`aria-describedby`、`disabled`、`required` 与 `$errors` 校验态；同时接入 `attachStepValidation`，在 `<x-ui::questionnaire>` 中拦截必填空值并将焦点引导至树容器。
-- **动态树数据同步（Morph 安全）**：`init()` 在 `<script type="application/json" x-ref="optionsData">` 上挂载 `MutationObserver`，当 Livewire 更新 `:options` 后自动重新解析 `this.nodes`、重算根节点与过滤/选中缓存；若 `defaultExpandAll="true"`，新增分支节点也会自动并入 `expanded`。组件销毁时断开观察器并释放校验钩子。
+- **动态节点同步**。`optionsData` 只保存标签、禁用状态和直接父子关系，节点 ID 就是索引键。Livewire 替换数据后，`uiTree` 更新根节点、半选集合和搜索结果。`defaultExpandAll` 开启时也会展开新增分支。
 
 ### 核心交互状态机
 1. **选择与级联勾选（`select(id)`）**：
@@ -112,7 +112,7 @@
    - **复选框级联模式（`checkable && cascade`）**：
      - 向下级联：递归选中或取消所有**非禁用**后代节点（`_descendants(key)`）。
      - 向上同步：沿 `node.parent` 逐级回溯（遇到禁用祖先即停止），若该父节点下所有非禁用直接子节点均已选中则选中父节点，否则取消父节点。
-     - 半选态计算（`_selectionState()`）：深度优先遍历缓存每棵子树非禁用后代的 `checked / total`，当 `0 < descChecked < descTotal` 且自身未选中时置 `indeterminate = true`。
+     - 节点或选中值变化时，遍历一次整棵树，汇总每棵子树未禁用的后代数和已选数。部分后代已选且自身未选中时显示半选。选中、半选和展开状态都按节点 ID 查询。
 2. **本地搜索过滤（`_visibleFilterSet()`）**：
    - 输入非空搜索词 `query` 时，`isExpanded(id)` 强制返回 `true` 以自动展开全部命中路径。
    - 采用大小写不敏感匹配：若节点自身匹配，则该节点及其**全部后代**与**全部祖先路径**均保持可见；若仅后代匹配，则祖先路径保持可见。搜索结果按 `query` 缓存，同时更新 `visibleNodeCount`（为 `0` 时展示空态）。
@@ -145,7 +145,7 @@
 - 展开按钮自动在 `__('ui::ui.expand')` 与 `__('ui::ui.collapse')` 之间切换 `aria-label`。
 
 ### 关键边界场景
-- **节点值为整型或字符串**：`DataMapper::flattenTree()` 与 `tree.js` 均统一转为字符串比较，兼容数字 ID 与 UUID。
+- **数字与字符串 ID**。`DataMapper::treeIndex()` 和 `tree.js` 都用字符串键比较。连续数字 ID 也会序列化为 JSON 对象。
 - **超长节点文本**：`data-slot="tree-label"` 自动单行省略（`text-overflow: ellipsis`）。
 - **整树禁用 vs 单节点禁用**：整树禁用时根节点挂 `data-disabled`（`opacity: 0.6; pointer-events: none`）且全部节点 `tabindex="-1"`；单节点禁用时仅跳过该节点选择、级联与焦点。
 
@@ -170,14 +170,11 @@
 
 ### 需要您重点确认的潜在疑问 / 边界行为
 1. **跨分支同名节点 `value` 冲突会被静默吞掉**：
-   - **当前实现**：`DataMapper::flattenTree()` 以 `(string) $node['value']` 作为全局键，使用 `$map += self::flattenTree(...)` 合并；如果两个不同分支下存在相同 `value`，后出现的节点会被静默忽略（而 `Cascader` 已使用 `flattenTreeByPath()` 解决此问题）。
+   - 组件按 `(string) $node['value']` 建索引，节点值需要全树唯一。跨分支重名时可使用按完整路径索引的 `Cascader`。
    - **待确认**：`Tree` 是否明确要求全树 `value` 全局唯一（文档注明即可），还是需要检测冲突？
-2. **首屏 `$flat` 数据在 HTML 中序列化了两次**：
-   - **当前实现**：`tree.blade.php` 既在 `x-data="uiTree({{ $config }})"` 的 `nodes` 字段中输出了 `$flat`，又在 `<script type="application/json" x-ref="optionsData">` 中输出了同一份 `$flat`。大树（数百上千节点）下会显著增加首屏 HTML 体积。
-   - **待确认**：是否可以让 `uiTree` 首屏直接从 `$refs.optionsData` 读取，移除 `config.nodes` 重复序列化？
-3. **`checkable="true"` 强制开启多选**：
+2. **`checkable="true"` 强制开启多选**：
    - **当前实现**：`$isMultiple = (bool) $multiple || (bool) $checkable`，即使显式传入 `:multiple="false" checkable` 也会进入多选数组模式。
    - **待确认**：复选框树是否设计上仅用于多选（符合常规认知），无需单选复选框模式？
-4. **RTL 模式下 `ArrowLeft` / `ArrowRight` 方向未翻转**：
+3. **RTL 模式下 `ArrowLeft` / `ArrowRight` 方向未翻转**：
    - **当前实现**：`tree.css` 已对 `[data-slot='tree-toggle']:dir(rtl)` 做了箭头图标 180° 翻转，但 `tree.js` 的 `onKeydown` 仍固定以 `ArrowRight` 展开、`ArrowLeft` 折叠。
    - **待确认**：RTL 环境下是否需要同步反转左右方向键的展开/折叠语义？

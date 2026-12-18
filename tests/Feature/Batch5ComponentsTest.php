@@ -7,6 +7,14 @@ use Illuminate\Support\Facades\Blade;
 use Livewire\Component;
 use Livewire\Livewire;
 
+it('keeps fixed QR output identical to a dynamic value and updates dynamic links', function (): void {
+    $fixed = Blade::render('<x-ui::qr-code value="https://example.test/catalog" />');
+    $dynamic = '<x-ui::qr-code :value="$url" />';
+
+    expect(Blade::render($dynamic, ['url' => 'https://example.test/catalog']))->toBe($fixed)
+        ->and(Blade::render($dynamic, ['url' => 'https://example.test/other']))->not->toBe($fixed);
+});
+
 it('encodes valid ISO QR code SVG data across ECC levels', function (): void {
     $svg = QrCode::svgData('https://esoboy.dev', 'M', 2);
 

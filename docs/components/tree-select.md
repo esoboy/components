@@ -21,7 +21,7 @@
 ### 明确不负责（与宿主应用的边界）
 - 不承担页面常驻内联树展示：需要直接平铺在页面中的树形列表请使用 `<x-ui::tree>`（共用同一套 `uiTree` 与 `tree-body`）。
 - 不支持节点拖拽排序、异步远程懒加载子节点或自定义节点操作插槽。
-- 不支持跨分支重复节点 `value`：底层使用 `DataMapper::flattenTree()` 按单节点 `value` 建索引，同一棵树内节点 `value` 必须全局唯一（若存在跨分支重名键，请改用 `<x-ui::cascader>`）。
+- `DataMapper::treeIndex()` 按节点值建索引，整棵树内的 `value` 需要唯一。跨分支重名时可使用 `<x-ui::cascader>`。
 - 不渲染传统 HTTP `<form>` 的 `<input type="hidden">`（遵循 ADR-0002）。
 
 ### 与相邻组件区分
@@ -103,7 +103,7 @@
 
 ### Livewire 4 与 Field Context 集成
 - **双向绑定**：根节点通过 `x-modelable="value"` 同步单选字符串或多选数组；变更时派发 `change`（`detail: { value }`）。内部复选框挂 `x-on:change.stop` 隔离原生冒泡。
-- **Morph 保护与动态节点同步**：弹出面板挂 `wire:ignore.self`；展开期间监听 `<script x-ref="optionsData">` 的 `MutationObserver`（及 `open`/`value` 变更时主动比对），实时同步 `this.nodes` 并清空选中态与过滤缓存。
+- 浮层通过 `wire:ignore.self` 保留面板状态。面板展开时监听 `optionsData` 变化，打开面板或更新 `value` 时也会主动比对。树和树选择器共用精简的父子关系索引，节点变化会刷新半选和搜索结果。
 - **Field Context 与问卷校验**：自动继承 `<x-ui::field>` 上下文；`attachStepValidation` 以 `!this.hasSelection` 判定为空，失败聚焦 `$refs.trigger`。
 
 ### 选择、级联与过滤算法
@@ -113,7 +113,7 @@
    - 当 `checkable && cascade` 时：
      - **向下联动**：选中或取消时同步操作所有非禁用后代节点（跳过禁用节点）。
      - **向上冒泡**：沿 `parent` 链逐级检查每个非禁用祖先的“所有未禁用直接子节点”是否全部选中；全选则勾选该祖先，否则取消勾选该祖先。
-     - **半选态（`indeterminate`）**：带缓存递归统计每个节点的未禁用后代总数与已选数，若 `0 < descChecked < descTotal && !selected.has(id)`，通过 `x-effect` 将复选框 DOM 的 `indeterminate` 置为 `true`。
+     - 节点或选中值变化时计算一次半选集合。某节点部分未禁用后代已选且自身未选中时，复选框显示半选。
 3. **树形本地搜索（`searchable="true"`）**：
    - 一次深度遍历构建可见集合（带缓存）：若某节点 `label` 命中多词 AND 搜索，则**该节点、其全部祖先链及其全部后代**均保持可见。
    - 搜索词非空时 `isExpanded(id)` 恒返回 `true`，自动展开所有分支展示命中结果；关闭面板时自动清空 `query` 并恢复原先的 `expanded` 状态。
@@ -171,7 +171,7 @@
 
 ### 需要您重点确认的潜在疑问 / 边界行为
 1. **节点 `value` 跨分支重复时会静默覆盖**：
-   - **当前实现**：`tree-select` 使用 `DataMapper::flattenTree($mapped)` 以单节点 `(string) $node['value']` 为键；若不同父节点下存在相同 `value`，先出现的节点会在索引表中保留、后出现的节点会被 PHP 数组 `+` 运算符静默忽略。
+   - **当前实现**：`tree-select` 使用 `DataMapper::treeIndex($mapped)` 以单节点 `(string) $node['value']` 为键。
    - **待确认**：明确要求节点 `value` 全局唯一（仅在文档约束即可），还是需要报错/改用路径键？
 2. **`size` Prop 不影响弹出面板内树节点的行高与字号**：
    - **当前实现**：`tree.css` 的尺寸变体选择器写的是 `[data-slot='tree'][data-size='xs|sm|lg'] [data-slot='tree-node-row']`，仅命中内联 `<x-ui::tree>`，不命中 `<x-ui::tree-select>`（其根节点为 `data-slot="tree-select"`）。因此 `tree-select` 的 `size` 仅改变触发器尺寸，面板内树节点始终为默认 `md` 行高。

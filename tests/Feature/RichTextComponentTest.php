@@ -8,6 +8,19 @@ use Illuminate\Support\HtmlString;
 use Livewire\Component;
 use Livewire\Livewire;
 
+it('reuses published Markdown with the same output and filtering as a fresh render', function (): void {
+    $source = "## Post\n\n[Read](/article)\n\n<script>alert(1)</script>\n\n[Unsafe](javascript:alert(1))";
+    $prepared = RichText::toHtml($source, 'markdown', false);
+    $live = Blade::render('<x-ui::rich-text input-type="markdown" :value="$source" />', compact('source'));
+    $published = Blade::render('<x-ui::rich-text input-type="html" :value="$html" />', [
+        'html' => new HtmlString($prepared),
+    ]);
+
+    expect($published)->toBe($live)
+        ->toContain('href="/article"')
+        ->not->toContain('<script>', 'javascript:');
+});
+
 it('strictly validates explicit html and markdown formats and rejects missing, auto, or invalid values', function (): void {
     expect(RichText::resolveInputType('html'))->toBe('html')
         ->and(RichText::resolveInputType('markdown'))->toBe('markdown')

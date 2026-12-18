@@ -103,7 +103,7 @@
 - **Field Context 与问卷校验**：自动继承 `<x-ui::field>` 上下文；`attachStepValidation` 以 `!Array.isArray(value) || value.length === 0` 判定为空。
 
 ### 双栏勾选与穿梭状态机
-1. **归属判定**：`isInTarget(val)` 判断 `val` 是否在 `this.value` 中。未在 `value` 中显示于左栏（`source`），在 `value` 中显示于右栏（`target`）。
+1. `value` 中的项归右栏，其余归左栏。每栏一次筛选得到可见项和可勾选项，列表、计数和全选共享结果。单栏搜索只刷新该栏，选项或归属变化时同步两栏。
 2. **单项勾选（`toggleCheck(pane, val, disabled)`）**：切换 `sourceChecked` 或 `targetChecked` 数组（禁用项拦截）。
 3. **全选/取消全选（`toggleAll(pane)`）**：仅针对当前栏**可见且未禁用**的项（`enabledVisibleValues(pane)`）。若当前可见可用项已全部勾选，则从对应 checked 数组中移除这些项；否则将其并入 checked 数组。
 4. **批量转移**：

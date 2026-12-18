@@ -3,6 +3,12 @@ export function normalizeList(value) {
     return []
 }
 
+// Keep the reactive Set stable so a binding on has(key) only runs when that key changes.
+export function syncKeys(current, next) {
+    for (const key of current) if (!next.has(key)) current.delete(key)
+    for (const key of next) if (!current.has(key)) current.add(key)
+}
+
 export function hasScalarValue(value) {
     return value !== null && value !== undefined && value !== ''
 }

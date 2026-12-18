@@ -45,7 +45,7 @@
         <div data-slot="calendar-grid" role="rowgroup">
             <template x-for="(week, weekIdx) in weeks" :key="weekIdx">
                 <div data-slot="calendar-week" role="row">
-                    <template x-for="cell in week" :key="cell.iso">
+                    <template x-for="(cell, dayIndex) in week" :key="dayIndex">
                         <button
                             type="button"
                             role="gridcell"

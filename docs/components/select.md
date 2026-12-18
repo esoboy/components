@@ -109,6 +109,7 @@
 
 ### Livewire 4 与 Field Context 集成
 - **双向绑定**：根节点声明 `x-modelable="value"`，宿主透传的 `wire:model` / `wire:model.live` 直接与 Alpine `value` 同步；值变更时统一向根节点派发原生 `change` 事件（`detail: { value }`），内部搜索框通过 `x-on:change.stop` 隔离冒泡。
+- 多选时，`select` 和 `combobox` 共用实例内的选中集合，选项按键判断是否选中。绑定值继续使用原数组顺序和类型。单选直接比较值。
 - **Field Context 自动继承**：置于 `<x-ui::field>` 内时，自动继承 `id`（关联 `<x-ui::field.label>`）、`aria-describedby`（关联描述与错误提示）、`disabled`、`required`，并根据 Laravel `$errors`（按 `error-key` / `wire:model` 路径 / `name` / `FieldContext` 优先级解析）自动设置 `data-invalid` 与 `aria-invalid="true"`。
 - **Morph 保护与监听清理**（遵循 ADR-0005）：
   - 浮层面板声明 `wire:ignore.self`，保护原生 `:popover-open` Top Layer 状态不被 Livewire Morph 覆盖，同时允许内部 `<x-ui::select.option>` 列表随服务端刷新动态更新。

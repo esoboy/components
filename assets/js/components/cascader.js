@@ -11,8 +11,8 @@ import {
     clearSearchQuery,
     createHighlightMethods,
     isComposingEvent,
-    matchesSearch,
     normalizeQuery,
+    searchMatcher,
 } from '../core/search.js'
 import { hasScalarValue, normalizeList } from '../core/value.js'
 
@@ -127,26 +127,26 @@ export function uiCascader(config = {}) {
             if (!this.isSearching) return []
             const cacheKey = `${nodesVersion}\u001F${this.changeOnSelect ? 1 : 0}\u001F${this.separator}\u001F${normalizeQuery(this.query)}`
             if (searchCache.key === cacheKey) return searchCache.results
+            const matches = searchMatcher(this.query)
             const out = []
             for (const node of Object.values(this.nodes)) {
                 if (!node) continue
                 const hasChildren = (node.children ?? []).length > 0
                 if (hasChildren && !this.changeOnSelect) continue
+                const label = Array.isArray(node.labels)
+                    ? node.labels.join(this.separator)
+                    : String(node.label ?? node.value)
+                if (!matches(label)) continue
                 const path = Array.isArray(node.path) ? node.path.map(String) : [String(node.value)]
                 const pathDisabled = path.some((_, idx) =>
                     Boolean(this._nodeForPath(path.slice(0, idx + 1))?.disabled),
                 )
-                const label = Array.isArray(node.labels)
-                    ? node.labels.join(this.separator)
-                    : String(node.label ?? node.value)
-                if (matchesSearch(label, this.query)) {
-                    out.push({
-                        key: path.join(PATH_SEP),
-                        path,
-                        label,
-                        disabled: Boolean(node.disabled) || pathDisabled,
-                    })
-                }
+                out.push({
+                    key: path.join(PATH_SEP),
+                    path,
+                    label,
+                    disabled: Boolean(node.disabled) || pathDisabled,
+                })
             }
             searchCache = { key: cacheKey, results: out }
             return out

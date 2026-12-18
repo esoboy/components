@@ -41,7 +41,7 @@ async function waitForHealth(url, timeoutMs = 10000) {
     throw new Error(`Timed out waiting for Livewire E2E server at ${url}`)
 }
 
-test('Real Laravel 13 + Livewire 4 E2E: wire:model.live, wire:model.live.blur, Morph disabled unlock, dynamic @assets chunk, and wire:navigate scroll-lock release', async () => {
+test('Real Laravel 13 + Livewire 4 E2E: wire:model.live, wire:model.live.blur, Morph disabled unlock, dynamic @assets chunk, and wire:navigate scroll-lock release', async (t) => {
     const tempDir = mkdtempSync(join(tmpdir(), 'esoboy-ui-lw-e2e-'))
     const cssFile = join(tempDir, 'ui.css')
     const viewsDir = join(tempDir, 'views')
@@ -179,6 +179,105 @@ test('Real Laravel 13 + Livewire 4 E2E: wire:model.live, wire:model.live.blur, M
 
         await page.locator('#lw-nav-back').click()
         await page.waitForSelector('#lw-role-out')
+
+        await page.goto(baseUrl + '/selection', { waitUntil: 'networkidle' })
+        await t.test(
+            'selection survives same-length updates, option Morph and pagination',
+            async () => {
+                const tree = page.locator('[data-slot=tree]')
+                const parent = tree.locator('div[data-node-id="0"] input')
+                const header = page.locator('th[data-column-select] input')
+                const source = page.locator('[data-pane=source]')
+                const target = page.locator('[data-pane=target]')
+                assert.equal(await parent.evaluate((el) => el.indeterminate), true)
+                assert.equal(await tree.locator('div[data-node-id="1"] input').isChecked(), true)
+                assert.equal(await header.evaluate((el) => el.indeterminate), true)
+
+                await page.locator('#replace').click()
+                await page.locator('[data-selectable-key="9"] input:checked').waitFor()
+                assert.equal(await page.locator('#picked').textContent(), '2')
+                for (const slot of ['tree', 'tree-select']) {
+                    const root = page.locator('[data-slot=' + slot + ']')
+                    assert.equal(
+                        await root.locator('div[data-node-id="1"] input').isChecked(),
+                        false,
+                    )
+                    assert.equal(
+                        await root.locator('li[data-node-id="2"]').getAttribute('aria-selected'),
+                        'true',
+                    )
+                }
+                for (const slot of ['select-option', 'combobox-option']) {
+                    const options = page.locator('[data-slot=' + slot + ']')
+                    assert.deepEqual(
+                        await options.evaluateAll((els) =>
+                            els
+                                .filter((el) => el.ariaSelected === 'true')
+                                .map((el) => el.dataset.value),
+                        ),
+                        ['2'],
+                    )
+                }
+                assert.equal(await target.locator('[data-value="2"]').isVisible(), true)
+                await source.locator('[x-ref=sourceSearch]').fill('NEW')
+                assert.equal(
+                    await source.locator('[data-slot=transfer-count]').textContent(),
+                    '0/2',
+                )
+                await source.locator('[data-slot=transfer-header] input').click()
+                assert.equal(await source.locator('[data-value="1"] input').isChecked(), true)
+                assert.equal(await source.locator('[data-value="3"] input').isChecked(), false)
+                await page.locator('[data-transfer-right]').click()
+                await page.locator('#save').click()
+                await page.waitForFunction(
+                    () => document.querySelector('#picked').textContent === '2,1',
+                )
+                await parent.click()
+                assert.equal(await tree.locator('div[data-node-id="3"] input').isChecked(), false)
+                assert.equal(await tree.locator('div[data-node-id="4"] input').isChecked(), true)
+                assert.equal(await parent.evaluate((el) => el.indeterminate), false)
+                await header.click()
+                await page.waitForFunction(
+                    () => document.querySelector('#rows').textContent === '1,9,10',
+                )
+                assert.equal(await page.locator('#picked').textContent(), '2,1,0,4')
+                assert.equal(await header.isChecked(), true)
+            },
+        )
+        await t.test(
+            'calendar reuses the grid and preserves date, bounds, range and focus',
+            async () => {
+                const days = page.locator('[role=gridcell]')
+                const before = await days.elementHandles()
+                assert.equal(before.length, 42)
+                await page.locator('[data-iso="2024-01-31"]').focus()
+                for (const [key, iso] of [
+                    ['ArrowLeft', '2024-01-31'],
+                    ['PageDown', '2024-02-29'],
+                    ['ArrowRight', '2024-03-01'],
+                    ['PageUp', '2024-02-01'],
+                    ['ArrowLeft', '2024-01-31'],
+                    ['ArrowRight', '2024-02-01'],
+                    ['PageDown', '2024-03-01'],
+                    ['ArrowRight', '2024-03-01'],
+                    ['ArrowLeft', '2024-02-29'],
+                ]) {
+                    await page.keyboard.press(key)
+                    await page.locator('[data-iso="' + iso + '"]:focus').waitFor()
+                    assert.equal(await page.locator('[role=gridcell][tabindex="0"]').count(), 1)
+                }
+                assert.equal(
+                    await page.evaluate((els) => els.every((el) => el.isConnected), before),
+                    true,
+                )
+                await page.keyboard.press('Enter')
+                await page.locator('[data-iso="2024-02-01"][data-in-range]').waitFor()
+                await page.locator('#leave').click()
+                await page.waitForSelector('#page-two-title')
+                await page.goBack()
+                await page.locator('[data-slot=tree] div[data-node-id="1"] input:checked').waitFor()
+            },
+        )
 
         assert.deepEqual(errors, [])
         await context.close()

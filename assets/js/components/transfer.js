@@ -3,10 +3,10 @@ import { attachStepValidation } from '../core/form.js'
 import {
     clearSearchQuery,
     isComposingEvent,
-    matchesSearch,
     normalizeQuery,
+    searchMatcher,
 } from '../core/search.js'
-import { hasValue, normalizeList, toggleListValue } from '../core/value.js'
+import { normalizeList, syncKeys, toggleListValue } from '../core/value.js'
 
 export function uiTransfer(config = {}) {
     const mapItems = (raw) =>
@@ -16,16 +16,34 @@ export function uiTransfer(config = {}) {
             disabled: Boolean(item.disabled),
         }))
     const initial = normalizeList(config.value)
-    const items = mapItems(config.items)
+    let items = mapItems(config.items)
+    let targets = new Set(initial)
     const disabledState = createDisabledResolver(config.disabled)
     let destroyed = false
     let optionsObserver = null
 
+    function paneItems(pane, query) {
+        const matches = searchMatcher(query)
+        const visible = new Set()
+        const enabled = new Set()
+        for (const item of items) {
+            if (targets.has(item.value) !== (pane === 'target') || !matches(item.label)) continue
+            visible.add(item.value)
+            if (!item.disabled) enabled.add(item.value)
+        }
+        return { visible, enabled }
+    }
+
     return {
         items,
-        value: [...initial],
+        value: initial,
+        targetKeys: targets,
+        sourcePane: paneItems('source', ''),
+        targetPane: paneItems('target', ''),
         sourceChecked: [],
         targetChecked: [],
+        sourceCheckedKeys: new Set(),
+        targetCheckedKeys: new Set(),
         sourceQuery: '',
         targetQuery: '',
         disabled: Boolean(config.disabled),
@@ -34,15 +52,27 @@ export function uiTransfer(config = {}) {
 
         _applyItems(parsed) {
             if (!Array.isArray(parsed)) return
-            const next = mapItems(parsed)
-            this.items = next
-            const valid = new Set(next.map((item) => item.value))
+            items = mapItems(parsed)
+            this.items = items
+            this._refreshPanes()
+            const valid = new Set(items.map((item) => item.value))
             this.sourceChecked = this.sourceChecked.filter((v) => valid.has(v))
             this.targetChecked = this.targetChecked.filter((v) => valid.has(v))
         },
 
         init() {
             disabledState.init(this.$root)
+            this.$watch('value', (value) => {
+                targets = new Set(normalizeList(value))
+                this.targetKeys = targets
+                this._refreshPanes()
+            })
+            for (const pane of ['source', 'target']) {
+                this.$watch(pane + 'Query', () => this._refreshPane(pane))
+                this.$watch(pane + 'Checked', (checked) => {
+                    syncKeys(this[pane + 'CheckedKeys'], new Set(checked))
+                })
+            }
             optionsObserver = createOptionsDataObserver(
                 () => this.$refs?.optionsData,
                 (parsed) => {
@@ -69,7 +99,7 @@ export function uiTransfer(config = {}) {
         },
 
         isInTarget(val) {
-            return hasValue(this.value, val)
+            return this.targetKeys.has(String(val))
         },
 
         hasQuery(pane) {
@@ -95,39 +125,28 @@ export function uiTransfer(config = {}) {
             }
         },
 
-        matchesQuery(pane, label) {
-            const q = pane === 'source' ? this.sourceQuery : this.targetQuery
-            return matchesSearch(label, q)
+        _refreshPanes() {
+            this._refreshPane('source')
+            this._refreshPane('target')
         },
 
-        visibleValues(pane) {
-            return this.items
-                .filter((item) => {
-                    const inTarget = this.isInTarget(item.value)
-                    if (pane === 'source' ? inTarget : !inTarget) return false
-                    return this.matchesQuery(pane, item.label)
-                })
-                .map((item) => item.value)
+        _refreshPane(pane) {
+            const state = this[pane + 'Pane']
+            const next = paneItems(pane, this[pane + 'Query'])
+            syncKeys(state.visible, next.visible)
+            state.enabled = next.enabled
         },
 
-        enabledVisibleValues(pane) {
-            return this.items
-                .filter((item) => {
-                    if (item.disabled) return false
-                    const inTarget = this.isInTarget(item.value)
-                    if (pane === 'source' ? inTarget : !inTarget) return false
-                    return this.matchesQuery(pane, item.label)
-                })
-                .map((item) => item.value)
+        isVisible(pane, val) {
+            return this[pane + 'Pane'].visible.has(String(val))
         },
 
         paneCount(pane) {
-            return this.visibleValues(pane).length
+            return this[pane + 'Pane'].visible.size
         },
 
         isChecked(pane, val) {
-            const list = pane === 'source' ? this.sourceChecked : this.targetChecked
-            return hasValue(list, val)
+            return this[pane + 'CheckedKeys'].has(String(val))
         },
 
         toggleCheck(pane, val, disabled) {
@@ -136,23 +155,24 @@ export function uiTransfer(config = {}) {
             this[listKey] = toggleListValue(this[listKey], val, { stringify: true })
         },
 
-        isAllChecked(pane) {
-            const candidates = this.enabledVisibleValues(pane)
-            if (!candidates.length) return false
-            const checked = pane === 'source' ? this.sourceChecked : this.targetChecked
-            return candidates.every((v) => checked.includes(v))
+        isAllChecked(pane, checked = this[pane + 'CheckedKeys']) {
+            const candidates = this[pane + 'Pane'].enabled
+            if (!candidates.size || checked.size < candidates.size) return false
+            for (const key of candidates) if (!checked.has(key)) return false
+            return true
         },
 
         toggleAll(pane) {
             if (this._isDisabled()) return
-            const candidates = this.enabledVisibleValues(pane)
-            const listKey = pane === 'source' ? 'sourceChecked' : 'targetChecked'
-            if (this.isAllChecked(pane)) {
-                this[listKey] = this[listKey].filter((v) => !candidates.includes(v))
-            } else {
-                const set = new Set([...this[listKey], ...candidates])
-                this[listKey] = Array.from(set)
+            const candidates = this[pane + 'Pane'].enabled
+            const listKey = pane + 'Checked'
+            const checked = new Set(this[listKey])
+            const clear = this.isAllChecked(pane, checked)
+            for (const key of candidates) {
+                if (clear) checked.delete(key)
+                else checked.add(key)
             }
+            this[listKey] = Array.from(checked)
         },
 
         moveToTarget() {

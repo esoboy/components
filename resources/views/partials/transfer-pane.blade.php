@@ -3,7 +3,6 @@
     $queryModel = $isTarget ? 'targetQuery' : 'sourceQuery';
     $checkedProp = $isTarget ? 'targetChecked' : 'sourceChecked';
     $searchRef = $isTarget ? 'targetSearch' : 'sourceSearch';
-    $membershipExpr = $isTarget ? 'isInTarget' : '!isInTarget';
     $countExpr = "`\${{$checkedProp}.length}/\${paneCount('{$pane}')}`";
     $paneDisabled = ! empty($isDisabled);
     $headerCheckboxAttrs = \Esoboy\Ui\Support\UiAttributes::bag(['disabled' => $paneDisabled]);
@@ -32,13 +31,12 @@
         <?php foreach ($mapped as $item): ?>
             @php
                 $valJs = \Illuminate\Support\Js::from((string) $item['value']);
-                $labelJs = \Illuminate\Support\Js::from($item['label']);
             @endphp
             <label
                 wire:key="transfer-{{ $pane }}-{{ $item['value'] }}"
                 data-slot="transfer-item"
                 data-value="{{ $item['value'] }}"
-                x-show="{{ $membershipExpr }}({{ $valJs }}) && matchesQuery('{{ $pane }}', {{ $labelJs }})"
+                x-show="isVisible('{{ $pane }}', {{ $valJs }})"
                 {{ $item['disabled'] ? $itemDisabledLabelAttrs : '' }}
             >
                 <input

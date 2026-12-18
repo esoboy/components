@@ -5,7 +5,7 @@ import {
     observeElementResize,
     observeListMutations,
 } from '../core/dom.js'
-import { hasValue, normalizeList, toggleListValue } from '../core/value.js'
+import { normalizeList, syncKeys, toggleListValue } from '../core/value.js'
 
 const INTERACTIVE_ROW_SELECTOR =
     'a, button, input, select, textarea, label, [role="button"], [role="menuitem"], [role="option"], [data-column-select]'
@@ -60,19 +60,12 @@ function mergeColumnOrder(storedOrder, defaultOrder) {
     if (!Array.isArray(storedOrder) || storedOrder.length === 0) {
         return [...defaultOrder]
     }
-    const valid = new Set(defaultOrder)
+    const remaining = new Set(defaultOrder)
     const merged = []
     for (const key of storedOrder) {
-        if (valid.has(key) && !merged.includes(key)) {
-            merged.push(key)
-        }
+        if (remaining.delete(key)) merged.push(key)
     }
-    for (const key of defaultOrder) {
-        if (!merged.includes(key)) {
-            merged.push(key)
-        }
-    }
-    return merged
+    return [...merged, ...remaining]
 }
 
 export function uiDataTable(config = {}) {
@@ -81,6 +74,7 @@ export function uiDataTable(config = {}) {
             ? config.persist.trim()
             : null
     const minVisibleColumns = Math.max(0, Number(config.minVisibleColumns ?? 1))
+    const selected = normalizeList(config.selected)
 
     let rootEl = null
     let allColumnKeys = []
@@ -95,7 +89,9 @@ export function uiDataTable(config = {}) {
     let pendingShift = false
 
     return {
-        selected: normalizeList(config.selected),
+        selected,
+        selectedKeys: new Set(selected),
+        selectedPageCount: 0,
         pageRowKeys: [],
         lastSelectedKey: null,
         columnOrder: [],
@@ -132,6 +128,10 @@ export function uiDataTable(config = {}) {
 
         init() {
             rootEl = this.$root || this.$el
+            this.$watch('selected', (next) => {
+                syncKeys(this.selectedKeys, new Set(normalizeList(next)))
+                this._countPageSelection()
+            })
             this.$nextTick(() => {
                 if (destroyed) return
                 this.discoverColumns(true)
@@ -168,37 +168,37 @@ export function uiDataTable(config = {}) {
         },
 
         get allPageSelected() {
-            if (this.pageRowKeys.length === 0) return false
-            const sel = new Set(normalizeList(this.selected))
-            return this.pageRowKeys.every((k) => sel.has(k))
+            return this.selectedPageCount > 0 && this.selectedPageCount === this.pageRowKeys.length
         },
 
         get somePageSelected() {
-            if (this.pageRowKeys.length === 0) return false
-            const sel = new Set(normalizeList(this.selected))
+            return this.selectedPageCount > 0 && this.selectedPageCount < this.pageRowKeys.length
+        },
+
+        _countPageSelection() {
             let count = 0
-            for (const k of this.pageRowKeys) {
-                if (sel.has(k)) count += 1
+            const keys = this.selectedKeys
+            for (const key of this.pageRowKeys) {
+                if (keys.has(key)) count++
             }
-            return count > 0 && count < this.pageRowKeys.length
+            this.selectedPageCount = count
         },
 
         refreshPageRows() {
             const scope = rootEl || this.$root || this.$el
             const tbody = this.$refs.tbody || scope?.querySelector('tbody')
-            if (!tbody) {
-                this.pageRowKeys = []
-                return
-            }
-            if (tbody !== observedTbody) this._bindBodyObserver()
+            if (tbody && tbody !== observedTbody) this._bindBodyObserver()
+            this.pageRowKeys = tbody ? this._readPageKeys(tbody) : []
+            this._countPageSelection()
+        },
 
+        _readPageKeys(tbody) {
             const selectCells = Array.from(tbody.querySelectorAll('[data-selectable-key]'))
             if (selectCells.length > 0) {
-                this.pageRowKeys = selectCells
+                return selectCells
                     .filter((cell) => !cell.hasAttribute('data-disabled'))
                     .map((cell) => String(cell.dataset.selectableKey ?? ''))
                     .filter(Boolean)
-                return
             }
 
             const rows = Array.from(
@@ -206,7 +206,7 @@ export function uiDataTable(config = {}) {
                     ':scope > tr[data-slot="data-table-row"][data-row-key]:not([data-disabled])',
                 ),
             )
-            this.pageRowKeys = rows.map((row) => String(row.dataset.rowKey ?? '')).filter(Boolean)
+            return rows.map((row) => String(row.dataset.rowKey ?? '')).filter(Boolean)
         },
 
         discoverColumns(loadPersisted = false) {
@@ -333,18 +333,15 @@ export function uiDataTable(config = {}) {
             }
         },
 
-        syncColumns() {
+        syncColumns(column = null) {
             const scope = rootEl || this.$root || this.$el
             if (!scope) return
             const hiddenSet = new Set(this.hiddenColumns)
-            const elements = scope.querySelectorAll('th[data-column], td[data-column]')
+            const attr =
+                column === null ? '[data-column]' : '[data-column="' + CSS.escape(column) + '"]'
+            const elements = scope.querySelectorAll('th' + attr + ', td' + attr)
             for (const el of elements) {
-                const key = el.dataset.column
-                if (key && hiddenSet.has(key)) {
-                    el.setAttribute('data-column-hidden', '')
-                } else {
-                    el.removeAttribute('data-column-hidden')
-                }
+                el.toggleAttribute('data-column-hidden', hiddenSet.has(el.dataset.column))
             }
         },
 
@@ -373,7 +370,7 @@ export function uiDataTable(config = {}) {
             }
             this.hiddenColumns = toggleListValue(this.hiddenColumns, k, { stringify: true })
             writeStoredLayout(persistKey, this.hiddenColumns, this.columnOrder)
-            this.syncColumns()
+            this.syncColumns(k)
             this.onScroll()
         },
 
@@ -504,7 +501,7 @@ export function uiDataTable(config = {}) {
         },
 
         isRowSelected(key) {
-            return hasValue(this.selected, key)
+            return this.selectedKeys.has(String(key))
         },
 
         _emitSelectionChange() {
@@ -546,11 +543,13 @@ export function uiDataTable(config = {}) {
         togglePageSelection() {
             if (this.pageRowKeys.length === 0) return
             const current = normalizeList(this.selected)
-            if (this.allPageSelected) {
+            const keys = new Set(current)
+            if (this.pageRowKeys.every((key) => keys.has(key))) {
                 const pageSet = new Set(this.pageRowKeys)
                 this.selected = current.filter((k) => !pageSet.has(k))
             } else {
-                this.selected = Array.from(new Set([...current, ...this.pageRowKeys]))
+                for (const key of this.pageRowKeys) keys.add(key)
+                this.selected = Array.from(keys)
             }
             this.lastSelectedKey = null
             this._emitSelectionChange()

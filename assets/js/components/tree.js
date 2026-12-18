@@ -11,10 +11,10 @@ import {
     clearSearchQuery,
     createHighlightMethods,
     isComposingEvent,
-    matchesSearch,
     normalizeQuery,
+    searchMatcher,
 } from '../core/search.js'
-import { hasScalarValue, normalizeList } from '../core/value.js'
+import { hasScalarValue, normalizeList, syncKeys, toggleListValue } from '../core/value.js'
 
 const ITEM_SELECTOR = '[role="treeitem"]'
 
@@ -28,22 +28,52 @@ export function uiTree(config = {}) {
         return hasScalarValue(val) ? String(val) : ''
     }
 
-    let rootIds = []
-    let totalNodeCount = 0
     const computeRoots = (map) =>
         Object.keys(map).filter((id) => !map[id]?.parent || !map[map[id].parent])
 
-    const initialNodes = config.nodes ?? {}
-    rootIds = computeRoots(initialNodes)
-    totalNodeCount = Object.keys(initialNodes).length
+    let nodes = config.nodes ?? {}
+    let rootIds = computeRoots(nodes)
     const defaultExpandAll = Boolean(config.defaultExpandAll)
     const initialExpanded = defaultExpandAll
-        ? Object.keys(initialNodes).filter((id) => (initialNodes[id]?.children ?? []).length > 0)
+        ? Object.keys(nodes).filter((id) => nodes[id]?.children?.length)
         : normalizeList(config.expanded ?? [])
+    const initialValue = normalizeValue(config.value)
+    const selection = (val) =>
+        new Set(multiple ? normalizeList(val) : hasScalarValue(val) ? [String(val)] : [])
+    const selected = selection(initialValue)
+
+    // The options snapshot is replaced as a whole by _applyNodes. Traverse it once per change.
+    function partialKeys(keys) {
+        const partial = new Set()
+        if (!config.checkable || config.cascade === false || !keys.size) return partial
+        const visited = new Set()
+        function walk(id) {
+            if (visited.has(id)) return { total: 0, checked: 0 }
+            visited.add(id)
+            let total = 0
+            let checked = 0
+            for (const child of nodes[id]?.children ?? []) {
+                const node = nodes[child]
+                if (!node) continue
+                if (!node.disabled) {
+                    total++
+                    if (keys.has(child)) checked++
+                }
+                if (!node.children?.length) continue
+                const sub = walk(child)
+                total += sub.total
+                checked += sub.checked
+            }
+            if (checked && checked < total && !keys.has(id)) partial.add(id)
+            return { total, checked }
+        }
+        for (const root of rootIds) walk(root)
+        return partial
+    }
+
     const overlay = config.popover ? uiPopover() : null
     const disabledState = createDisabledResolver(config.disabled)
     let destroyed = false
-    let selectionCache = { key: null, selected: new Set(), indeterminate: new Set() }
     let filterCache = { key: '', visible: null }
     let optionsObserver = null
 
@@ -60,9 +90,13 @@ export function uiTree(config = {}) {
         checkable: Boolean(config.checkable),
         cascade: config.cascade !== false,
         popover: Boolean(config.popover),
-        nodes: initialNodes,
-        value: normalizeValue(config.value),
-        expanded: [...initialExpanded],
+        nodes,
+        totalNodeCount: Object.keys(nodes).length,
+        value: initialValue,
+        selectedKeys: selected,
+        partialKeys: partialKeys(selected),
+        expanded: initialExpanded,
+        expandedKeys: new Set(initialExpanded),
         focusedId: rootIds[0] ?? null,
         query: '',
         activeIndex: -1,
@@ -75,10 +109,11 @@ export function uiTree(config = {}) {
 
         _applyNodes(parsed) {
             if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return
+            nodes = parsed
             this.nodes = parsed
             rootIds = computeRoots(parsed)
-            totalNodeCount = Object.keys(parsed).length
-            selectionCache = { key: null, selected: new Set(), indeterminate: new Set() }
+            this.totalNodeCount = Object.keys(parsed).length
+            syncKeys(this.partialKeys, partialKeys(selected))
             filterCache = { key: '', visible: null }
             if (defaultExpandAll) {
                 const branchIds = Object.keys(parsed).filter(
@@ -86,6 +121,7 @@ export function uiTree(config = {}) {
                 )
                 const merged = new Set([...this.expanded, ...branchIds])
                 this.expanded = Array.from(merged)
+                syncKeys(this.expandedKeys, merged)
             }
             if (!this.focusedId || !parsed[this.focusedId]) {
                 this.focusedId = rootIds[0] ?? null
@@ -107,6 +143,12 @@ export function uiTree(config = {}) {
         init() {
             disabledState.init(this.$root)
             overlay?.init.call(this)
+            this.$watch('value', (value) => {
+                const next = selection(value)
+                syncKeys(this.selectedKeys, next)
+                syncKeys(this.partialKeys, partialKeys(next))
+                if (overlay) optionsObserver?.sync()
+            })
             optionsObserver = createOptionsDataObserver(
                 () => this.$refs?.optionsData,
                 (parsed) => {
@@ -114,6 +156,9 @@ export function uiTree(config = {}) {
                 },
             )
             optionsObserver.sync()
+            this.$watch('expanded', (expanded) => {
+                syncKeys(this.expandedKeys, new Set(normalizeList(expanded)))
+            })
 
             if (overlay) {
                 if (this.open) optionsObserver.start()
@@ -125,9 +170,6 @@ export function uiTree(config = {}) {
                     } else {
                         optionsObserver.stop()
                     }
-                })
-                this.$watch('value', () => {
-                    if (!destroyed) optionsObserver.sync()
                 })
             } else {
                 optionsObserver.start()
@@ -177,75 +219,15 @@ export function uiTree(config = {}) {
 
         isExpanded(id) {
             if (normalizeQuery(this.query) !== '') return true
-            return this.expanded.includes(String(id))
+            return this.expandedKeys.has(String(id))
         },
 
         toggleExpand(id) {
-            const key = String(id)
-            if (this.expanded.includes(key)) {
-                this.expanded = this.expanded.filter((v) => v !== key)
-            } else {
-                this.expanded = [...this.expanded, key]
-            }
-        },
-
-        _selectionState() {
-            const val = this.value
-            const key = Array.isArray(val)
-                ? val.map(String).join('\u001F')
-                : hasScalarValue(val)
-                  ? String(val)
-                  : ''
-            if (selectionCache.key === key) {
-                return selectionCache
-            }
-
-            const selected = new Set(
-                this.multiple ? normalizeList(val) : hasScalarValue(val) ? [String(val)] : [],
-            )
-            const indeterminate = new Set()
-
-            if (this.checkable && this.cascade && this.multiple) {
-                const visited = new Set()
-                const walk = (id) => {
-                    if (visited.has(id)) return { total: 0, checked: 0 }
-                    visited.add(id)
-                    const node = this.nodes[id]
-                    const children = node?.children ?? []
-                    let descTotal = 0
-                    let descChecked = 0
-                    for (const childId of children) {
-                        const childNode = this.nodes[childId]
-                        if (!childNode) continue
-                        if (!childNode.disabled) {
-                            descTotal += 1
-                            if (selected.has(childId)) descChecked += 1
-                        }
-                        const sub = walk(childId)
-                        descTotal += sub.total
-                        descChecked += sub.checked
-                    }
-                    if (
-                        descTotal > 0 &&
-                        descChecked > 0 &&
-                        descChecked < descTotal &&
-                        !selected.has(id)
-                    ) {
-                        indeterminate.add(id)
-                    }
-                    return { total: descTotal, checked: descChecked }
-                }
-                for (const rootId of rootIds) {
-                    walk(rootId)
-                }
-            }
-
-            selectionCache = { key, selected, indeterminate }
-            return selectionCache
+            this.expanded = toggleListValue(this.expanded, id, { stringify: true })
         },
 
         isSelected(id) {
-            return this._selectionState().selected.has(String(id))
+            return this.selectedKeys.has(String(id))
         },
 
         _allDescendants(id) {
@@ -266,8 +248,7 @@ export function uiTree(config = {}) {
         },
 
         isIndeterminate(id) {
-            if (!this.checkable || !this.cascade || !this.multiple) return false
-            return this._selectionState().indeterminate.has(String(id))
+            return this.partialKeys.has(String(id))
         },
 
         select(id) {
@@ -322,18 +303,19 @@ export function uiTree(config = {}) {
         _visibleFilterSet() {
             const q = normalizeQuery(this.query)
             if (!q) return null
-            if (filterCache.key === q && filterCache.visible) {
+            if (filterCache.key === q && filterCache.nodes === this.nodes) {
                 return filterCache.visible
             }
 
+            const matches = searchMatcher(q)
             const visible = new Set()
             const visited = new Set()
             const walk = (id, ancestorMatched) => {
                 if (visited.has(id)) return false
                 visited.add(id)
-                const node = this.nodes[id]
+                const node = nodes[id]
                 if (!node) return false
-                const selfMatched = ancestorMatched || matchesSearch(node.label, this.query)
+                const selfMatched = ancestorMatched || matches(node.label)
                 let childMatched = false
                 for (const childId of node.children ?? []) {
                     if (walk(childId, selfMatched)) childMatched = true
@@ -349,7 +331,7 @@ export function uiTree(config = {}) {
                 walk(rootId, false)
             }
 
-            filterCache = { key: q, visible }
+            filterCache = { key: q, nodes: this.nodes, visible }
             return visible
         },
 
@@ -361,7 +343,7 @@ export function uiTree(config = {}) {
 
         get visibleNodeCount() {
             const visible = this._visibleFilterSet()
-            return visible === null ? totalNodeCount : visible.size
+            return visible === null ? this.totalNodeCount : visible.size
         },
 
         get hasSelection() {

@@ -15,6 +15,31 @@ use Livewire\Livewire;
 use Livewire\WithFileUploads;
 use Livewire\WithPagination;
 
+it('sends the tree index as an object for consecutive numeric IDs and keeps the full PHP paths', function (): void {
+    $options = [['value' => 0, 'label' => 'Root', 'children' => [
+        ['value' => 1, 'label' => 'Leaf', 'disabled' => true],
+    ]]];
+    $html = Blade::render(<<<'BLADE'
+        <x-ui::tree :options="$options" />
+        <x-ui::tree-select :options="$options" />
+    BLADE, compact('options'));
+
+    preg_match_all('/<script type="application\/json" x-ref="optionsData">(.*?)<\/script>/s', $html, $matches);
+    expect($matches[1])->toHaveCount(2);
+    foreach ($matches[1] as $json) {
+        $nodes = json_decode($json, false, flags: JSON_THROW_ON_ERROR);
+        expect($nodes)->toBeInstanceOf(stdClass::class)
+            ->and($nodes->{'0'}->children)->toBe(['1'])
+            ->and((array) $nodes->{'1'})->toEqual([
+                'label' => 'Leaf', 'disabled' => true, 'parent' => '0', 'children' => [],
+            ]);
+    }
+
+    $flat = DataMapper::flattenTree(DataMapper::tree($options));
+    expect($flat[1]['path'])->toBe(['0', '1'])
+        ->and($flat[1]['labels'])->toBe(['Root', 'Leaf']);
+});
+
 it('renders Sidebar, Resizable, Carousel, Steps, Timeline, and Mentions without default class attributes', function (): void {
     $html = Blade::render(<<<'BLADE'
         <x-ui::sidebar.provider collapsible="icon">

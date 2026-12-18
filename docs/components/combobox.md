@@ -108,7 +108,7 @@
 1. **恒定可搜索配置**：Blade 模板固定向 `uiSelect` 传入 `searchable: true`。点击 `combobox-control`（非禁用）时若面板闭合则调用 `openPanel()` 并聚焦 `$refs.search`；在输入框内键入字符（`x-on:input`）也会自动打开面板。
 2. **单选回显机制**：单选且无输入 `query` 且有选中值时，输入框挂 `data-has-value`，并将 `placeholder` 动态设为 `summary(placeholderText)`；闭合态（`:not([data-open])`）下以 `--text-color-default` 不透明展示，打开态下淡化为 `--text-color-muted` 提示可直接键入覆盖搜索。
 3. **多选单行芯片与 `+N` 动态溢出测量（`updateVisibleChips()`）**：
-   - 仅在 `multiple` 且选中数 `> 1` 时触发测量；每次仅在容器内创建隐藏的 `aria-hidden="true"` 探测节点（probe），精确测量候选项芯片宽度与 `+9`/`+99` 徽章宽度后立即移除。
+   - 多选超过一项时，通过临时隐藏节点测量候选标签和 `+N` 徽章，测完立即移除。若仅改变隐藏项，可见标签和第一个放不下的候选项保持不变，且徽章位数相同，直接更新计数。容器缩放、字体加载和选项变化仍会重新测量。
    - 始终为内联输入框预留最小输入宽度（读取 `combobox-input` 的 `min-width`，默认 `40px` + `gap`）。
    - 若全部芯片 + 输入预留宽度能放下，则完整展示；否则计算能同时容纳“前 `k` 个芯片 + `+N` 徽章 + 输入预留宽度”的最大 `k`。若连第 1 个芯片都无法完整放下，仅当剩余宽度 `>= 48px`（`MIN_TRUNCATED_CHIP_WIDTH`）时保留 1 个截断芯片，否则 `visibleChipCount = 0` 仅展示 `+N` 徽章。
    - `+N` 徽章的 `title` 属性列出最多 20 个隐藏项标签（`OVERFLOW_SUMMARY_LIMIT = 20`），以 `__('ui::ui.list_separator')` 拼接，超出时末尾追加 `…`。

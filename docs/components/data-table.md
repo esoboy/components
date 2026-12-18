@@ -182,11 +182,11 @@
 1. **列发现与持久化（`discoverColumns` / `applyColumnLayout`）**：
    - 扫描 `thead th[data-column]`，排除带 `data-pin` 的固定列得到可移动列集合 `columnMeta` 与 `defaultOrder`。
    - 若配置 `persist`，从 `localStorage` 读取 `{ hidden, order }` 并与当前 DOM 列合并（自动剔除失效旧键、追加新增列）。
-   - 列重排通过 `syncColumnOrder()` 直接移动 `thead` 与每个非骨架 `tr` 中可移动单元格的 DOM 位置（插入到首个 `data-pin="end"` 单元格之前或行末）；列显隐通过 `syncColumns()` 批量切换 `data-column-hidden`（CSS `display: none`）。
+   - `syncColumnOrder()` 将表头和非骨架行中的可移动单元格插到首个 `data-pin="end"` 单元格之前或行末。切换单列时只更新该列的 `data-column-hidden`，初始化、重置和换行后同步整表。
 2. **多选与 `Shift` 区间选择**：
    - 点击 `.cell-select` 单元格空白区或复选框触发 `toggleRow(key, shift)`；复选框通过 `captureShift($event)` + `consumeShift()` 保留 `change` 阶段丢失的 `shiftKey` 状态。
    - 按住 `Shift` 点击目标行时，以 `lastSelectedKey` 到当前行在 `pageRowKeys` 中的区间为范围：若目标行原已选中则批量取消该区间，否则批量选中该区间。
-   - 表头 `.column-select` 根据 `allPageSelected` / `somePageSelected` 自动同步 `checked` 与 `indeterminate`，点击时仅切换当前页行的选中状态（保留跨页已选项）。
+   - 行按键查询选中集合。选中值或当前页行变化时，统计一次本页已选行数，供表头 `.column-select` 的全选和半选状态共用。点击表头仅切换当前页可选行，保留其他页的选择。
 3. **整行点击导航（`onRowClick`）**：
    - 点击或按 `Enter` 时，若事件目标位于交互元素（`a, button, input, select, textarea, label, [role="button"], [role="menuitem"], [role="option"], [data-column-select]`）内则忽略；否则在 `wire:navigate` 存在且 `window.Livewire?.navigate` 可用时执行 SPA 导航，否则回退 `window.location.assign(href)`。
 4. **横向滚动边缘阴影**：

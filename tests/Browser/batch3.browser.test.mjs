@@ -1388,6 +1388,30 @@ test('Combobox collapses overflowing multiple chips on a single line with +N cou
             `Search input was squished too narrow: ${manyMetrics.inputWidth}`,
         )
 
+        // A hidden change updates +N without probing widths. A new first chip needs measuring.
+        const chipUpdates = await page.evaluate(async () => {
+            const vm = Alpine.$data(document.getElementById('cb-many'))
+            const measure = vm.updateVisibleChips
+            let probes = 0
+            vm.updateVisibleChips = function () {
+                probes++
+                measure.call(this)
+            }
+            vm.removeSelected('item-250')
+            await Alpine.nextTick()
+            const tail = { probes, label: document.getElementById('cb-many-overflow').textContent }
+            vm.removeSelected('item-1')
+            await Alpine.nextTick()
+            await Alpine.nextTick()
+            vm.updateVisibleChips = measure
+            return { tail, probes }
+        })
+        assert.deepEqual(chipUpdates.tail, {
+            probes: 0,
+            label: '+' + (249 - manyMetrics.visibleCount),
+        })
+        assert.ok(chipUpdates.probes > 0)
+
         // 2. Dynamic selection, removal, and responsive container resizing
         const getDynState = () =>
             page.evaluate(() => {

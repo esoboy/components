@@ -53,6 +53,15 @@
 />
 ```
 
+### 固定链接与动态链接
+
+固定的帮助页或下载页可以把内容和展示属性直接写成字面量。启用 Blaze 后，模板首次编译时会生成 SVG，后续渲染直接复用。订单、个人邀请等随请求变化的链接继续绑定变量。
+
+```blade
+<x-ui::qr-code value="https://example.test/help" />
+<x-ui::qr-code :value="$orderUrl" />
+```
+
 ---
 
 ## 3. Props 与正交契约

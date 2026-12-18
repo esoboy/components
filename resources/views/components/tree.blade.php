@@ -17,7 +17,7 @@
 ])
 @php
     $mapped = \Esoboy\Ui\Support\DataMapper::tree($options, $optionValue, $optionLabel, $optionChildren, $optionDisabled);
-    $flat = \Esoboy\Ui\Support\DataMapper::flattenTree($mapped);
+    $flat = \Esoboy\Ui\Support\DataMapper::treeIndex($mapped);
     $split = \Esoboy\Ui\Support\UiAttributes::splitControl(attributes: $attributes, slot: 'tree', size: $size);
     $isMultipleProp = \Esoboy\Ui\Support\UiAttributes::resolveBool($multiple);
     $isCheckable = \Esoboy\Ui\Support\UiAttributes::resolveBool($checkable);
@@ -32,7 +32,7 @@
         'disabled' => $split->disabled,
         'required' => $split->required,
     ]);
-    $optionsJson = json_encode($flat, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+    $optionsJson = json_encode((object) $flat, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
 @endphp
 <div
     x-data="uiTree({{ $config }})"

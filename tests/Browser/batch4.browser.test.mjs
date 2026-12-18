@@ -12,6 +12,59 @@ after(async () => {
     await harness?.dispose()
 })
 
+test('in-place model updates only rerun bindings for changed selection keys', async () => {
+    const controls = [
+        ['uiTree({ multiple: true })', 'value', 'isSelected($el.dataset.key)'],
+        ['uiSelect({ multiple: true })', 'value', 'isSelected($el.dataset.key)'],
+        ['uiDataTable()', 'selected', 'isRowSelected($el.dataset.key)'],
+        [
+            'uiTransfer({ items: [{value: 1}, {value: 2}, {value: 3}] })',
+            'value',
+            "isVisible('target', $el.dataset.key)",
+        ],
+    ]
+    const session = await harness.open({
+        body: `<div id="models" x-data="{ picked: [1, 3] }">
+            ${controls
+                .map(
+                    ([factory, prop, read]) => `
+                <div x-data="${factory}" x-modelable="${prop}" x-model="picked">
+                    ${[1, 2, 3]
+                        .map(
+                            (id) => `
+                        <span data-key="${id}" x-effect="$el.dataset.active = ${read}; $el.dataset.calls = Number($el.dataset.calls || 0) + 1"></span>
+                    `,
+                        )
+                        .join('')}
+                </div>`,
+                )
+                .join('')}
+        </div>`,
+    })
+
+    try {
+        const states = await session.page.evaluate(async () => {
+            const root = document.getElementById('models')
+            const spans = [...root.querySelectorAll('span')]
+            const before = spans.map((el) => Number(el.dataset.calls))
+            Alpine.$data(root).picked[0] = '2'
+            await Alpine.nextTick()
+            return spans.map((el, i) => [el.dataset.active, Number(el.dataset.calls) - before[i]])
+        })
+        assert.deepEqual(
+            states,
+            controls.flatMap(() => [
+                ['false', 1],
+                ['true', 1],
+                ['true', 0],
+            ]),
+        )
+        assert.deepEqual(session.errors, [])
+    } finally {
+        await session.close()
+    }
+})
+
 test('Sidebar toggles collapsed state via trigger and Ctrl+B, and Resizable resizes via keyboard', async () => {
     const session = await harness.open({
         body: `

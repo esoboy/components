@@ -56,6 +56,26 @@
 </x-ui::rich-text>
 ```
 
+### 多次展示同一版本的 Markdown
+
+文章等读多写少的内容可由宿主在发布时转换一次，把生成结果和对应的正文版本一起保存。正文、转换器或过滤规则变化时重新生成。
+
+```php
+$html = \Esoboy\Ui\Support\RichText::toHtml($markdown, 'markdown', false);
+```
+
+读取时让 `$publishedHtml` 只包含当前版本、当前过滤规则生成的结果。找不到匹配结果时传入 `null`，页面会按原有方式渲染 Markdown。
+
+```blade
+@if ($publishedHtml !== null)
+    <x-ui::rich-text input-type="html" :value="new \Illuminate\Support\HtmlString($publishedHtml)" />
+@else
+    <x-ui::rich-text input-type="markdown" :value="$markdown" />
+@endif
+```
+
+`input-type="html"` 直接输出 HTML。只有经过宿主确认可信的转换结果才可走这条路径，切勿把用户提交的原始 HTML 包成 `HtmlString`。实时预览和短文本可以继续直接传 Markdown。
+
 ---
 
 ## 3. Props 与正交契约

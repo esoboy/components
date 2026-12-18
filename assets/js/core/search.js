@@ -8,16 +8,14 @@ export function normalizeQuery(query) {
         .toLowerCase()
 }
 
-function tokenizeQuery(query) {
+export function searchMatcher(query) {
     const normalized = normalizeQuery(query)
-    return normalized ? normalized.split(/\s+/) : []
-}
-
-export function matchesSearch(haystack, query) {
-    const tokens = tokenizeQuery(query)
-    if (!tokens.length) return true
-    const text = String(haystack ?? '').toLowerCase()
-    return tokens.every((token) => text.includes(token))
+    if (!normalized) return () => true
+    const tokens = normalized.split(/\s+/)
+    return (haystack) => {
+        const text = String(haystack ?? '').toLowerCase()
+        return tokens.every((token) => text.includes(token))
+    }
 }
 
 export function filterDomItems(container, itemSelector, query, { remote = false } = {}) {
@@ -30,6 +28,7 @@ export function filterDomItems(container, itemSelector, query, { remote = false 
         return items.length
     }
 
+    const matches = searchMatcher(needle)
     let count = 0
     for (const item of items) {
         const hay = [
@@ -38,7 +37,7 @@ export function filterDomItems(container, itemSelector, query, { remote = false 
             item.dataset.value ?? '',
             item.textContent ?? '',
         ].join(' ')
-        const matched = matchesSearch(hay, query)
+        const matched = matches(hay)
         item.toggleAttribute('data-hidden', !matched)
         if (matched) count += 1
     }

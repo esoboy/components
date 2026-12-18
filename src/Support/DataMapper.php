@@ -65,6 +65,33 @@ final class DataMapper
     }
 
     /**
+     * Tree and TreeSelect only need the immediate edges, not a copy of every ancestor.
+     *
+     * @param  list<array{value: string|int, label: string, disabled: bool, children: list<mixed>, raw: mixed}>  $nodes
+     * @return array<string, array{label: string, disabled: bool, parent: ?string, children: list<string>}>
+     */
+    public static function treeIndex(array $nodes, ?string $parent = null): array
+    {
+        $map = [];
+        foreach ($nodes as $node) {
+            $id = (string) $node['value'];
+            /** @var list<array{value: string|int, label: string, disabled: bool, children: list<mixed>, raw: mixed}> $children */
+            $children = $node['children'];
+            $map[$id] = [
+                'label' => $node['label'],
+                'disabled' => $node['disabled'],
+                'parent' => $parent,
+                'children' => array_map(static fn (array $child): string => (string) $child['value'], $children),
+            ];
+            if ($children !== []) {
+                $map += self::treeIndex($children, $id);
+            }
+        }
+
+        return $map;
+    }
+
+    /**
      * Flatten a mapped tree into an associative lookup map keyed by stringified value.
      *
      * @param  list<array{value: string|int, label: string, disabled: bool, children: list<mixed>, raw: mixed}>  $nodes

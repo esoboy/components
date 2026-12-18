@@ -189,7 +189,77 @@ final class E2ePageTwoComponent extends Component
     }
 }
 
+final class E2eSelectionComponent extends Component
+{
+    /** @var list<int|string> */
+    public array $picked = [1];
+
+    /** @var list<int|string> */
+    public array $rows = [1, 9];
+
+    public bool $second = false;
+
+    public function replace(): void
+    {
+        $this->picked = [2];
+        $this->second = true;
+    }
+
+    public function render(): string
+    {
+        return <<<'BLADE'
+            <div>
+                @php
+                    $items = [
+                        ['value' => 1, 'label' => $second ? 'New one' : 'Old one'],
+                        ['value' => 2, 'label' => 'Two'],
+                        ['value' => 3, 'label' => 'New locked', 'disabled' => true],
+                        ['value' => 4, 'label' => 'Four'],
+                    ];
+                    $nodes = [['value' => 0, 'label' => 'All', 'children' => $items]];
+                @endphp
+                <button id="replace" wire:click="replace">Replace</button>
+                <button id="save" wire:click="$refresh">Save</button>
+                <output id="picked">{{ implode(',', $picked) }}</output>
+                <output id="rows">{{ implode(',', $rows) }}</output>
+                <x-ui::tree wire:model="picked" :options="$nodes" checkable default-expand-all />
+                <x-ui::tree-select wire:model="picked" :options="$nodes" checkable default-expand-all />
+                <x-ui::select wire:model="picked" multiple>
+                    @foreach ($items as $item)
+                        <x-ui::select.option :value="$item['value']">{{ $item['label'] }}</x-ui::select.option>
+                    @endforeach
+                </x-ui::select>
+                <x-ui::combobox wire:model="picked" multiple>
+                    @foreach ($items as $item)
+                        <x-ui::combobox.option :value="$item['value']">{{ $item['label'] }}</x-ui::combobox.option>
+                    @endforeach
+                </x-ui::combobox>
+                <x-ui::transfer wire:model="picked" :options="$items" searchable />
+                <x-ui::data-table wire:model.live="rows">
+                    <x-ui::data-table.table>
+                        <x-ui::data-table.columns>
+                            <x-ui::data-table.column-select />
+                            <x-ui::data-table.column name="id">ID</x-ui::data-table.column>
+                        </x-ui::data-table.columns>
+                        <x-ui::data-table.rows>
+                            @foreach ($second ? [9, 10] : [1, 2] as $row)
+                                <x-ui::data-table.row :key="$row" wire:key="row-{{ $row }}">
+                                    <x-ui::data-table.cell-select :value="$row" />
+                                    <x-ui::data-table.cell name="id">{{ $row }}</x-ui::data-table.cell>
+                                </x-ui::data-table.row>
+                            @endforeach
+                        </x-ui::data-table.rows>
+                    </x-ui::data-table.table>
+                </x-ui::data-table>
+                <x-ui::calendar mode="range" :value="['2024-01-31']" min="2024-01-31" max="2024-03-01" />
+                <a href="/page-two" wire:navigate id="leave">Next</a>
+            </div>
+        BLADE;
+    }
+}
+
 Livewire::component('e2e-playground', E2ePlaygroundComponent::class);
+Livewire::component('e2e-selection', E2eSelectionComponent::class);
 Livewire::component('e2e-page-two', E2ePageTwoComponent::class);
 
 $renderPage = static fn (string $tag): string => Blade::render(<<<BLADE
@@ -212,6 +282,7 @@ BLADE);
 
 Route::middleware('web')->group(static function () use ($renderPage): void {
     Route::get('/playground', static fn () => response($renderPage('<livewire:e2e-playground />')));
+    Route::get('/selection', static fn () => response($renderPage('<livewire:e2e-selection />')));
     Route::get('/page-two', static fn () => response($renderPage('<livewire:e2e-page-two />')));
 });
 

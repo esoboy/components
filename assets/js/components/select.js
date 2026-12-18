@@ -18,7 +18,7 @@ import {
     setHighlightedItem,
     syncGroupsAndSeparators,
 } from '../core/search.js'
-import { hasScalarValue, hasValue, toggleListValue } from '../core/value.js'
+import { hasScalarValue, normalizeList, syncKeys, toggleListValue } from '../core/value.js'
 
 const OPTION_SELECTOR =
     '[data-slot="select-option"], [data-slot="combobox-option"], [data-slot="icon-select-option"]'
@@ -27,6 +27,16 @@ const SEPARATOR_SELECTOR = '[data-slot="select-separator"]'
 const MIN_CHIP_PROBE_WIDTH = 24
 const MIN_TRUNCATED_CHIP_WIDTH = 48
 const OVERFLOW_SUMMARY_LIMIT = 20
+
+// The width probe stops at the first chip that does not fit. Changes past it only
+// matter when the overflow badge can change its number of tabular digits.
+function sameChipLayout(previous, next, visible) {
+    if (!visible || !Array.isArray(previous) || !Array.isArray(next)) return false
+    const minHidden = Math.min(previous.length, next.length) - visible - 1
+    const maxHidden = Math.max(previous.length, next.length) - 1
+    if (minHidden < 1 || String(minHidden).length !== String(maxHidden).length) return false
+    return previous.slice(0, visible + 1).every((value, i) => value === next[i])
+}
 
 export function uiSelect({
     value = null,
@@ -57,6 +67,7 @@ export function uiSelect({
         ...popover,
         ...highlight,
         value: multiple ? (Array.isArray(value) ? [...value] : []) : value,
+        selectedKeys: multiple ? new Set(normalizeList(value)) : null,
         multiple: Boolean(multiple),
         remote: Boolean(remote),
         searchable: Boolean(searchable),
@@ -72,6 +83,11 @@ export function uiSelect({
 
         init() {
             popover.init.call(this)
+            if (this.multiple) {
+                this.$watch('value', (next) =>
+                    syncKeys(this.selectedKeys, new Set(normalizeList(next))),
+                )
+            }
             emitter = createDebouncedEmitter(
                 (term) => this.$dispatch('search', { query: term }),
                 debounce,
@@ -127,13 +143,15 @@ export function uiSelect({
                 this.$watch('query', (term) => {
                     if (!destroyed) this.onQueryChange(term)
                 })
-                this.$watch('value', () => {
+                this.$watch('value', (next, previous) => {
                     if (destroyed) return
                     this.displayValue = ''
-                    this.syncLabels()
+                    const labelsChanged = this.syncLabels()
                     this.syncIconPreview()
                     this._syncChipsObserver()
-                    this.$nextTick(() => this.updateVisibleChips())
+                    if (labelsChanged || !sameChipLayout(previous, next, this.visibleChipCount)) {
+                        this.$nextTick(() => this.updateVisibleChips())
+                    }
                 })
                 this.syncIconPreview()
                 this.updateVisibleChips()
@@ -143,9 +161,7 @@ export function uiSelect({
 
         isSelected(candidate) {
             const key = String(candidate)
-            if (this.multiple) {
-                return hasValue(this.value, key)
-            }
+            if (this.multiple) return this.selectedKeys.has(key)
             return hasScalarValue(this.value) && String(this.value) === key
         },
 
@@ -208,19 +224,24 @@ export function uiSelect({
 
         syncLabels() {
             const container = this.$refs.list ?? this.$root
-            if (!container) return
+            if (!container) return false
+            const labels = this.labels
+            let changed = false
             for (const option of container.querySelectorAll(OPTION_SELECTOR)) {
                 const val = option.dataset.value
                 if (val === undefined) continue
                 const text = (option.dataset.label || option.textContent || '').trim()
-                if (text) this.labels[val] = text
+                if (text && labels[val] !== text) {
+                    labels[val] = text
+                    changed = true
+                }
             }
+            return changed
         },
 
         onQueryChange(term) {
             if (this._silentQueryReset) {
                 this._silentQueryReset = false
-                if (!this.remote) this.filterOptions()
                 return
             }
 
